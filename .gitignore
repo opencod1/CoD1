@@ -1,0 +1,32 @@
+# build output (tools/build.py writes release/<version>/)
+/build/
+/release/
+
+# retail game files, IDA databases and decompiles: supply your own copies here
+/references/
+
+# the VS .NET 2002 compiler and Platform SDK (not redistributable): see tools/vc7/README.md
+/tools/vc7/bin/
+/tools/vc7/include/
+/tools/vc7/lib/
+/tools/vc7/PlatformSDK/
+/tools/vc7/PlatformSDK_*/
+
+# premake-generated projects (generate.bat; they hold machine-specific paths) and VS state
+/src/*.sln
+/src/*.vcxproj
+/src/*.vcxproj.*
+/src/**/*.vcxproj
+/src/**/*.vcxproj.*
+/src/.vs/
+*.user
+*.suo
+
+# local tool output
+__pycache__/
+*.pyc
+tools/fidelity/cc/
+tools/fidelity/*.pkl
+*.bak
+*.orig
+*.stackdump

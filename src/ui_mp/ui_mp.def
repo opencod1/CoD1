@@ -1,0 +1,9 @@
+; ui_mp_x86.dll exports
+;
+; The engine calls dllEntry once to install the syscall pointer and reaches
+; everything else through vmMain.  Both are exported undecorated, by ordinal,
+; from this .def rather than with __declspec(dllexport).
+LIBRARY ui_mp_x86
+EXPORTS
+	dllEntry	@1
+	vmMain		@2

@@ -1,0 +1,6 @@
+; uix86.dll -- the entire export surface: dllEntry (ordinal 1) and vmMain
+; (ordinal 2), exported undecorated through this .def as in ui_mp_x86.dll.
+LIBRARY uix86
+EXPORTS
+	dllEntry	@1
+	vmMain		@2

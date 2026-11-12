@@ -1,0 +1,6 @@
+; gamex86.dll -- the entire export surface: dllEntry (ordinal 1) and vmMain
+; (ordinal 2), exported undecorated through this .def as in game_mp_x86.dll.
+LIBRARY gamex86
+EXPORTS
+	dllEntry	@1
+	vmMain		@2

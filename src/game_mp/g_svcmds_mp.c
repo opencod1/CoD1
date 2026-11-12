@@ -1,0 +1,401 @@
+// this file holds commands that can be executed by the server console, but not remote clients
+
+#include <stdlib.h>
+#include <string.h>
+
+#include "g_local.h"
+
+
+vmCvar_t g_filterBan;
+
+
+/*
+==============================================================================
+
+PACKET FILTERING
+
+
+You can add or remove addresses from the filter list with:
+
+addip <ip>
+removeip <ip>
+
+The ip address is specified in dot format, and any unspecified digits will match any value,
+so you can specify an entire class C network with "addip 192.246.40".
+
+Removeip will only remove an address specified exactly the same way.  You cannot addip a subnet, then removeip a single host.
+
+listip
+Prints the current list of filters.
+
+g_filterban <0 or 1>
+
+If 1, then ip addresses matching the current list will be prohibited from entering the game.
+
+If 0, then only addresses matching the list will be allowed.  This lets you easily set up a private game, or a game that only allows players from your local network.
+
+==============================================================================
+*/
+
+typedef struct ipFilter_s {
+	unsigned mask;
+	unsigned compare;
+} ipFilter_t;
+
+#define MAX_IPFILTERS           1024
+
+static ipFilter_t   ipFilters[MAX_IPFILTERS];
+static int          numIPFilters;
+
+/*
+=================
+StringToFilter
+=================
+*/
+static qboolean StringToFilter( char *s, ipFilter_t *f ) {
+	char    num[128];
+	int     i, j;
+	byte    b[4];
+	byte    m[4];
+
+	for ( i = 0; i < 4; i++ ) {
+		b[i] = 0;
+		m[i] = 0;
+	}
+
+	for ( i = 0; i < 4; i++ ) {
+		if ( *s < '0' || *s > '9' ) {
+			G_Printf( "Bad filter address: %s\n", s );
+			return qfalse;
+		}
+
+		j = 0;
+		while ( *s >= '0' && *s <= '9' ) {
+			num[j++] = *s++;
+		}
+		num[j] = 0;
+		b[i] = atoi( num );
+		if ( b[i] != 0 ) {
+			m[i] = 255;
+		}
+
+		if ( !*s ) {
+			break;
+		}
+		s++;
+	}
+
+	f->mask = *(unsigned *)m;
+	f->compare = *(unsigned *)b;
+
+	return qtrue;
+}
+
+/*
+=================
+UpdateIPBans
+=================
+*/
+static void UpdateIPBans( void ) {
+	byte    b[4];
+	int     i;
+	char    iplist[MAX_INFO_STRING];
+
+	*iplist = 0;
+	for ( i = 0; i < numIPFilters; i++ ) {
+		if ( ipFilters[i].compare == 0xffffffff ) {
+			continue;
+		}
+
+		*(unsigned *)b = ipFilters[i].compare;
+		Com_sprintf( iplist + strlen( iplist ), sizeof( iplist ) - strlen( iplist ),
+					 "%i.%i.%i.%i ", b[0], b[1], b[2], b[3] );
+	}
+
+	trap_Cvar_Set( "g_banIPs", iplist );
+}
+
+/*
+=================
+G_FilterPacket
+=================
+*/
+qboolean G_FilterPacket( char *from ) {
+	int         i;
+	unsigned    in;
+	byte        m[4];
+	char        *p;
+
+	i = 0;
+	p = from;
+	while ( *p && i < 4 ) {
+		m[i] = 0;
+		while ( *p >= '0' && *p <= '9' ) {
+			m[i] = m[i] * 10 + ( *p - '0' );
+			p++;
+		}
+		if ( !*p || *p == ':' ) {
+			break;
+		}
+		i++, p++;
+	}
+
+	in = *(unsigned *)m;
+
+	for ( i = 0; i < numIPFilters; i++ ) {
+		if ( ( in & ipFilters[i].mask ) == ipFilters[i].compare ) {
+			return g_filterBan.integer != 0;
+		}
+	}
+
+	return g_filterBan.integer == 0;
+}
+
+/*
+=================
+AddIP
+=================
+*/
+static void AddIP( char *str ) {
+	int i;
+
+	for ( i = 0; i < numIPFilters; i++ ) {
+		if ( ipFilters[i].compare == 0xffffffff ) {
+			break;              // free spot
+		}
+	}
+	if ( i == numIPFilters ) {
+		if ( numIPFilters == MAX_IPFILTERS ) {
+			G_Printf( "IP filter list is full\n" );
+			return;
+		}
+		numIPFilters++;
+	}
+
+	if ( !StringToFilter( str, &ipFilters[i] ) ) {
+		ipFilters[i].compare = 0xffffffff;
+	}
+
+	UpdateIPBans();
+}
+
+/*
+=================
+G_ProcessIPBans
+=================
+*/
+void G_ProcessIPBans( void ) {
+	char *s, *t;
+	char str[MAX_TOKEN_CHARS];
+
+	numIPFilters = 0;
+
+	Q_strncpyz( str, g_banIPs.string, sizeof( str ) );
+
+	for ( t = s = g_banIPs.string; *t; /* */ ) {
+		s = strchr( s, ' ' );
+		if ( !s ) {
+			break;
+		}
+		while ( *s == ' ' ) {
+			*s++ = 0;
+		}
+		if ( *t ) {
+			AddIP( t );
+		}
+		t = s;
+	}
+}
+
+/*
+=================
+Svcmd_AddIP_f
+=================
+*/
+static void Svcmd_AddIP_f( void ) {
+	char str[MAX_TOKEN_CHARS];
+
+	if ( trap_Argc() < 2 ) {
+		G_Printf( "Usage:  addip <ip-mask>\n" );
+		return;
+	}
+
+	trap_Argv( 1, str, sizeof( str ) );
+
+	AddIP( str );
+}
+
+/*
+=================
+Svcmd_RemoveIP_f
+=================
+*/
+static void Svcmd_RemoveIP_f( void ) {
+	ipFilter_t  f;
+	int         i;
+	char        str[MAX_TOKEN_CHARS];
+
+	if ( trap_Argc() < 2 ) {
+		G_Printf( "Usage:  sv removeip <ip-mask>\n" );
+		return;
+	}
+
+	trap_Argv( 1, str, sizeof( str ) );
+
+	if ( !StringToFilter( str, &f ) ) {
+		return;
+	}
+
+	for ( i = 0; i < numIPFilters; i++ ) {
+		if ( ipFilters[i].mask == f.mask && ipFilters[i].compare == f.compare ) {
+			ipFilters[i].compare = 0xffffffff;
+			G_Printf( "Removed.\n" );
+
+			UpdateIPBans();
+			return;
+		}
+	}
+
+	G_Printf( "Didn't find %s.\n", str );
+}
+
+/*
+===================
+Svcmd_EntityList_f
+===================
+*/
+void Svcmd_EntityList_f( void ) {
+	int         e;
+	gentity_t   *check;
+
+	check = g_entities + 1;
+	for ( e = 1; e < level.num_entities; e++, check++ ) {
+		if ( !check->inuse ) {
+			continue;
+		}
+		G_Printf( "%3i:", e );
+		switch ( check->s.eType ) {
+		case ET_GENERAL:
+			G_Printf( "ET_GENERAL          " );
+			break;
+		case ET_PLAYER:
+			G_Printf( "ET_PLAYER           " );
+			break;
+		case ET_ITEM:
+			G_Printf( "ET_ITEM             " );
+			break;
+		case ET_MISSILE:
+			G_Printf( "ET_MISSILE          " );
+			break;
+		case ET_MOVER:
+			G_Printf( "ET_MOVER            " );
+			break;
+		case ET_PORTAL:
+			G_Printf( "ET_PORTAL           " );
+			break;
+		case ET_INVISIBLE:
+			G_Printf( "ET_INVISIBLE        " );
+			break;
+		case ET_SCRIPTMOVER:
+			G_Printf( "ET_SCRIPTMOVER      " );
+			break;
+		default:
+			G_Printf( "%3i                 ", check->s.eType );
+			break;
+		}
+
+		if ( check->classname ) {
+			G_Printf( "%s", SL_ConvertToString( check->classname ) );
+		}
+		G_Printf( "\n" );
+	}
+}
+
+/*
+===================
+ClientForString
+
+Finds a connected client by slot number or name
+===================
+*/
+gclient_t *ClientForString( const char *s ) {
+	gclient_t   *cl;
+	int         i;
+	int         idnum;
+
+	// numeric values are just slot numbers
+	if ( s[0] >= '0' && s[0] <= '9' ) {
+		idnum = atoi( s );
+		if ( idnum < 0 || idnum >= level.maxclients ) {
+			Com_Printf( "Bad client slot: %i\n", idnum );
+			return NULL;
+		}
+
+		cl = &level.clients[idnum];
+		if ( cl->sess.connected == CON_DISCONNECTED ) {
+			G_Printf( "Client %i is not connected\n", idnum );
+			return NULL;
+		}
+		return cl;
+	}
+
+	// check for a name match
+	for ( i = 0; i < level.maxclients; i++ ) {
+		cl = &level.clients[i];
+		if ( cl->sess.connected == CON_DISCONNECTED ) {
+			continue;
+		}
+		if ( !Q_stricmp( cl->sess.cs.name, s ) ) {
+			return cl;
+		}
+	}
+
+	G_Printf( "User %s is not on the server\n", s );
+
+	return NULL;
+}
+
+/*
+=================
+ConsoleCommand
+
+=================
+*/
+qboolean ConsoleCommand( void ) {
+	char cmd[MAX_TOKEN_CHARS];
+
+	trap_Argv( 0, cmd, sizeof( cmd ) );
+
+	if ( Q_stricmp( cmd, "entitylist" ) == 0 ) {
+		Svcmd_EntityList_f();
+		return qtrue;
+	}
+
+	if ( Q_stricmp( cmd, "addip" ) == 0 ) {
+		Svcmd_AddIP_f();
+		return qtrue;
+	}
+
+	if ( Q_stricmp( cmd, "removeip" ) == 0 ) {
+		Svcmd_RemoveIP_f();
+		return qtrue;
+	}
+
+	if ( Q_stricmp( cmd, "listip" ) == 0 ) {
+		trap_SendConsoleCommand( EXEC_INSERT, "g_banIPs\n" );
+		return qtrue;
+	}
+
+	// GAME_SERVER is localized by the client
+	if ( g_dedicated.integer ) {
+		if ( Q_stricmp( cmd, "say" ) == 0 ) {
+			trap_SendServerCommand( -1, 0, va( "e \"GAME_SERVER\x15: %s\"", ConcatArgs( 1 ) ) );
+			return qtrue;
+		}
+		// everything else will also be printed as a say command
+		trap_SendServerCommand( -1, 0, va( "e \"GAME_SERVER\x15: %s\"", ConcatArgs( 0 ) ) );
+		return qtrue;
+	}
+
+	return qfalse;
+}

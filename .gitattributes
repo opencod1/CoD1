@@ -1,0 +1,3 @@
+# Store every file byte for byte: the sources are CRLF (some LF), and the byte-matching
+# tools and the retail compiler see exactly what is checked out.
+* -text
