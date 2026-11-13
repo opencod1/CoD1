@@ -148,8 +148,13 @@ int Com_Compress( char *data_p ) {
 		while ( ( c = *datai ) != 0 ) {
 			if ( c == '\r' || c == '\n' ) {
 				*datao++ = c;
+#ifdef SINGLEPLAYER
 				datai++;
 				size++;
+#else
+				size++;
+				datai++;
+#endif
 			} else if ( c == '/' && datai[1] == '/' ) {
 				// skip double slash comments
 				while ( *datai && *datai != '\n' ) {
@@ -159,6 +164,12 @@ int Com_Compress( char *data_p ) {
 				// skip /* */ comments
 				if ( *datai ) {
 					while ( *datai && ( *datai != '*' || datai[1] != '/' ) ) {
+#ifndef SINGLEPLAYER
+						if ( *datai == '\n' ) {
+							*datao++ = *datai;
+							size++;
+						}
+#endif
 						datai++;
 					}
 					if ( *datai ) {
@@ -167,8 +178,13 @@ int Com_Compress( char *data_p ) {
 				}
 			} else {
 				*datao++ = c;
+#ifdef SINGLEPLAYER
 				datai++;
 				size++;
+#else
+				size++;
+				datai++;
+#endif
 			}
 		}
 	}

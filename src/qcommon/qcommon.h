@@ -372,9 +372,8 @@ int Com_ConfigureChecksum( const char *data, int len );
 qboolean Com_ConfigureFileChanged( void );
 void Com_SetRecommended( int restart );
 
-void Com_ReadCDKey( const char *filename );
-void Com_AppendCDKey( const char *filename );
-void Com_WriteCDKey( const char *filename, const char *cdkey, const char *checksum );
+void Com_ReadCDKey( void );
+void Com_WriteCDKey( void );
 
 void Info_Print( const char *s );
 void Field_Clear( field_t *edit );
@@ -639,9 +638,11 @@ int LittleLong( int l );
 float LittleFloat( float l );
 #else
 // nothing to swap on x86
+short ShortNoSwap( short l );
+int LongNoSwap( int l );
 float FloatNoSwap( float f );
-#define LittleShort( l )    ( l )
-#define LittleLong( l )     ( l )
+#define LittleShort( l )    ShortNoSwap( l )
+#define LittleLong( l )     LongNoSwap( l )
 #define LittleFloat( l )    FloatNoSwap( l )
 #endif
 

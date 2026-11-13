@@ -981,7 +981,7 @@ void CL_ConsolePrint( int channel, const char *txt, int msgtime, int width ) {
 	char        line[0x1000];
 	const char *nl;
 	int         defaultColor;
-	int         len;
+	unsigned int len;
 
 	if ( cl_noprint && cl_noprint->integer )
 		return;
@@ -1011,44 +1011,20 @@ void CL_ConsolePrint( int channel, const char *txt, int msgtime, int width ) {
 
 	defaultColor = 7;
 
-	if ( channel != 1 && channel != 2 ) {
-		CL_ConsolePrint_AddLine( (byte *)txt, channel, msgtime, width, 7 );
-		return;
+	if ( channel == 1 || channel == 2 ) {
+		/* the message windows take one line at a time, the newline included */
+		for ( nl = strchr( txt, '\n' ); nl; nl = strchr( txt, '\n' ) ) {
+			len = nl - txt + 1;
+			if ( len > sizeof( line ) - 1 )
+				len = sizeof( line ) - 1;
+			memcpy( line, txt, len );
+			line[len] = 0;
+			defaultColor = CL_ConsolePrint_AddLine( (byte *)line, channel, msgtime, width, defaultColor );
+			txt = nl + 1;
+		}
 	}
 
-	if ( strstr( txt, "\n" ) ) {
-		nl = strstr( txt, "\n" );
-		do {
-			if ( *txt == '\n' ) {
-				Con_Linefeed( channel, msgtime );
-				txt++;
-			} else {
-				len = (int)( nl - txt ) + 1;
-				if ( (unsigned int)len >= sizeof( line ) ) {
-					Com_Printf( "Text line too long. Clipping to fit\n" );
-					len = sizeof( line );
-				}
-				strncpy( line, txt, len - 1 );
-				line[len - 1] = 0;
-
-				defaultColor = CL_ConsolePrint_AddLine( (byte *)line, channel, msgtime, width, defaultColor );
-				txt = nl;
-				if ( *nl == '\n' && channel )
-					txt = nl + 1;
-			}
-
-			if ( !strstr( txt, "\n" ) ) {
-				CL_ConsolePrint_AddLine( (byte *)txt, channel, msgtime, width, defaultColor );
-				return;
-			}
-			if ( !txt || !*txt )
-				return;
-			nl = strstr( txt, "\n" );
-		} while ( nl );
-		return;
-	}
-
-	CL_ConsolePrint_AddLine( (byte *)txt, channel, msgtime, width, 7 );
+	CL_ConsolePrint_AddLine( (byte *)txt, channel, msgtime, width, defaultColor );
 }
 
 /*

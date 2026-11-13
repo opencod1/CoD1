@@ -162,7 +162,7 @@ typedef struct {
 static cvarTable_t gameCvarTable[] = {
 	{ &g_cheats,                     "sv_cheats",                     "",              0, 0, qfalse },
 	{ NULL,                          "gamename",                      "main",          CVAR_SERVERINFO | CVAR_ROM, 0, qfalse },
-	{ NULL,                          "gamedate",                      "Oct  5 2003",   CVAR_ROM, 0, qfalse },
+	{ NULL,                          "gamedate",                      "Mar  2 2004",   CVAR_ROM, 0, qfalse },
 	{ NULL,                          "sv_mapname",                    "",              CVAR_SERVERINFO | CVAR_ROM, 0, qfalse },
 	{ &g_gameskill,                  "g_gameskill",                   "1",             CVAR_SERVERINFO | CVAR_LATCH | CVAR_ROM, 0, qfalse },
 	{ &g_reloading,                  "g_reloading",                   "0",             CVAR_ROM, 0, qfalse },

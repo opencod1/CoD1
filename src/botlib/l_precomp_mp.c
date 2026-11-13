@@ -2237,6 +2237,8 @@ int PC_ReadTokenHandle( int handle, pc_token_t *pc_token ) {
 // Changes Globals:		-
 //============================================================================
 int PC_SourceFileAndLine( int handle, char *filename, int *line ) {
+	script_t *script;
+
 	if ( handle < 1 || handle >= MAX_SOURCEFILES ) {
 		return 0;
 	}
@@ -2244,10 +2246,13 @@ int PC_SourceFileAndLine( int handle, char *filename, int *line ) {
 		return 0;
 	}
 
-	strcpy( filename, pc_sourceFiles[handle]->filename );
-	if ( pc_sourceFiles[handle]->scriptstack ) {
-		*line = pc_sourceFiles[handle]->scriptstack->line;
+	/* the file and line being read: an #include'd script's own */
+	script = pc_sourceFiles[handle]->scriptstack;
+	if ( script ) {
+		strcpy( filename, script->filename );
+		*line = script->line;
 	} else {
+		strcpy( filename, pc_sourceFiles[handle]->filename );
 		*line = 0;
 	}
 	return 1;

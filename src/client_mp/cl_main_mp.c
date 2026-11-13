@@ -90,7 +90,7 @@ void CL_ServerInfoPacket( netadr_t from, msg_t *msg, int time );
 #define MAX_VIDEO_HANDLES   16
 #define RETRANSMIT_TIMEOUT  3000
 
-#define PROTOCOL_VERSION    3
+#define PROTOCOL_VERSION    4
 
 /* demo files carry their own version in the extension */
 #define DEMO_PROTOCOL_VERSION   2
@@ -1591,7 +1591,7 @@ void CL_CheckAutoUpdate( void ) {
 					 BigShort( cls.autoupdateServer.port ) );
 
 		NET_OutOfBandPrint( NS_CLIENT, cls.autoupdateServer,
-							"getUpdateInfo \"%s\" \"%s\"\n", "1.3 beta", "win-x86" );
+							"getUpdateInfo \"%s\" \"%s\"\n", "1.3", "win-x86" );
 	}
 
 	autoupdateChecked = qtrue;
@@ -1949,7 +1949,7 @@ void CL_UpdateInfoPacket( netadr_t from ) {
 		 && !Q_stricmp( cl_updateavailable->string, "1" ) ) {
 		Cvar_Set( "cl_updatefiles", Cmd_Argv( 2 ) );
 		Cvar_Set( "cl_updateversion", Cmd_Argv( 3 ) );
-		Cvar_Set( "cl_updateoldversion", "1.3 beta" );
+		Cvar_Set( "cl_updateoldversion", "1.3" );
 	}
 }
 

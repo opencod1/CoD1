@@ -547,20 +547,11 @@ void CLUI_GetCDKey( char *buf, int buflen, char *checksum, int checksumlen ) {
 }
 
 void CLUI_SetCDKey( const char *key, const char *checksum ) {
-	cvar_t *fs;
-
-	fs = Cvar_Get( "fs_game", "", 24 );
-	if ( UI_usesUniqueCDKey() && fs && fs->string[0] != 0 ) {
-		memcpy( &cl_cdkey[16], key, 16 );
-		cl_cdkey[32] = 0;
-		memcpy( &cl_cdkeychecksum[4], checksum, 4 );
-		cl_cdkey[8] = 0;
-		Com_WriteCDKey( fs->string, &cl_cdkey[16], &cl_cdkeychecksum[4] );
-	} else {
-		memcpy( cl_cdkey, key, 16 );
-		memcpy( cl_cdkeychecksum, checksum, 4 );
-		Com_WriteCDKey( "main", cl_cdkey, cl_cdkeychecksum );
-	}
+	memcpy( cl_cdkey, key, 16 );
+	cl_cdkey[16] = 0;
+	memcpy( cl_cdkeychecksum, checksum, 4 );
+	cl_cdkeychecksum[4] = 0;
+	Com_WriteCDKey();
 }
 
 int GetConfigString( int index, char *buf, int size ) {

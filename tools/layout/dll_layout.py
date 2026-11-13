@@ -210,7 +210,7 @@ class Module:
             prev = key
         ordered = [f for k, f in sorted(zip(keys, functions), key=lambda kf: kf[0])]
         if [f[2] for f in ordered] == [f[2] for f in functions]:
-            return text + self.unit_pads(obj), 0
+            return text, 0
         pieces, pos = [], 0
         moved = 0
         for i, (oa, oe, on, ob, ost) in enumerate(functions):
@@ -237,7 +237,7 @@ class Module:
                 pieces.append("\n" + transition(est, eost) + "\n")
             pos = oe
         pieces.append(text[pos:])
-        return "".join(pieces) + self.unit_pads(obj), moved
+        return "".join(pieces), moved
 
     def compile(self, f, obj, text):
         stem = obj[:-4]
@@ -250,16 +250,6 @@ class Module:
         self.run([vc7.tool("cl")] + flags + ["/Fo" + str(self.work / obj), "/Fd" + str(self.work / (stem + ".pdb")), str(gen)],
                  self.work / (obj + ".compile.log"))
         return moved
-
-    def unit_pads(self, obj):
-        """manifest "pad_units" {"<obj>": n}: n empty naked functions at the end of the unit (no code
-        bytes, two LTCG symbol units each; cf. exe_layout.py).  VC7 breaks some scheduling ties by the
-        program-wide symbol numbers (tools/layout/tie_probe.py), and retail numbered more units before
-        some boundaries than the tree defines (code the linker dropped, symbols that leave no trace in
-        the image), so the counts are fitted to retail's tie states after the unit."""
-        n = self.manifest.get("pad_units", {}).get(obj, 0)
-        return "".join("\n__declspec(naked) void __cdecl RetailSymbolUnits_%s_%d(void)\n{\n}\n" % (obj[:-4], k)
-                       for k in range(n))
 
     def link(self):
         target = OUT / self.target

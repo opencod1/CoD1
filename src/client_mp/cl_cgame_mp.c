@@ -227,7 +227,8 @@ rescan:
 			Com_Error( ERR_SERVERDISCONNECT, "EXE_SERVER_DISCONNECTED" );
 		}
 	case 'x':
-		Com_sprintf( bigConfigString, 0x2000, "d %s \"%s",
+		Cmd_TokenizeString2( s, 3 );
+		Com_sprintf( bigConfigString, 0x2000, "d %s %s",
 		             Cmd_Argv( 1 ), Cmd_Argv( 2 ) );
 		return qfalse;
 
@@ -247,8 +248,6 @@ rescan:
 			Com_Error( ERR_DROP, "\x15" "bcs exceeded BIG_INFO_STRING" );
 		}
 		strcat( bigConfigString, arg );
-		/* close the quote opened by the 'x' case */
-		strcat( bigConfigString, "\"" );
 		s = bigConfigString;
 		goto rescan;
 
@@ -595,7 +594,7 @@ int CL_CgameSystemCalls( int *args ) {
 		case CG_R_MARKFRAGMENTS:
 			return re.MarkFragments( args[1], (const float (*)[3])args[2], (const float *)args[3], (const float (*)[3])args[4], VMF( 5 ), args[6], (void *)args[7], args[8], (void *)args[9], args[10] );
 		case CG_MSS_SETLISTENER:
-			MSS_SetListener( (const float *)args[3], (const float *)args[2], args[1] );
+			MSS_SetListener( args[1], (const float *)args[2], (const float *)args[3] );
 			return 0;
 		case CG_MSS_UPDATELOOPINGSOUNDS:
 			MSS_UpdateLoopingSounds();

@@ -271,7 +271,7 @@ cvarTable_t cvarTable[] = {
 int cvarTableSize = sizeof( cvarTable ) / sizeof( cvarTable[0] );
 
 // network protocol, for the master server query
-#define PROTOCOL_VERSION    3
+#define PROTOCOL_VERSION    4
 
 static void UI_StartServerRefresh( qboolean full );
 static void UI_StopServerRefresh( void );
@@ -1962,28 +1962,6 @@ static void UI_RunMenuScript( char **args ) {
 			trap_Cvar_Set( "com_recommendedSet", "1" );                   // NERVE - SMF
 			trap_Cmd_ExecuteText( EXEC_APPEND, "vid_restart\n" );
 		} else if ( Q_stricmp( name, "getCDKey" ) == 0 ) {
-			char out[17];
-			char checksum[1024];
-			trap_GetCDKey( buff, 17, checksum, 5 );
-			trap_Cvar_Set( "cdkey1", "" );
-			trap_Cvar_Set( "cdkey2", "" );
-			trap_Cvar_Set( "cdkey3", "" );
-			trap_Cvar_Set( "cdkey4", "" );
-			trap_Cvar_Set( "cdkey5", "" );
-			if ( strlen( buff ) == CDKEY_LEN ) {
-				Q_strncpyz( out, buff, 5 );
-				trap_Cvar_Set( "cdkey1", out );
-				Q_strncpyz( out, buff + 4, 5 );
-				trap_Cvar_Set( "cdkey2", out );
-				Q_strncpyz( out, buff + 8, 5 );
-				trap_Cvar_Set( "cdkey3", out );
-				Q_strncpyz( out, buff + 12, 5 );
-				trap_Cvar_Set( "cdkey4", out );
-			}
-			if ( strlen( checksum ) == 4 ) {
-				Q_strncpyz( out, checksum, 5 );
-				trap_Cvar_Set( "cdkey5", out );
-			}
 		} else if ( Q_stricmp( name, "verifyCDKey" ) == 0 ) {
 			char checksum[1024];
 			buff[0] = '\0';
@@ -2430,7 +2408,7 @@ static void UI_BuildServerDisplayList( qboolean force ) {
 	trap_Cvar_VariableStringBuffer( "cl_motdString", uiInfo.serverStatus.motd, sizeof( uiInfo.serverStatus.motd ) );
 	len = strlen( uiInfo.serverStatus.motd );
 	if ( len == 0 ) {
-		strcpy( uiInfo.serverStatus.motd, va( "%s - %s", UI_SafeTranslateString( "EXE_COD_MULTIPLAYER" ), "1.3 beta" ) );
+		strcpy( uiInfo.serverStatus.motd, va( "%s - %s", UI_SafeTranslateString( "EXE_COD_MULTIPLAYER" ), "1.3" ) );
 		len = strlen( uiInfo.serverStatus.motd );
 	}
 	if ( len != uiInfo.serverStatus.motdLen ) {
@@ -3850,7 +3828,7 @@ void UI_DrawConnectScreen( qboolean overlay ) {
 
 	if ( cstate.connState < CA_LOADING ) {
 		if ( !Q_stricmp( cstate.servername, "localhost" ) ) {
-			Text_PaintCenter( 320, 55, UI_FONT_DEFAULT, 0.5, colorWhite, va( "%s - %s", UI_SafeTranslateString( "EXE_COD_MULTIPLAYER" ), "1.3 beta" ), 0 );
+			Text_PaintCenter( 320, 55, UI_FONT_DEFAULT, 0.5, colorWhite, va( "%s - %s", UI_SafeTranslateString( "EXE_COD_MULTIPLAYER" ), "1.3" ), 0 );
 		} else {
 			if ( !Q_stricmp( cstate.servername, "Auto-Updater" ) ) {
 				trap_Cvar_VariableStringBuffer( "cl_downloadName", downloadName, sizeof( downloadName ) );

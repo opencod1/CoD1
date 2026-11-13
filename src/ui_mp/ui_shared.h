@@ -243,6 +243,7 @@ typedef struct itemDef_s {
 	Window      window;                 // common positional, border, style, layout info
 	Rectangle   textRect;               // rectangle the text ( if any ) consumes
 	int         type;                   // text, button, radiobutton, checkbox, textfield, listbox, combo
+	int         dataType;               // type the typeData was allocated for
 	int         alignment;              // left center right
 	int         font;                   // (SA)
 	int         textalignment;          // ( optional ) alignment for text within rect based on text width
@@ -569,7 +570,7 @@ qboolean    Menus_AnyFullScreenVisible( void );
 void        Item_Init( itemDef_t *item, int imageTrack );
 qboolean    Menu_HandleMouseMove( menuDef_t *menu, float x, float y );
 void        Menu_Paint( menuDef_t *menu, qboolean forcePaint );
-void        Item_ValidateTypeData( itemDef_t *item );
+void        Item_ValidateTypeData( itemDef_t *item, int handle );
 qboolean    Item_Parse( int handle, itemDef_t *item );
 void        Item_InitControls( itemDef_t *item );
 qboolean    Menu_Parse( int handle, menuDef_t *menu );

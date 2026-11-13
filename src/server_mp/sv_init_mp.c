@@ -387,7 +387,7 @@ void SV_SpawnServer( const char *server ) {
 	int i;
 	int checksum;
 	int matchState;
-	char systemInfo[MAX_STRING_CHARS];
+	char systemInfo[BIG_INFO_STRING];
 	client_t    *client;
 
 	XModelEnforceExist( Cvar_Get( "cl_xmodelcheck", "0", CVAR_ARCHIVE | CVAR_LATCH )->integer );

@@ -40,7 +40,8 @@ from ui_sp_storage import pdb_data, relocations, declaration, crt_common_sizes  
 ROOT = Path(vc7.ROOT)
 HERE = Path(__file__).resolve().parent
 MANIFEST = HERE / "cgame_sp_layout.json"
-REFERENCE = ROOT / "references/cod1-windows/1.1/cgamex86.dll"
+import sp_version  # noqa: E402
+REFERENCE = sp_version.dll("cgamex86.dll")   # the retail DLL of the SP patch (sp_version.py)
 PROJECT = "cgame"
 PREFIX = "cglocal_"
 

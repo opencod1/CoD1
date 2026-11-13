@@ -16,8 +16,28 @@
    "ADVAPI32.dll",
    [
     [
+     "RegCreateKeyA",
+     459
+    ],
+    [
      "GetUserNameA",
-     291
+     289
+    ],
+    [
+     "RegSetValueExA",
+     504
+    ],
+    [
+     "RegQueryValueExA",
+     491
+    ],
+    [
+     "RegOpenKeyA",
+     480
+    ],
+    [
+     "RegCloseKey",
+     456
     ]
    ]
   ],
@@ -39,7 +59,7 @@
    [
     [
      "SetPixelFormat",
-     562
+     560
     ],
     [
      "DeleteDC",
@@ -55,7 +75,7 @@
     ],
     [
      "SetBkColor",
-     533
+     531
     ],
     [
      "GetDeviceCaps",
@@ -67,19 +87,19 @@
     ],
     [
      "SetTextColor",
-     572
-    ],
-    [
-     "SwapBuffers",
-     589
-    ],
-    [
-     "SetDeviceGammaRamp",
-     545
+     570
     ],
     [
      "GetDeviceGammaRamp",
      364
+    ],
+    [
+     "SetDeviceGammaRamp",
+     543
+    ],
+    [
+     "SwapBuffers",
+     587
     ],
     [
      "ChoosePixelFormat",
@@ -91,472 +111,472 @@
    "KERNEL32.dll",
    [
     [
-     "GetUserDefaultLCID",
-     473
-    ],
-    [
-     "GetCPInfo",
-     252
-    ],
-    [
-     "GetDateFormatA",
-     319
-    ],
-    [
-     "GetTimeFormatA",
-     470
-    ],
-    [
-     "GetStringTypeW",
-     437
-    ],
-    [
-     "GetStringTypeA",
-     434
-    ],
-    [
-     "RaiseException",
-     669
-    ],
-    [
-     "VirtualQuery",
-     893
-    ],
-    [
-     "GetSystemInfo",
-     443
-    ],
-    [
-     "VirtualProtect",
-     891
-    ],
-    [
-     "GetEnvironmentStringsW",
-     335
-    ],
-    [
-     "FreeEnvironmentStringsW",
-     238
-    ],
-    [
-     "GetEnvironmentStrings",
-     333
-    ],
-    [
-     "FreeEnvironmentStringsA",
-     237
-    ],
-    [
-     "UnhandledExceptionFilter",
-     866
-    ],
-    [
-     "HeapSize",
-     530
-    ],
-    [
-     "RtlUnwind",
-     716
-    ],
-    [
-     "GetTimeZoneInformation",
-     472
-    ],
-    [
-     "SetFilePointer",
-     784
-    ],
-    [
-     "GetFileType",
-     350
-    ],
-    [
-     "GetStdHandle",
-     433
-    ],
-    [
-     "SetHandleCount",
-     793
-    ],
-    [
-     "FlushFileBuffers",
-     229
-    ],
-    [
-     "IsBadWritePtr",
-     556
-    ],
-    [
-     "VirtualAlloc",
-     885
-    ],
-    [
-     "VirtualFree",
-     888
-    ],
-    [
-     "HeapCreate",
-     520
-    ],
-    [
-     "HeapDestroy",
-     522
-    ],
-    [
-     "FatalAppExitA",
-     183
-    ],
-    [
-     "DeleteCriticalSection",
-     122
-    ],
-    [
-     "LCMapStringW",
-     571
-    ],
-    [
-     "MultiByteToWideChar",
-     619
-    ],
-    [
-     "WideCharToMultiByte",
-     905
-    ],
-    [
-     "LCMapStringA",
-     570
+     "EnumSystemLocalesA",
+     161
     ],
     [
      "GetLocaleInfoA",
-     364
+     349
     ],
     [
-     "GetCurrentThread",
-     317
+     "GetUserDefaultLCID",
+     450
     ],
     [
-     "GetLocaleInfoW",
-     365
+     "GetCPInfo",
+     241
     ],
     [
-     "TlsSetValue",
-     857
+     "GetDateFormatA",
+     307
     ],
     [
-     "GetCurrentThreadId",
-     318
+     "GetTimeFormatA",
+     447
     ],
     [
-     "SetLastError",
-     797
+     "GetStringTypeW",
+     418
     ],
     [
-     "TlsFree",
-     855
+     "GetStringTypeA",
+     415
     ],
     [
-     "GetCommandLineA",
-     264
+     "RaiseException",
+     643
     ],
     [
-     "GetStartupInfoA",
-     431
+     "VirtualQuery",
+     861
     ],
     [
-     "HeapReAlloc",
-     528
+     "GetSystemInfo",
+     424
     ],
     [
-     "LeaveCriticalSection",
-     583
+     "VirtualProtect",
+     859
     ],
     [
-     "EnterCriticalSection",
-     143
+     "GetEnvironmentStringsW",
+     321
     ],
     [
-     "GetCurrentProcess",
-     314
+     "FreeEnvironmentStringsW",
+     228
     ],
     [
-     "TerminateProcess",
-     849
+     "GetEnvironmentStrings",
+     319
     ],
     [
-     "ExitProcess",
-     175
+     "FreeEnvironmentStringsA",
+     227
     ],
     [
-     "GetFullPathNameA",
-     353
+     "UnhandledExceptionFilter",
+     834
     ],
     [
-     "CreateDirectoryA",
-     69
+     "HeapSize",
+     507
     ],
     [
-     "FindNextFileA",
-     211
+     "RtlUnwind",
+     689
     ],
     [
-     "FindFirstFileA",
-     201
+     "GetTimeZoneInformation",
+     449
     ],
     [
-     "FileTimeToLocalFileTime",
-     187
+     "SetFilePointer",
+     753
     ],
     [
-     "FileTimeToSystemTime",
-     188
+     "GetFileType",
+     336
     ],
     [
-     "FindClose",
-     197
+     "GetStdHandle",
+     414
     ],
     [
-     "GetSystemTimeAsFileTime",
-     448
+     "SetHandleCount",
+     762
     ],
     [
-     "HeapAlloc",
-     518
+     "FlushFileBuffers",
+     219
     ],
     [
-     "HeapFree",
-     524
+     "IsBadWritePtr",
+     532
     ],
     [
-     "MoveFileA",
-     612
+     "VirtualAlloc",
+     853
     ],
     [
-     "EnumSystemLocalesA",
-     165
-    ],
-    [
-     "IsValidLocale",
-     567
-    ],
-    [
-     "IsValidCodePage",
-     565
-    ],
-    [
-     "MulDiv",
-     618
-    ],
-    [
-     "DeleteFileA",
-     124
-    ],
-    [
-     "GetTempPathA",
-     459
-    ],
-    [
-     "GetCurrentProcessId",
-     315
-    ],
-    [
-     "GetSystemDirectoryA",
-     441
-    ],
-    [
-     "CloseHandle",
-     46
-    ],
-    [
-     "GetVersionExA",
-     479
-    ],
-    [
-     "SetConsoleCtrlHandler",
-     739
-    ],
-    [
-     "SetEnvironmentVariableW",
-     777
-    ],
-    [
-     "GetACP",
-     245
-    ],
-    [
-     "GetOEMCP",
-     395
-    ],
-    [
-     "CompareStringA",
-     52
-    ],
-    [
-     "CompareStringW",
-     53
-    ],
-    [
-     "SetEnvironmentVariableA",
-     776
-    ],
-    [
-     "InitializeCriticalSection",
-     537
-    ],
-    [
-     "SetStdHandle",
-     812
-    ],
-    [
-     "GetTickCount",
-     469
-    ],
-    [
-     "TlsAlloc",
-     854
-    ],
-    [
-     "SetEndOfFile",
-     773
-    ],
-    [
-     "Module32Next",
-     610
-    ],
-    [
-     "CreateToolhelp32Snapshot",
-     108
-    ],
-    [
-     "GetCurrentDirectoryA",
-     312
-    ],
-    [
-     "GetModuleFileNameA",
-     373
-    ],
-    [
-     "GetTempFileNameA",
-     457
-    ],
-    [
-     "CopyFileA",
-     61
-    ],
-    [
-     "SetUnhandledExceptionFilter",
-     829
-    ],
-    [
-     "TlsGetValue",
+     "VirtualFree",
      856
     ],
     [
-     "IsBadCodePtr",
-     550
+     "HeapCreate",
+     497
     ],
     [
-     "GetFileAttributesA",
-     342
+     "HeapDestroy",
+     499
     ],
     [
-     "SetFileAttributesA",
-     782
+     "FatalAppExitA",
+     179
     ],
     [
-     "GlobalMemoryStatus",
-     506
+     "DeleteCriticalSection",
+     118
     ],
     [
-     "FreeLibrary",
-     239
+     "GetCurrentProcessId",
+     304
     ],
     [
-     "QueryPerformanceCounter",
-     665
+     "MultiByteToWideChar",
+     593
     ],
     [
-     "Sleep",
-     841
+     "IsValidLocale",
+     541
     ],
     [
-     "GetProcAddress",
-     408
+     "LCMapStringA",
+     544
     ],
     [
-     "LoadLibraryA",
-     584
+     "TlsAlloc",
+     822
     ],
     [
-     "GetModuleHandleA",
-     375
+     "GetCurrentThread",
+     305
     ],
     [
-     "QueryPerformanceFrequency",
-     666
+     "TlsGetValue",
+     824
     ],
     [
-     "CreateFileA",
-     77
+     "TlsSetValue",
+     825
     ],
     [
-     "SetErrorMode",
-     778
+     "GetCurrentThreadId",
+     306
     ],
     [
-     "GlobalSize",
-     509
+     "SetLastError",
+     766
     ],
     [
-     "GlobalLock",
+     "TlsFree",
+     823
+    ],
+    [
+     "GetCommandLineA",
+     253
+    ],
+    [
+     "GetStartupInfoA",
+     412
+    ],
+    [
+     "HeapReAlloc",
      505
     ],
     [
+     "LeaveCriticalSection",
+     557
+    ],
+    [
+     "EnterCriticalSection",
+     139
+    ],
+    [
+     "GetCurrentProcess",
+     303
+    ],
+    [
+     "TerminateProcess",
+     817
+    ],
+    [
+     "ExitProcess",
+     171
+    ],
+    [
+     "GetFullPathNameA",
+     339
+    ],
+    [
+     "CreateDirectoryA",
+     66
+    ],
+    [
+     "FindNextFileA",
+     206
+    ],
+    [
+     "FindFirstFileA",
+     197
+    ],
+    [
+     "FileTimeToLocalFileTime",
+     183
+    ],
+    [
+     "FileTimeToSystemTime",
+     184
+    ],
+    [
+     "FindClose",
+     193
+    ],
+    [
+     "GetSystemTimeAsFileTime",
+     428
+    ],
+    [
+     "HeapAlloc",
+     495
+    ],
+    [
+     "HeapFree",
+     501
+    ],
+    [
+     "MoveFileA",
+     586
+    ],
+    [
+     "GetSystemDirectoryA",
+     422
+    ],
+    [
+     "CloseHandle",
+     44
+    ],
+    [
+     "GetVersionExA",
+     456
+    ],
+    [
+     "GetTempPathA",
+     438
+    ],
+    [
+     "DeleteFileA",
+     120
+    ],
+    [
+     "MulDiv",
+     592
+    ],
+    [
+     "IsValidCodePage",
+     539
+    ],
+    [
+     "GetACP",
+     235
+    ],
+    [
+     "GetOEMCP",
+     380
+    ],
+    [
+     "SetEnvironmentVariableW",
+     746
+    ],
+    [
+     "CompareStringA",
+     50
+    ],
+    [
+     "CompareStringW",
+     51
+    ],
+    [
+     "SetEnvironmentVariableA",
+     745
+    ],
+    [
+     "InitializeCriticalSection",
+     514
+    ],
+    [
+     "SetStdHandle",
+     780
+    ],
+    [
+     "GetTickCount",
+     446
+    ],
+    [
+     "SetEndOfFile",
+     744
+    ],
+    [
+     "GetLocaleInfoW",
+     350
+    ],
+    [
+     "WideCharToMultiByte",
+     873
+    ],
+    [
+     "SetConsoleCtrlHandler",
+     712
+    ],
+    [
+     "Module32Next",
+     584
+    ],
+    [
+     "CreateToolhelp32Snapshot",
+     104
+    ],
+    [
+     "GetCurrentDirectoryA",
+     301
+    ],
+    [
+     "SetUnhandledExceptionFilter",
+     797
+    ],
+    [
+     "LCMapStringW",
+     545
+    ],
+    [
+     "IsBadCodePtr",
+     526
+    ],
+    [
+     "GetFileAttributesA",
+     328
+    ],
+    [
+     "SetFileAttributesA",
+     751
+    ],
+    [
+     "FreeLibrary",
+     229
+    ],
+    [
+     "GetProcAddress",
+     393
+    ],
+    [
+     "LoadLibraryA",
+     558
+    ],
+    [
+     "GlobalMemoryStatus",
+     483
+    ],
+    [
+     "QueryPerformanceCounter",
+     638
+    ],
+    [
+     "Sleep",
+     809
+    ],
+    [
+     "GetModuleHandleA",
+     359
+    ],
+    [
+     "QueryPerformanceFrequency",
+     639
+    ],
+    [
+     "CreateFileA",
+     74
+    ],
+    [
+     "SetErrorMode",
+     747
+    ],
+    [
+     "GlobalSize",
+     486
+    ],
+    [
+     "GlobalLock",
+     482
+    ],
+    [
      "WaitForSingleObject",
-     901
+     869
     ],
     [
      "SetThreadExecutionState",
-     821
+     789
     ],
     [
      "IsBadReadPtr",
-     553
+     529
     ],
     [
      "FormatMessageA",
-     234
+     224
     ],
     [
      "WriteFile",
-     919
+     886
     ],
     [
      "GetDriveTypeA",
-     331
+     317
     ],
     [
      "OpenProcess",
-     636
+     609
     ],
     [
      "CreateProcessA",
-     96
+     92
     ],
     [
      "ReadFile",
-     683
+     656
     ],
     [
      "GlobalUnlock",
-     512
+     489
     ],
     [
      "Module32First",
-     608
+     582
     ],
     [
      "GetLastError",
-     361
+     346
+    ],
+    [
+     "CopyFileA",
+     58
+    ],
+    [
+     "GetTempFileNameA",
+     436
+    ],
+    [
+     "GetModuleFileNameA",
+     357
     ]
    ]
   ],
@@ -565,7 +585,7 @@
    [
     [
      "ShellExecuteA",
-     263
+     152
     ]
    ]
   ],
@@ -573,24 +593,12 @@
    "USER32.dll",
    [
     [
-     "MapVirtualKeyA",
-     469
-    ],
-    [
      "RegisterWindowMessageA",
-     550
-    ],
-    [
-     "GetWindowLongA",
-     366
-    ],
-    [
-     "SystemParametersInfoA",
-     664
+     551
     ],
     [
      "MoveWindow",
-     491
+     489
     ],
     [
      "ChangeDisplaySettingsA",
@@ -602,11 +610,11 @@
     ],
     [
      "SetForegroundWindow",
-     598
+     599
     ],
     [
-     "UnregisterHotKey",
-     693
+     "MapVirtualKeyA",
+     467
     ],
     [
      "CreateWindowExA",
@@ -614,7 +622,7 @@
     ],
     [
      "MessageBoxA",
-     478
+     476
     ],
     [
      "GetDC",
@@ -630,7 +638,7 @@
     ],
     [
      "ReleaseCapture",
-     552
+     553
     ],
     [
      "ClipCursor",
@@ -642,15 +650,15 @@
     ],
     [
      "SetCursorPos",
-     590
+     591
     ],
     [
      "ShowCursor",
-     653
+     654
     ],
     [
      "SetCapture",
-     579
+     580
     ],
     [
      "GetWindowRect",
@@ -658,7 +666,7 @@
     ],
     [
      "OpenClipboard",
-     501
+     499
     ],
     [
      "DispatchMessageA",
@@ -666,11 +674,11 @@
     ],
     [
      "ShowWindow",
-     657
+     658
     ],
     [
      "PeekMessageA",
-     511
+     509
     ],
     [
      "GetClipboardData",
@@ -682,15 +690,15 @@
     ],
     [
      "TranslateMessage",
-     681
+     682
     ],
     [
      "SetFocus",
-     597
+     598
     ],
     [
      "wsprintfA",
-     725
+     728
     ],
     [
      "CloseClipboard",
@@ -702,23 +710,23 @@
     ],
     [
      "RegisterClassA",
-     533
+     534
     ],
     [
      "LoadCursorA",
-     441
+     439
     ],
     [
      "UpdateWindow",
-     698
+     699
     ],
     [
      "LoadImageA",
-     447
+     445
     ],
     [
      "SetWindowPos",
-     642
+     643
     ],
     [
      "DefWindowProcA",
@@ -726,11 +734,11 @@
     ],
     [
      "SendMessageA",
-     570
+     571
     ],
     [
      "LoadIconA",
-     445
+     443
     ],
     [
      "AdjustWindowRect",
@@ -746,7 +754,7 @@
     ],
     [
      "SetWindowTextA",
-     645
+     646
     ],
     [
      "GetDesktopWindow",
@@ -754,7 +762,7 @@
     ],
     [
      "ReleaseDC",
-     553
+     554
     ],
     [
      "InvalidateRect",
@@ -762,7 +770,7 @@
     ],
     [
      "SetWindowLongA",
-     639
+     640
     ],
     [
      "GetWindowTextA",
@@ -770,15 +778,27 @@
     ],
     [
      "PostQuitMessage",
-     515
+     513
     ],
     [
      "SetTimer",
-     633
+     634
     ],
     [
      "RegisterHotKey",
-     541
+     542
+    ],
+    [
+     "UnregisterHotKey",
+     694
+    ],
+    [
+     "SystemParametersInfoA",
+     665
+    ],
+    [
+     "GetWindowLongA",
+     366
     ]
    ]
   ],
@@ -912,6 +932,10 @@
    "mss32.dll",
    [
     [
+     "_AIL_set_sample_ms_position@8",
+     289
+    ],
+    [
      "_AIL_start_3D_sample@4",
      320
     ],
@@ -992,12 +1016,16 @@
      227
     ],
     [
-     "_AIL_minimum_sample_buffer_size@12",
-     142
+     "_AIL_set_3D_sample_preference@12",
+     258
     ],
     [
-     "_AIL_set_sample_ms_position@8",
-     289
+     "_AIL_set_preference@8",
+     281
+    ],
+    [
+     "_AIL_sample_ms_position@12",
+     220
     ],
     [
      "_AIL_release_sample_handle@4",
@@ -1088,10 +1116,6 @@
      61
     ],
     [
-     "_AIL_set_preference@8",
-     281
-    ],
-    [
      "_AIL_set_stream_loop_count@8",
      304
     ],
@@ -1156,16 +1180,16 @@
      253
     ],
     [
-     "_AIL_3D_provider_attribute@12",
-     27
-    ],
-    [
      "_AIL_set_stream_playback_rate@8",
      307
     ],
     [
      "_AIL_sample_status@4",
      224
+    ],
+    [
+     "_AIL_3D_provider_attribute@12",
+     27
     ],
     [
      "_AIL_size_processed_digital_audio@16",
@@ -1196,6 +1220,10 @@
      248
     ],
     [
+     "_AIL_set_3D_provider_preference@12",
+     243
+    ],
+    [
      "_AIL_set_digital_master_room_type@8",
      270
     ],
@@ -1204,8 +1232,8 @@
      222
     ],
     [
-     "_AIL_sample_ms_position@12",
-     220
+     "_AIL_minimum_sample_buffer_size@12",
+     142
     ]
    ]
   ]
@@ -1395,6 +1423,11 @@
    "name",
    "mss32.dll",
    "_AIL_minimum_sample_buffer_size@12"
+  ],
+  [
+   "name",
+   "mss32.dll",
+   "_AIL_set_3D_sample_preference@12"
   ],
   [
    "name",
@@ -1639,6 +1672,11 @@
   [
    "name",
    "mss32.dll",
+   "_AIL_set_3D_provider_preference@12"
+  ],
+  [
+   "name",
+   "mss32.dll",
    "_AIL_set_digital_master_room_type@8"
   ],
   [
@@ -1679,22 +1717,7 @@
   [
    "name",
    "KERNEL32.dll",
-   "GlobalMemoryStatus"
-  ],
-  [
-   "name",
-   "KERNEL32.dll",
    "FreeLibrary"
-  ],
-  [
-   "name",
-   "KERNEL32.dll",
-   "QueryPerformanceCounter"
-  ],
-  [
-   "name",
-   "KERNEL32.dll",
-   "Sleep"
   ],
   [
    "name",
@@ -1705,6 +1728,21 @@
    "name",
    "KERNEL32.dll",
    "LoadLibraryA"
+  ],
+  [
+   "name",
+   "KERNEL32.dll",
+   "GlobalMemoryStatus"
+  ],
+  [
+   "name",
+   "KERNEL32.dll",
+   "QueryPerformanceCounter"
+  ],
+  [
+   "name",
+   "KERNEL32.dll",
+   "Sleep"
   ],
   [
    "name",
@@ -2159,6 +2197,31 @@
   [
    "name",
    "ADVAPI32.dll",
+   "RegSetValueExA"
+  ],
+  [
+   "name",
+   "ADVAPI32.dll",
+   "RegQueryValueExA"
+  ],
+  [
+   "name",
+   "ADVAPI32.dll",
+   "RegCreateKeyA"
+  ],
+  [
+   "name",
+   "ADVAPI32.dll",
+   "RegOpenKeyA"
+  ],
+  [
+   "name",
+   "ADVAPI32.dll",
+   "RegCloseKey"
+  ],
+  [
+   "name",
+   "ADVAPI32.dll",
    "GetUserNameA"
   ],
   [
@@ -2180,41 +2243,6 @@
    "name",
    "KERNEL32.dll",
    "GetSystemDirectoryA"
-  ],
-  [
-   "name",
-   "USER32.dll",
-   "MoveWindow"
-  ],
-  [
-   "name",
-   "USER32.dll",
-   "ChangeDisplaySettingsA"
-  ],
-  [
-   "name",
-   "USER32.dll",
-   "EnumDisplaySettingsA"
-  ],
-  [
-   "name",
-   "USER32.dll",
-   "SetForegroundWindow"
-  ],
-  [
-   "name",
-   "GDI32.dll",
-   "SwapBuffers"
-  ],
-  [
-   "name",
-   "GDI32.dll",
-   "SetDeviceGammaRamp"
-  ],
-  [
-   "name",
-   "GDI32.dll",
-   "GetDeviceGammaRamp"
   ],
   [
    "name",
@@ -2593,6 +2621,41 @@
   ],
   [
    "name",
+   "USER32.dll",
+   "MoveWindow"
+  ],
+  [
+   "name",
+   "USER32.dll",
+   "ChangeDisplaySettingsA"
+  ],
+  [
+   "name",
+   "USER32.dll",
+   "EnumDisplaySettingsA"
+  ],
+  [
+   "name",
+   "USER32.dll",
+   "SetForegroundWindow"
+  ],
+  [
+   "name",
+   "GDI32.dll",
+   "SwapBuffers"
+  ],
+  [
+   "name",
+   "GDI32.dll",
+   "SetDeviceGammaRamp"
+  ],
+  [
+   "name",
+   "GDI32.dll",
+   "GetDeviceGammaRamp"
+  ],
+  [
+   "name",
    "KERNEL32.dll",
    "SetEnvironmentVariableW"
   ],
@@ -2609,7 +2672,7 @@
  ],
  "thunk_runs": [
   {
-   "start": "0x526960",
+   "start": "0x526c80",
    "thunks": [
     [
      "WINMM.dll",
@@ -2825,6 +2888,10 @@
     ],
     [
      "mss32.dll",
+     "_AIL_set_3D_sample_preference@12"
+    ],
+    [
+     "mss32.dll",
      "_AIL_sample_volume_pan@12"
     ],
     [
@@ -2958,7 +3025,7 @@
    ]
   },
   {
-   "start": "0x526b70",
+   "start": "0x526e90",
    "thunks": [
     [
      "mss32.dll",
@@ -2967,7 +3034,7 @@
    ]
   },
   {
-   "start": "0x526b90",
+   "start": "0x526eb0",
    "thunks": [
     [
      "mss32.dll",
@@ -3031,6 +3098,10 @@
     ],
     [
      "mss32.dll",
+     "_AIL_set_3D_provider_preference@12"
+    ],
+    [
+     "mss32.dll",
      "_AIL_set_digital_master_room_type@8"
     ],
     [
@@ -3055,19 +3126,7 @@
     ],
     [
      "KERNEL32.dll",
-     "GlobalMemoryStatus"
-    ],
-    [
-     "KERNEL32.dll",
      "FreeLibrary"
-    ],
-    [
-     "KERNEL32.dll",
-     "QueryPerformanceCounter"
-    ],
-    [
-     "KERNEL32.dll",
-     "Sleep"
     ],
     [
      "KERNEL32.dll",
@@ -3076,6 +3135,18 @@
     [
      "KERNEL32.dll",
      "LoadLibraryA"
+    ],
+    [
+     "KERNEL32.dll",
+     "GlobalMemoryStatus"
+    ],
+    [
+     "KERNEL32.dll",
+     "QueryPerformanceCounter"
+    ],
+    [
+     "KERNEL32.dll",
+     "Sleep"
     ],
     [
      "KERNEL32.dll",
@@ -3427,48 +3498,36 @@
     ],
     [
      "ADVAPI32.dll",
+     "RegSetValueExA"
+    ],
+    [
+     "ADVAPI32.dll",
+     "RegQueryValueExA"
+    ],
+    [
+     "ADVAPI32.dll",
+     "RegCreateKeyA"
+    ],
+    [
+     "ADVAPI32.dll",
+     "RegOpenKeyA"
+    ],
+    [
+     "ADVAPI32.dll",
+     "RegCloseKey"
+    ],
+    [
+     "ADVAPI32.dll",
      "GetUserNameA"
     ],
     [
      "SHELL32.dll",
      "ShellExecuteA"
-    ],
-    [
-     "KERNEL32.dll",
-     "GetSystemDirectoryA"
-    ],
-    [
-     "USER32.dll",
-     "MoveWindow"
-    ],
-    [
-     "USER32.dll",
-     "ChangeDisplaySettingsA"
-    ],
-    [
-     "USER32.dll",
-     "EnumDisplaySettingsA"
-    ],
-    [
-     "USER32.dll",
-     "SetForegroundWindow"
-    ],
-    [
-     "GDI32.dll",
-     "SwapBuffers"
-    ],
-    [
-     "GDI32.dll",
-     "SetDeviceGammaRamp"
-    ],
-    [
-     "GDI32.dll",
-     "GetDeviceGammaRamp"
     ]
    ]
   },
   {
-   "start": "0x534196",
+   "start": "0x5344a6",
    "thunks": [
     [
      "KERNEL32.dll",
@@ -3477,8 +3536,12 @@
    ]
   },
   {
-   "start": "0x538ab0",
+   "start": "0x538dc0",
    "thunks": [
+    [
+     "KERNEL32.dll",
+     "GetSystemDirectoryA"
+    ],
     [
      "KERNEL32.dll",
      "MoveFileA"
@@ -3778,11 +3841,39 @@
     [
      "KERNEL32.dll",
      "SetConsoleCtrlHandler"
+    ],
+    [
+     "USER32.dll",
+     "MoveWindow"
+    ],
+    [
+     "USER32.dll",
+     "ChangeDisplaySettingsA"
+    ],
+    [
+     "USER32.dll",
+     "EnumDisplaySettingsA"
+    ],
+    [
+     "USER32.dll",
+     "SetForegroundWindow"
+    ],
+    [
+     "GDI32.dll",
+     "SwapBuffers"
+    ],
+    [
+     "GDI32.dll",
+     "SetDeviceGammaRamp"
+    ],
+    [
+     "GDI32.dll",
+     "GetDeviceGammaRamp"
     ]
    ]
   },
   {
-   "start": "0x53a81e",
+   "start": "0x53ab5e",
    "thunks": [
     [
      "KERNEL32.dll",
@@ -3803,8 +3894,8 @@
   {
    "after": null,
    "runs": [
-    "0x526960",
-    "0x526b90"
+    "0x526c80",
+    "0x526eb0"
    ],
    "thunks": [
     [
@@ -4021,6 +4112,10 @@
     ],
     [
      "mss32.dll",
+     "_AIL_set_3D_sample_preference@12"
+    ],
+    [
+     "mss32.dll",
      "_AIL_sample_volume_pan@12"
     ],
     [
@@ -4213,6 +4308,10 @@
     ],
     [
      "mss32.dll",
+     "_AIL_set_3D_provider_preference@12"
+    ],
+    [
+     "mss32.dll",
      "_AIL_set_digital_master_room_type@8"
     ],
     [
@@ -4237,19 +4336,7 @@
     ],
     [
      "KERNEL32.dll",
-     "GlobalMemoryStatus"
-    ],
-    [
-     "KERNEL32.dll",
      "FreeLibrary"
-    ],
-    [
-     "KERNEL32.dll",
-     "QueryPerformanceCounter"
-    ],
-    [
-     "KERNEL32.dll",
-     "Sleep"
     ],
     [
      "KERNEL32.dll",
@@ -4258,6 +4345,18 @@
     [
      "KERNEL32.dll",
      "LoadLibraryA"
+    ],
+    [
+     "KERNEL32.dll",
+     "GlobalMemoryStatus"
+    ],
+    [
+     "KERNEL32.dll",
+     "QueryPerformanceCounter"
+    ],
+    [
+     "KERNEL32.dll",
+     "Sleep"
     ],
     [
      "KERNEL32.dll",
@@ -4609,52 +4708,44 @@
     ],
     [
      "ADVAPI32.dll",
+     "RegSetValueExA"
+    ],
+    [
+     "ADVAPI32.dll",
+     "RegQueryValueExA"
+    ],
+    [
+     "ADVAPI32.dll",
+     "RegCreateKeyA"
+    ],
+    [
+     "ADVAPI32.dll",
+     "RegOpenKeyA"
+    ],
+    [
+     "ADVAPI32.dll",
+     "RegCloseKey"
+    ],
+    [
+     "ADVAPI32.dll",
      "GetUserNameA"
     ],
     [
      "SHELL32.dll",
      "ShellExecuteA"
-    ],
-    [
-     "KERNEL32.dll",
-     "GetSystemDirectoryA"
-    ],
-    [
-     "USER32.dll",
-     "MoveWindow"
-    ],
-    [
-     "USER32.dll",
-     "ChangeDisplaySettingsA"
-    ],
-    [
-     "USER32.dll",
-     "EnumDisplaySettingsA"
-    ],
-    [
-     "USER32.dll",
-     "SetForegroundWindow"
-    ],
-    [
-     "GDI32.dll",
-     "SwapBuffers"
-    ],
-    [
-     "GDI32.dll",
-     "SetDeviceGammaRamp"
-    ],
-    [
-     "GDI32.dll",
-     "GetDeviceGammaRamp"
     ]
    ]
   },
   {
    "after": "string.obj",
    "runs": [
-    "0x538ab0"
+    "0x538dc0"
    ],
    "thunks": [
+    [
+     "KERNEL32.dll",
+     "GetSystemDirectoryA"
+    ],
     [
      "KERNEL32.dll",
      "MoveFileA"
@@ -4954,13 +5045,41 @@
     [
      "KERNEL32.dll",
      "SetConsoleCtrlHandler"
+    ],
+    [
+     "USER32.dll",
+     "MoveWindow"
+    ],
+    [
+     "USER32.dll",
+     "ChangeDisplaySettingsA"
+    ],
+    [
+     "USER32.dll",
+     "EnumDisplaySettingsA"
+    ],
+    [
+     "USER32.dll",
+     "SetForegroundWindow"
+    ],
+    [
+     "GDI32.dll",
+     "SwapBuffers"
+    ],
+    [
+     "GDI32.dll",
+     "SetDeviceGammaRamp"
+    ],
+    [
+     "GDI32.dll",
+     "GetDeviceGammaRamp"
     ]
    ]
   },
   {
    "after": "w_cmp.obj",
    "runs": [
-    "0x53a81e"
+    "0x53ab5e"
    ],
    "thunks": [
     [
@@ -5000,7 +5119,7 @@
  "library_objects": [
   {
    "source": "mss32_auto.c",
-   "before_run": "0x526b90"
+   "before_run": "0x526eb0"
   }
  ]
 }

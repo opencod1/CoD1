@@ -157,10 +157,8 @@ DXDEC S32           AILCALL AIL_3D_provider_attribute( HPROVIDER lib, const char
 DXDEC void          AILCALL AIL_set_3D_distance_factor( HPROVIDER lib, F32 factor );
 DXDEC void          AILCALL AIL_set_3D_room_type( HPROVIDER lib, S32 room_type );
 DXDEC void          AILCALL AIL_set_digital_master_room_type( HDIGDRIVER dig, S32 room_type );
-#ifndef SINGLEPLAYER
 DXDEC void          AILCALL AIL_set_3D_provider_preference( HPROVIDER lib, const char *name, const void *val );
 DXDEC void          AILCALL AIL_set_3D_sample_preference( H3DSAMPLE S, const char *name, const void *val );
-#endif
 
 /* ---- 3D samples ---- */
 DXDEC H3DSAMPLE     AILCALL AIL_allocate_3D_sample_handle( HPROVIDER lib );

@@ -283,7 +283,8 @@ rescan:
 	}
 
 	if ( !strcmp( cmd, "bcs0" ) ) {
-		Com_sprintf( bigConfigString, BIG_INFO_STRING, "cs %s \"%s", Cmd_Argv( 1 ), Cmd_Argv( 2 ) );
+		Cmd_TokenizeString2( s, 3 );
+		Com_sprintf( bigConfigString, BIG_INFO_STRING, "cs %s %s", Cmd_Argv( 1 ), Cmd_Argv( 2 ) );
 		return qfalse;
 	}
 
@@ -304,7 +305,6 @@ rescan:
 			Com_Error( ERR_DROP, "\x15" "bcs exceeded BIG_INFO_STRING" );
 		}
 		strcat( bigConfigString, s );
-		strcat( bigConfigString, "\"" );
 		s = bigConfigString;
 		goto rescan;
 	}
@@ -588,7 +588,7 @@ int CL_CgameSystemCalls( int *args ) {
 	case CG_R_MARKFRAGMENTS:
 		return re.MarkFragments( args[1], VMA( 2 ), VMA( 3 ), VMA( 4 ), VMF( 5 ), args[6], VMA( 7 ), args[8], VMA( 9 ), args[10] );
 	case CG_MSS_SETLISTENER:
-		MSS_SetListener( VMA( 2 ), VMA( 3 ), args[1] );
+		MSS_SetListener( args[1], VMA( 2 ), VMA( 3 ) );
 		return 0;
 	case CG_MSS_UPDATELOOPINGSOUNDS:
 		MSS_UpdateLoopingSounds();

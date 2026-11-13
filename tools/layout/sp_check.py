@@ -18,6 +18,8 @@ import capstone, pefile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, HERE)
+import sp_version  # noqa: E402  (the SP patch's decrypted image and data folder)
 MAPLINE = re.compile(r"^\s*0001:[0-9a-f]{8}\s+(\S+)\s+([0-9a-f]{8})\s+(f\s+)?(?:i\s+)?(\S+)\s*$")
 
 
@@ -73,8 +75,8 @@ def map_functions(path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--exe", default=os.path.join(ROOT, "build", "vc7_sp", "CodSP.exe"))
-    ap.add_argument("--retail", default=os.path.join(ROOT, "references", "CodSP.exe"))
-    ap.add_argument("--out", default=os.path.join(ROOT, "build", "sp", "sp_check.json"))
+    ap.add_argument("--retail", default=str(sp_version.EXE))
+    ap.add_argument("--out", default=os.path.join(str(sp_version.EXE_DATA), "sp_check.json"))
     ap.add_argument("--min", type=int, default=16, help="skip functions shorter than this many bytes")
     ap.add_argument("--files", action="store_true", help="print the per-object table")
     a = ap.parse_args()

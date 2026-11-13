@@ -338,7 +338,7 @@ This is NOT called for map_restart
 void SV_SpawnServer( const char *server, qboolean loadgame ) {
 	static cvar_t *g_gameskill;
 	int i;
-	char systemInfo[MAX_STRING_CHARS];
+	char systemInfo[BIG_INFO_STRING];
 	client_t    *client;
 	netadr_t adr;
 
@@ -440,14 +440,6 @@ void SV_SpawnServer( const char *server, qboolean loadgame ) {
 	}
 	SCR_UpdateScreen();
 
-	Cvar_Set( "sv_paks", "" );
-	Cvar_Set( "sv_pakNames", "" );
-
-	// the server sends these to the clients so they will only
-	// load pk3s also loaded at the server
-	Cvar_Set( "sv_referencedPaks", FS_ReferencedPakChecksums() );
-	Cvar_Set( "sv_referencedPakNames", FS_ReferencedPakNames() );
-
 	// save systeminfo and serverinfo strings
 	Q_strncpyz( systemInfo, Cvar_InfoString_Big( CVAR_SYSTEMINFO ), sizeof( systemInfo ) );
 	cvar_modifiedFlags &= ~CVAR_SYSTEMINFO;
@@ -506,10 +498,6 @@ void SV_Init( void ) {
 	// systeminfo
 	Cvar_Get( "sv_cheats", "0", CVAR_SYSTEMINFO | CVAR_ROM );
 	sv_serverid = Cvar_Get( "sv_serverid", "0", CVAR_SYSTEMINFO | CVAR_ROM );
-	Cvar_Get( "sv_paks", "", CVAR_SYSTEMINFO | CVAR_ROM );
-	Cvar_Get( "sv_pakNames", "", CVAR_SYSTEMINFO | CVAR_ROM );
-	Cvar_Get( "sv_referencedPaks", "", CVAR_SYSTEMINFO | CVAR_ROM );
-	Cvar_Get( "sv_referencedPakNames", "", CVAR_SYSTEMINFO | CVAR_ROM );
 
 	// server vars
 	Cvar_Get( "nextmap", "", CVAR_TEMP );

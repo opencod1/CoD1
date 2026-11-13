@@ -102,7 +102,7 @@ vmCvar_t g_dumpAnims;
 static cvarTable_t gameCvarTable[] = {
 	{ &g_cheats,                    "sv_cheats",                   "",                                 0, 0, qfalse },
 	{ NULL,                         "gamename",                    "Call of Duty",                     CVAR_SERVERINFO | CVAR_ROM, 0, qfalse },
-	{ NULL,                         "gamedate",                    "Feb 19 2004",                      CVAR_ROM, 0, qfalse },
+	{ NULL,                         "gamedate",                    "Mar  1 2004",                      CVAR_ROM, 0, qfalse },
 	{ NULL,                         "sv_mapname",                  "",                                 CVAR_SERVERINFO | CVAR_ROM, 0, qfalse },
 	{ &g_gametype,                  "g_gametype",                  "dm",                               CVAR_SERVERINFO | CVAR_LATCH, 0, qfalse },
 	{ &g_maxclients,                "sv_maxclients",               "20",                               CVAR_ARCHIVE | CVAR_SERVERINFO | CVAR_LATCH, 0, qfalse },
@@ -742,7 +742,7 @@ void G_InitGame( int levelTime, int randomSeed, int restart, int savepersist ) {
 
 	G_Printf( "------- Game Initialization -------\n" );
 	G_Printf( "gamename: %s\n", GAMEVERSION );
-	G_Printf( "gamedate: %s\n", "Feb 19 2004" );
+	G_Printf( "gamedate: %s\n", "Mar  1 2004" );
 
 	srand( randomSeed );
 	holdrand = trap_Milliseconds();

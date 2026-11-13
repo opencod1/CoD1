@@ -113,12 +113,6 @@ def env():
                                 os.path.join(TOOLCHAIN, "PlatformSDK", "Include", "prerelease")])
     e["LIB"] = os.pathsep.join([os.path.join(TOOLCHAIN, "lib"), os.path.join(TOOLCHAIN, "PlatformSDK", "lib"),
                                 os.path.join(SRC, "miles"), os.path.join(OUT, "implib")])
-    # import libraries with the retail patch's hints, when it used other ones (import_hints.py); the
-    # single-player images (COD1_SP_BUILD, set by tools/build.py) are an older build with the plain ones
-    import import_hints
-    hints = None if os.environ.get("COD1_SP_BUILD") else import_hints.make_libraries(os.path.join(OUT, "implib", "hints"))
-    if hints:
-        e["LIB"] = hints + os.pathsep + e["LIB"]
     for k in ("CL", "_CL_", "LINK", "_LINK_"):
         e.pop(k, None)
     return e

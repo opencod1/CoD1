@@ -1,4 +1,10 @@
-"""Layout build for the retail CoD 1.1 single-player executable (CodSP.exe), cf. exe_layout.py.
+"""Layout build for the retail CoD single-player executable (CodSP.exe), cf. exe_layout.py.
+
+The retail image, function list, manifest and storage table are the SP patch's (tools/layout/sp_version.py):
+for 1.1 references/CodSP.exe, tools/layout/funcs_sp.json, tools/layout/exe_sp_layout.json,
+exe_sp_storage.json, build/sp/sp_src_names*.json; for 1.3 references/CoDSP-1.3.exe and the
+"_1.3" files (funcs_sp_1.3.json, exe_sp_layout_1.3.json, exe_sp_storage_1.3.json) with
+build/sp/1.3/sp_src_names*.json. The paths below name the 1.1 files.
 
 usage:
   python tools/layout/exe_sp_layout.py --align [--baseline TAG] [--jobs N]
@@ -71,6 +77,7 @@ sys.path.insert(0, str(HERE))
 import build as vc7  # noqa: E402
 import dll_layout  # noqa: E402
 import exe_layout  # noqa: E402  (MP executable layout; used unchanged)
+import sp_version  # noqa: E402
 
 dll_layout.MODULES.setdefault("sp_exe", ("CodSP", "CodSP.exe"))
 _split_functions = exe_layout.split_functions
@@ -87,9 +94,9 @@ def split_functions(text):
 exe_layout.split_functions = split_functions
 ROOT = Path(vc7.ROOT)
 OUT = Path(vc7.OUT)
-MANIFEST = HERE / "exe_sp_layout.json"
-REFERENCE = ROOT / "references" / "CodSP.exe"
-FUNCS = ROOT / "tools" / "fidelity" / "funcs_sp.json"
+MANIFEST = sp_version.versioned(HERE / "exe_sp_layout.json")
+REFERENCE = sp_version.EXE
+FUNCS = sp_version.versioned(ROOT / "tools" / "fidelity" / "funcs_sp.json")
 MAP_FN = re.compile(r"^ 0001:([0-9a-f]+)\s+(\S+)\s+([0-9a-f]{8}) (f)? ?(i)?\s+(\S+)\s*$")
 CPP_SPECIAL = {"0": None, "1": None, "2": "operator new", "3": "operator delete", "4": "operator=",
                "5": "operator>>", "6": "operator<<", "7": "operator!", "8": "operator==", "9": "operator!=",
@@ -112,7 +119,7 @@ def funcs_rows():
 
 def source_names():
     names = {}
-    for path in sorted(glob.glob(str(ROOT / "build" / "sp" / "sp_src_names*.json"))):
+    for path in sorted(glob.glob(str(sp_version.EXE_DATA / "sp_src_names*.json"))):
         names.update({int(k, 16): v for k, v in json.loads(Path(path).read_text()).items()})
     return names
 
@@ -240,7 +247,7 @@ def plain(symbol):
 
 import dll_storage  # noqa: E402
 _storage_manifest_path = dll_storage.manifest_path
-STORAGE = HERE / "exe_sp_storage.json"
+STORAGE = sp_version.versioned(HERE / "exe_sp_storage.json")
 
 
 def storage_manifest_path(module):
@@ -447,9 +454,14 @@ def external_storage_object(rows, path):
 def objects_for_link(self, *args, **kwargs):
     """Storage.objects_for_link, plus the role "external" rows (C++ objects whose constant-constructed
     definition a declaration_rewrite removed, splines' vec_zero: a bss_seg pragma would make VC7 emit a
-    dynamic initializer) defined under their decorated names at their retail addresses"""
+    dynamic initializer) defined under their decorated names at their retail addresses (a discovery
+    build, which loads no storage table, takes them from the existing one: the source has no
+    definition of them to discover)"""
     out = _objects_for_link(self, *args, **kwargs)
-    rows = [r for r in (self.manifest or {}).get("zero_storage", []) if r.get("role") == "external"]
+    manifest = self.manifest
+    if manifest is None and STORAGE.exists():
+        manifest = json.loads(STORAGE.read_text())
+    rows = [r for r in (manifest or {}).get("zero_storage", []) if r.get("role") == "external"]
     if rows:
         path = self.work / (self.name + "_external_storage.obj")
         external_storage_object(rows, path)

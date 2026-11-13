@@ -2273,11 +2273,4 @@ void LocalMatrixTransformVector43( const vec3_t in, const float m[], vec3_t out 
 
 /* xanim */
 void DObjGetSurfaces( unsigned int *partBits, DObj *dobj, DSurface *out, const int *lodIndices );
-
-#ifndef SINGLEPLAYER
-// the bsp lumps
-int LongNoSwap( int l );
-#undef LittleLong
-#define LittleLong( l )     LongNoSwap( l )
-#endif
 #endif /* TR_LOCAL_H */

@@ -4787,5 +4787,35 @@
   "storage_types": "typedef struct stringDef_s { struct stringDef_s *next; const char *str; } stringDef_t;\ntypedef struct { int nextScrollTime, nextAdjustTime, adjustValue, scrollKey; float xStart, yStart; itemDef_t *item; qboolean scrollDir; } scrollInfo_t;\n",
   "link_libs": [
     "user32.lib"
-  ]
+  ],
+  "historical_metadata_1.3": {
+    "pe_offset": 240,
+    "rich_key": 228332692,
+    "rich_values": [
+      2565066,
+      1,
+      1910010,
+      2,
+      4203770,
+      39,
+      1844474,
+      125,
+      1647610,
+      3,
+      65536,
+      77,
+      2827514,
+      36,
+      4138234,
+      1,
+      4007162,
+      1
+    ],
+    "timestamp": 1078214582,
+    "export_timestamp": 1078214580,
+    "pdb_guid": "ef86159c-c212-403f-88f6-faf8d782dddb",
+    "pdb_age": 2,
+    "pdb_path": "c:\\trees\\mk\\game\\cgamex86.pdb",
+    "sha256": "6e51c61f3780654cbaecdef149810ccf3ab665aaeafa5ae75a13f714abc0f29b"
+  }
 }

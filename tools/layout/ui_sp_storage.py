@@ -189,7 +189,8 @@ def recover(dll):
     objects = unit_objects(project, flags, work)
     texts = preprocessed(project, flags, work)
 
-    reference, tree = pefile.PE(str(ROOT / "references/cod1-windows/1.1/uix86.dll")), pefile.PE(str(dll))
+    import sp_version
+    reference, tree = pefile.PE(str(sp_version.dll("uix86.dll"))), pefile.PE(str(dll))
     sites = relocations(reference)
     if sites != relocations(tree):
         raise RuntimeError("relocation sites differ: place code and initialized data first")

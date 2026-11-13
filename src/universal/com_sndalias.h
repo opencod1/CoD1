@@ -81,14 +81,9 @@ void MSS_PlayAmbientAlias( snd_alias_t *alias, int msec );
 void MSS_PlayMusicAlias( snd_alias_t *alias );
 void MSS_RawSamples( int samples, int rate, int width, int channels, void *data );
 void MSS_SetDirectSoundHWND( void *hwnd );
-#ifdef SINGLEPLAYER
-void MSS_SetListener( const float *origin, const float *axis, int entnum );
+void MSS_SetListener( int entnum, const float *origin, const float *axis );
 void MSS_StopBackground( int slot, int msec );
 void MSS_StopMusic( int msec );
-#else
-void MSS_SetListener( const float *axis, const float *origin, int entnum );
-void MSS_StopBackground( int slot, int msec );
-#endif
 void MSS_UpdateLoopingSounds( void );
 void MSS_ErrorCleanup( void );
 void MSS_SetEnvironmentEffects( const char *roomName, float target, int msec );

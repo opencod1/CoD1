@@ -383,7 +383,7 @@
    "address": "0x30095720",
    "size": 1024,
    "how": "code",
-   "votes": 78,
+   "votes": 74,
    "conflicting_votes": 0
   },
   {
@@ -3293,7 +3293,7 @@
    "address": "0x3019fdc0",
    "size": 140,
    "how": "code",
-   "votes": 280,
+   "votes": 278,
    "conflicting_votes": 0
   },
   {
@@ -3319,7 +3319,7 @@
    "address": "0x3019ff70",
    "size": 4,
    "how": "code",
-   "votes": 165,
+   "votes": 159,
    "conflicting_votes": 0
   },
   {
@@ -3748,7 +3748,7 @@
    "address": "0x301ce1a0",
    "size": 272,
    "how": "code",
-   "votes": 24,
+   "votes": 23,
    "conflicting_votes": 0
   },
   {
@@ -5165,7 +5165,7 @@
    "address": "0x301e47c0",
    "size": 177308,
    "how": "code",
-   "votes": 1734,
+   "votes": 1732,
    "conflicting_votes": 0
   },
   {

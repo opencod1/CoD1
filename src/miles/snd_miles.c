@@ -20,6 +20,112 @@ double VectorDistance( const vec3_t p1, const vec3_t p2 );
 
 __declspec( dllimport ) unsigned long __stdcall timeGetTime( void );
 
+/* EAX Manager (EAXMan.dll): reverb environments and obstruction / occlusion
+ * from the eagle/<map>.eal data set of the current map. */
+typedef struct {
+	float x, y, z;
+} eaxVector_t;
+
+typedef struct {
+	long  lObstruction;
+	float flObstructionLFRatio;
+} eaxObstructionProperties_t;
+
+typedef struct {
+	long  lOcclusion;
+	float flOcclusionLFRatio;
+	float flOcclusionRoomRatio;
+	float flOcclusionDirectRatio;
+} eaxOcclusionProperties_t;
+
+typedef struct {
+	unsigned long ulEnvironment;
+	float         flEnvironmentSize;
+	float         flEnvironmentDiffusion;
+	long          lRoom;
+	long          lRoomHF;
+	long          lRoomLF;
+	float         flDecayTime;
+	float         flDecayHFRatio;
+	float         flDecayLFRatio;
+	long          lReflections;
+	float         flReflectionsDelay;
+	eaxVector_t   vReflectionsPan;
+	long          lReverb;
+	float         flReverbDelay;
+	eaxVector_t   vReverbPan;
+	float         flEchoTime;
+	float         flEchoDepth;
+	float         flModulationTime;
+	float         flModulationDepth;
+	float         flAirAbsorptionHF;
+	float         flHFReference;
+	float         flLFReference;
+	float         flRoomRolloffFactor;
+	unsigned long ulFlags;
+} eaxListenerProperties_t;
+
+typedef struct IEaxManager IEaxManager;
+
+typedef struct {
+	long          ( __stdcall *QueryInterface )( IEaxManager *self, const void *riid, void **ppvObj );
+	unsigned long ( __stdcall *AddRef )( IEaxManager *self );
+	unsigned long ( __stdcall *Release )( IEaxManager *self );
+	long          ( __stdcall *GetDataSetSize )( IEaxManager *self, unsigned long *size, unsigned long flags );
+	long          ( __stdcall *LoadDataSet )( IEaxManager *self, const char *data, unsigned long flags );
+	long          ( __stdcall *FreeDataSet )( IEaxManager *self, unsigned long flags );
+	long          ( __stdcall *GetListenerAttributes )( IEaxManager *self, void *attributes );
+	long          ( __stdcall *GetSourceID )( IEaxManager *self, const char *name, long *id );
+	long          ( __stdcall *GetSourceAttributes )( IEaxManager *self, long id, void *attributes );
+	long          ( __stdcall *GetSourceNumInstances )( IEaxManager *self, long id, long *count );
+	long          ( __stdcall *GetSourceInstancePos )( IEaxManager *self, long id, long index, eaxVector_t *pos );
+	long          ( __stdcall *GetEnvironmentID )( IEaxManager *self, const char *name, long *id );
+	long          ( __stdcall *GetEnvironmentAttributes )( IEaxManager *self, long id, eaxListenerProperties_t *props );
+	long          ( __stdcall *GetMaterialID )( IEaxManager *self, const char *name, long *id );
+	long          ( __stdcall *GetMaterialAttributes )( IEaxManager *self, long id, void *attributes );
+	long          ( __stdcall *GetGeometrySetID )( IEaxManager *self, const char *name, long *id );
+	long          ( __stdcall *GetListenerDynamicAttributes )( IEaxManager *self, long geometrySet,
+	                    const eaxVector_t *pos, long *environment, unsigned long flags );
+	long          ( __stdcall *GetSourceDynamicAttributes )( IEaxManager *self, long geometrySet,
+	                    const eaxVector_t *pos, long *obstruction, float *obstructionLFRatio,
+	                    long *occlusion, float *occlusionLFRatio, float *occlusionRoomRatio,
+	                    eaxVector_t *listenerPos, unsigned long flags );
+} IEaxManagerVtbl;
+
+struct IEaxManager {
+	const IEaxManagerVtbl *lpVtbl;
+};
+
+typedef long ( __stdcall *eaxManagerCreate_t )( IEaxManager **manager );
+
+#define EAX_NO_ENVIRONMENT      0xffff
+#define EAX_ROOM_MIN            -10000
+#define EMFLAG_LOCKPOSITION     1
+#define EMFLAG_LOADFROMMEMORY   2
+
+__declspec( dllimport ) void *__stdcall LoadLibraryA( const char *name );
+__declspec( dllimport ) void *__stdcall GetProcAddress( void *module, const char *name );
+__declspec( dllimport ) int   __stdcall FreeLibrary( void *module );
+
+IEaxManager     *eaxManager;
+void            *eaxManagerDll;
+int             eaxEnvironment;
+qboolean        eaxDataSetLoaded;
+qboolean        eaxEnabled;
+qboolean        eaxUnderwater;
+char            eaxMapName[64];
+qboolean        eaxUseObstruction = qtrue;
+qboolean        eaxUseOcclusion = qtrue;
+qboolean        eaxUseEnvironment = qtrue;
+
+void InitEAXManager( void );
+void ReleaseEAXManager( void );
+void EALFileInit( const char *mapname );
+qboolean LoadEALFile( const char *filename );
+void UnloadEALFile( void );
+void UpdateEAXListener( const float *origin );
+void UpdateEAXBuffer( int handle, const float *origin );
+
 #define MSS_MAX_3D              32
 #define MSS_MAX_STREAM          13
 #define MSS_MAX_2D              32
@@ -133,6 +239,13 @@ static struct {
 void MSS_UpdatePause( void );
 void MSS_Update( void );
 
+static void StripExtension( const char *in, char *out ) {
+	while ( *in && *in != '.' ) {
+		*out++ = *in++;
+	}
+	*out = 0;
+}
+
 void MSS_Alloc( void *size ) {
 	/* the size is rounded up to a multiple of 4 */
 	Hunk_AllocInternal( ( (unsigned int)size + 3 ) & 0xFFFFFFFC );
@@ -238,6 +351,7 @@ int MSS_Init3DProvider( char *requestedName, int verbose ) {
 	int   providerId;
 	int   requestedId;
 	int   fallbackId;      /* "Miles Fast 2D Positional Audio" */
+	int   roomLF = 0;
 
 	if ( verbose ) {
 		Com_Printf( "available 3D providers:\n" );
@@ -301,26 +415,38 @@ int MSS_Init3DProvider( char *requestedName, int verbose ) {
 	}
 	Com_Printf( "%i max 3D channels\n", g_miles.max3DChannels );
 	AIL_set_3D_distance_factor( g_miles.provider3D, 0.0254f );
+
+	/* only an EAX 3 provider knows the low frequency room level */
+	AIL_3D_provider_attribute( g_miles.provider3D, "EAX3 room LF", &roomLF );
+	if ( roomLF != -1 ) {
+		eaxEnabled = qtrue;
+	}
+	if ( eaxEnabled ) {
+		InitEAXManager();
+	}
 	return 1;
 }
 
-#ifdef SINGLEPLAYER
-void MSS_SetListener( const float *origin, const float *axis, int entnum )
-#else
-void MSS_SetListener( const float *axis, const float *origin, int entnum )
-#endif
-{
-	int i;
+void MSS_SetListener( int entnum, const float *origin, const float *axis ) {
+	const char *mapname;
 
 	if ( !g_miles.digitalDriver ) {
 		return;
 	}
-	for ( i = 0 ; i < 9 ; i++ ) {
-		((float *)g_miles.listenerAxis)[i] = axis[i];
+	if ( eaxEnabled ) {
+		mapname = Cvar_VariableString( "mapname" );
+		if ( strcmp( eaxMapName, mapname ) ) {
+			EALFileInit( mapname );
+			strcpy( eaxMapName, mapname );
+		}
+		if ( origin[0] != g_miles.listenerOrigin[0]
+			|| origin[1] != g_miles.listenerOrigin[1]
+			|| origin[2] != g_miles.listenerOrigin[2] ) {
+			UpdateEAXListener( origin );
+		}
 	}
-	for ( i = 0 ; i < 3 ; i++ ) {
-		g_miles.listenerOrigin[i] = origin[i];
-	}
+	AxisCopy( (vec3_t *)axis, g_miles.listenerAxis );
+	VectorCopy( origin, g_miles.listenerOrigin );
 	g_miles.listenerEntnum = entnum;
 }
 
@@ -388,6 +514,7 @@ void MSS_Set3DPosition( int handle, const float *origin ) {
 	local[2] = DotProduct( g_miles.listenerAxis[2], d );
 
 	AIL_set_3D_position( handle, -local[1], local[2], local[0] );
+	UpdateEAXBuffer( handle, origin );
 }
 
 int MSS_IsAliasChannel3D( int aliasChan ) {
@@ -768,7 +895,12 @@ int MSS_StartAlias3DSample( snd_alias_t *alias, snd_alias_t *alias2, float blend
 
 	MSS_Set3DPosition( h, origin );
 	AIL_set_3D_sample_loop_count( h, alias->loop == 0 );
-	AIL_set_3D_sample_effects_level( h, g_miles.wetLevel );
+	/* an EAX data set brings its own reverb */
+	if ( eaxDataSetLoaded ) {
+		AIL_set_3D_sample_effects_level( h, 1.0f );
+	} else {
+		AIL_set_3D_sample_effects_level( h, g_miles.wetLevel );
+	}
 
 	totalMs = MSS_FTOL( (float)( 1000 * snd->samples ) * g_miles.timeScale / (float)rate );
 
@@ -1778,27 +1910,50 @@ unsigned int MSS_RoomTypeFromString( const char *name ) {
 
 void MSS_SetEnvironmentEffects( const char *roomName, float target, int msec ) {
 	unsigned int roomType;
+	int          i;
 
-	if ( !g_miles.digitalDriver ) {
-		return;
+	if ( eaxEnabled ) {
+		/* with EAX the room comes from the map's data set; only underwater
+		 * still sets the room type */
+		if ( !strcmp( roomName, "underwater" ) ) {
+			eaxUnderwater = qtrue;
+			roomType = MSS_RoomTypeFromString( roomName );
+			AIL_set_digital_master_room_type( g_miles.digitalDriver, roomType );
+			AIL_set_3D_room_type( g_miles.provider3D, roomType );
+			g_miles.roomType = roomType;
+			g_miles.wetTarget = target;
+			if ( msec < 1 ) {
+				msec = 1;
+			}
+			g_miles.wetRate = ( target - g_miles.wetLevel ) / msec;
+		} else {
+			if ( eaxUnderwater ) {
+				eaxUnderwater = qfalse;
+				for ( i = 0 ; i < g_miles.max3DChannels ; i++ ) {
+					if ( !MSS_Is3DChannelFree( i ) ) {
+						AIL_set_3D_sample_effects_level( g_miles.handles3D[i], 1.0f );
+					}
+				}
+			}
+		}
+	} else {
+		if ( !g_miles.digitalDriver ) {
+			return;
+		}
+		roomType = MSS_RoomTypeFromString( roomName );
+		AIL_set_digital_master_room_type( g_miles.digitalDriver, roomType );
+		AIL_set_3D_room_type( g_miles.provider3D, roomType );
+		g_miles.roomType = roomType;
+		g_miles.wetTarget = target;
+		if ( msec < 1 ) {
+			msec = 1;
+		}
+		g_miles.wetRate = ( target - g_miles.wetLevel ) / msec;
 	}
-
-	roomType = MSS_RoomTypeFromString( roomName );
-	AIL_set_digital_master_room_type( g_miles.digitalDriver, roomType );
-	AIL_set_3D_room_type( g_miles.provider3D, roomType );
-	g_miles.roomType = roomType;
-
-	g_miles.wetTarget = target;
-
-	if ( msec < 1 ) {
-		msec = 1;
-	}
-	g_miles.wetRate = ( target - g_miles.wetLevel ) / (double)msec;
 }
 
 void MSS_UpdateRoomEffects( int msec ) {
 	int     chan, i;
-	float   level;
 
 	if ( mss_roomtype->modified || mss_wetlevel->modified ) {
 		mss_roomtype->modified = qfalse;
@@ -1808,14 +1963,13 @@ void MSS_UpdateRoomEffects( int msec ) {
 	}
 
 	if ( g_miles.wetRate != 0.0f ) {
-		level = msec * g_miles.wetRate + g_miles.wetLevel;
-		g_miles.wetLevel = level;
+		g_miles.wetLevel = msec * g_miles.wetRate + g_miles.wetLevel;
 		if ( g_miles.wetRate < 0.0f ) {
-			if ( level <= g_miles.wetTarget ) {
+			if ( g_miles.wetLevel <= g_miles.wetTarget ) {
 				g_miles.wetLevel = g_miles.wetTarget;
 				g_miles.wetRate  = 0.0f;
 			}
-		} else if ( level >= g_miles.wetTarget ) {
+		} else if ( g_miles.wetLevel >= g_miles.wetTarget ) {
 			g_miles.wetLevel = g_miles.wetTarget;
 			g_miles.wetRate  = 0.0f;
 		}
@@ -2162,6 +2316,10 @@ void MSS_Shutdown( void ) {
 
 	AIL_close_3D_provider( g_miles.provider3D );
 	g_miles.provider3D = 0;
+	if ( eaxEnabled ) {
+		ReleaseEAXManager();
+		eaxEnabled = qfalse;
+	}
 	AIL_shutdown();
 	memset( &g_miles, 0, sizeof( g_miles ) );
 }
@@ -2771,5 +2929,169 @@ int MSS_GetSoundOverlay( int which, void *buffer, int maxCount, int *cpuOut ) {
 		return MSS_GetSoundOverlay2D( buffer, maxCount );
 	default:
 		return 0;
+	}
+}
+
+void InitEAXManager( void ) {
+	eaxManagerCreate_t createManager;
+	const char        *mapname;
+
+	eaxDataSetLoaded = qfalse;
+	if ( eaxEnabled ) {
+		eaxManagerDll = LoadLibraryA( "EAXMan.dll" );
+		if ( eaxManagerDll ) {
+			createManager = (eaxManagerCreate_t)GetProcAddress( eaxManagerDll, "EaxManagerCreate" );
+			if ( createManager && !createManager( &eaxManager ) ) {
+				mapname = Cvar_VariableString( "mapname" );
+				if ( strcmp( eaxMapName, mapname ) ) {
+					EALFileInit( mapname );
+					strcpy( eaxMapName, mapname );
+				}
+				return;
+			}
+		}
+	}
+
+	if ( eaxManagerDll ) {
+		FreeLibrary( eaxManagerDll );
+		eaxManagerDll = NULL;
+	}
+	eaxManager = NULL;
+	eaxEnabled = qfalse;
+}
+
+void ReleaseEAXManager( void ) {
+	long room;
+
+	eaxEnabled = qfalse;
+	eaxMapName[0] = 0;
+	eaxEnvironment = EAX_NO_ENVIRONMENT;
+	UnloadEALFile();
+
+	room = EAX_ROOM_MIN;
+	AIL_set_3D_provider_preference( g_miles.provider3D, "EAX2 room", &room );
+
+	if ( eaxManager ) {
+		eaxManager->lpVtbl->Release( eaxManager );
+		eaxManager = NULL;
+	}
+	if ( eaxManagerDll ) {
+		FreeLibrary( eaxManagerDll );
+		eaxManagerDll = NULL;
+	}
+}
+
+void EALFileInit( const char *mapname ) {
+	char basename[64];
+	char filename[64];
+	long room;
+
+	UnloadEALFile();
+
+	StripExtension( mapname, basename );
+	sprintf( filename, "eagle/%s.eal", basename );
+	eaxDataSetLoaded = LoadEALFile( filename );
+	if ( !eaxDataSetLoaded ) {
+		/* no data set for this map: no reverb */
+		room = EAX_ROOM_MIN;
+		AIL_set_3D_provider_preference( g_miles.provider3D, "EAX2 room", &room );
+	}
+}
+
+qboolean LoadEALFile( const char *filename ) {
+	void    *buffer = NULL;
+	int     len;
+	long    result;
+	qboolean loaded;
+
+	loaded = qfalse;
+	if ( !eaxManager || !eaxEnabled ) {
+		return qfalse;
+	}
+	if ( strstr( filename, "nomap" ) ) {
+		return qfalse;
+	}
+
+	eaxEnvironment = EAX_NO_ENVIRONMENT;
+	len = FS_ReadFile( filename, &buffer );
+	if ( buffer && len != -1 ) {
+		result = eaxManager->lpVtbl->LoadDataSet( eaxManager, buffer, EMFLAG_LOADFROMMEMORY );
+		FS_FreeFile( buffer );
+		if ( !result ) {
+			loaded = qtrue;
+		}
+	} else if ( eaxManager->lpVtbl->LoadDataSet( eaxManager, filename, 0 ) >= 0 ) {
+		/* not in the game's file system: let EAXMan.dll look for it */
+		loaded = qtrue;
+	}
+	return loaded;
+}
+
+void UnloadEALFile( void ) {
+	if ( eaxDataSetLoaded ) {
+		eaxManager->lpVtbl->FreeDataSet( eaxManager, 0 );
+		eaxDataSetLoaded = qfalse;
+	}
+}
+
+void UpdateEAXListener( const float *origin ) {
+	long                    environment;
+	eaxVector_t             pos;
+	eaxListenerProperties_t props;
+
+	if ( !eaxDataSetLoaded || eaxUnderwater ) {
+		return;
+	}
+
+	/* EAX is y up */
+	pos.x = origin[0];
+	pos.y = origin[2];
+	pos.z = origin[1];
+	if ( eaxManager->lpVtbl->GetListenerDynamicAttributes( eaxManager, 0, &pos, &environment,
+			EMFLAG_LOCKPOSITION ) < 0 ) {
+		return;
+	}
+	if ( environment == eaxEnvironment || !eaxUseEnvironment ) {
+		return;
+	}
+	if ( eaxManager->lpVtbl->GetEnvironmentAttributes( eaxManager, environment, &props ) < 0 ) {
+		return;
+	}
+	props.flAirAbsorptionHF = 0;
+	AIL_set_3D_provider_preference( g_miles.provider3D, "EAX all parameters", &props );
+	eaxEnvironment = environment;
+}
+
+void UpdateEAXBuffer( int handle, const float *origin ) {
+	eaxObstructionProperties_t obstruction;
+	eaxVector_t                pos;
+	eaxVector_t                listenerPos;
+	eaxOcclusionProperties_t   occlusion;
+
+	if ( !eaxDataSetLoaded || eaxUnderwater ) {
+		return;
+	}
+
+	occlusion.flOcclusionDirectRatio = 1.0f;
+	pos.x = origin[0];
+	pos.y = origin[2];
+	pos.z = origin[1];
+	if ( eaxManager->lpVtbl->GetSourceDynamicAttributes( eaxManager, 0, &pos,
+			&obstruction.lObstruction, &obstruction.flObstructionLFRatio,
+			&occlusion.lOcclusion, &occlusion.flOcclusionLFRatio, &occlusion.flOcclusionRoomRatio,
+			&listenerPos, 0 ) ) {
+		return;
+	}
+	if ( eaxUseObstruction ) {
+		AIL_set_3D_sample_preference( handle, "EAX2 sample obstruction", &obstruction.lObstruction );
+		AIL_set_3D_sample_preference( handle, "EAX2 sample obstruction LF ratio",
+			&obstruction.flObstructionLFRatio );
+	}
+	if ( eaxUseOcclusion ) {
+		AIL_set_3D_sample_preference( handle, "EAX2 sample occlusion", &occlusion.lOcclusion );
+		AIL_set_3D_sample_preference( handle, "EAX2 sample occlusion LF ratio",
+			&occlusion.flOcclusionLFRatio );
+		AIL_set_3D_sample_preference( handle, "EAX2 sample occlusion room ratio",
+			&occlusion.flOcclusionRoomRatio );
 	}
 }

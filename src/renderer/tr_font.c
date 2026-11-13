@@ -21,9 +21,7 @@ int fdOffset;
 unsigned int Japanese_CollapseShiftJISCode( int uiCode );
 unsigned int Korean_CollapseKSC5601HangulCode( int uiCode );
 int          Taiwanese_CollapseBig5Code( int uiCode );
-#ifndef SINGLEPLAYER
 unsigned int Chinese_CollapseGBCode( int uiCode );
-#endif
 
 #define asianFontLoaded           asianLoaded    /* CJK atlas is registered */
 #define asianFontLoadedLanguage   rendererAsianFontLoadedLanguage
@@ -74,13 +72,11 @@ void R_LoadAsianFont( int imageTrack ) {
 			prefix = "jap";
 			pageCount = 3;
 			break;
-#ifndef SINGLEPLAYER
 		case 11:                                       /* Chinese */
 			g_asianFontPageDimension = 64;
 			prefix = "chi";
 			pageCount = 3;
 			break;
-#endif
 		default:
 			asianFontLoaded = 0;
 			return;
@@ -119,9 +115,7 @@ int R_GetAsianCode( int character ) {
 			case 8:  code = Korean_CollapseKSC5601HangulCode( character ); break;
 			case 9:  code = Taiwanese_CollapseBig5Code( character ); break;
 			case 10: code = Japanese_CollapseShiftJISCode( character ); break;
-#ifndef SINGLEPLAYER
 			case 11: code = Chinese_CollapseGBCode( character ); break;
-#endif
 		}
 	}
 	return code;
@@ -141,14 +135,8 @@ glyphInfo_t *R_GetCharacterGlyph( unsigned int c, fontInfo_t *font ) {
 	int row;
 	int column;
 	int pageRows;
-#ifdef SINGLEPLAYER
-	int language;
-#endif
 
 	if ( asianFontLoaded ) {
-#ifdef SINGLEPLAYER
-		language = cl_language->integer;
-#endif
 		code = R_GetAsianCode( c );
 
 		if ( code ) {
@@ -163,12 +151,7 @@ glyphInfo_t *R_GetCharacterGlyph( unsigned int c, fontInfo_t *font ) {
 			else
 				pageRows = g_asianFontPageDimension;
 
-#ifdef SINGLEPLAYER
-			switch ( language )
-#else
-			switch ( cl_language->integer )
-#endif
-			{
+			switch ( cl_language->integer ) {
 				case 8:                                    /* Korean: normalized cell coords */
 				default:
 					asianGlyph.s  = (float)column         / (float)g_asianFontPageDimension;
@@ -182,12 +165,8 @@ glyphInfo_t *R_GetCharacterGlyph( unsigned int c, fontInfo_t *font ) {
 					asianGlyph.s2 = (float)( ( 1024 / g_asianFontPageDimension ) * ( column + 1 ) ) / 1024.0f;
 					asianGlyph.t2 = (float)( ( 1024 / pageRows ) * ( row + 1 ) )                     / 1024.0f;
 					break;
-#ifdef SINGLEPLAYER
-				case 10:                                   /* Japanese: full-texel inset */
-#else
 				case 10:                                   /* Japanese, Chinese: inset one texel at the bottom right */
 				case 11:
-#endif
 					asianGlyph.s  = (float)( ( 1024 / g_asianFontPageDimension ) * column )           / 1024.0f;
 					asianGlyph.t  = (float)( ( 1024 / pageRows ) * row )                               / 1024.0f;
 					asianGlyph.s2 = (float)( ( 1024 / g_asianFontPageDimension ) * ( column + 1 ) - 1 ) / 1024.0f;
@@ -212,24 +191,8 @@ code, else the glyph's own xSkip (falling back to '.' when it is zero).
 ========================
 */
 double R_GetGlyphHorizAdvance( unsigned int c, fontInfo_t *font ) {
-#ifdef SINGLEPLAYER
-	unsigned int code;
-
-	if ( asianFontLoaded ) {
-		switch ( cl_language->integer ) {
-			case 8:  code = Korean_CollapseKSC5601HangulCode( c ); break;
-			case 9:  code = Taiwanese_CollapseBig5Code( c );        break;
-			case 10: code = Japanese_CollapseShiftJISCode( c );     break;
-			default: goto notAsian;
-		}
-		if ( code )
-			return asianGlyph.xSkip;
-	}
-notAsian:
-#else
 	if ( R_GetAsianCode( c ) )
 		return asianGlyph.xSkip;
-#endif
 	if ( font->glyphs[c & 0xFF].xSkip != 0.0f )
 		return font->glyphs[c & 0xFF].xSkip;
 	return font->glyphs['.'].xSkip;
@@ -295,7 +258,6 @@ float readFloat( void ) {
 	return me.ffred;
 }
 
-#ifndef SINGLEPLAYER
 /*
 =================
 RE_GetFontLanguageDAT
@@ -348,7 +310,6 @@ const char *RE_GetFontLanguageTGA( const char *imageName ) {
 	}
 	return imageName;
 }
-#endif
 
 /*
 =================
@@ -384,19 +345,8 @@ void RE_RegisterFont( const char *fontName, int pointSize, fontInfo_t *font, int
 		}
 	}
 
-#ifdef SINGLEPLAYER
-	if ( ri.FS_ReadFile( name, 0 ) == (int)sizeof( fontInfo_t ) )
-
-#else
-	if ( ri.FS_ReadFile( RE_GetFontLanguageDAT( name ), 0 ) == (int)sizeof( fontInfo_t ) )
-
-#endif
-	{
-#ifdef SINGLEPLAYER
-		ri.FS_ReadFile( name, &faceData );
-#else
+	if ( ri.FS_ReadFile( RE_GetFontLanguageDAT( name ), 0 ) == (int)sizeof( fontInfo_t ) ) {
 		ri.FS_ReadFile( RE_GetFontLanguageDAT( name ), &faceData );
-#endif
 		fdOffset = 0;
 		fdFile = (byte *)faceData;
 		for ( i = 0; i < 256; i++ ) {
@@ -422,11 +372,7 @@ void RE_RegisterFont( const char *fontName, int pointSize, fontInfo_t *font, int
 
 		/* resolve a shader handle for glyphs 0..254 */
 		for ( i = 0; i < 255; i++ )
-#ifdef SINGLEPLAYER
-			font->glyphs[i].glyph = RE_RegisterShaderNoMip( font->glyphs[i].shaderName, imageTrack );
-#else
 			font->glyphs[i].glyph = RE_RegisterShaderNoMip( RE_GetFontLanguageTGA( font->glyphs[i].shaderName ), imageTrack );
-#endif
 
 		memcpy( &registeredFont[registeredFontCount++], font, sizeof( fontInfo_t ) );
 		ri.FS_FreeFile( faceData );

@@ -1946,5 +1946,33 @@
     "pdb_age": 2,
     "pdb_path": "c:\\trees\\mk\\game\\uix86.pdb",
     "sha256": "e490b9bf77b627efdb9a7a4b0bf78aa88b05afb6811a8a96a60354c69181b8a0"
+  },
+  "historical_metadata_1.3": {
+    "pe_offset": 224,
+    "rich_key": 1062778186,
+    "rich_values": [
+      1910010,
+      2,
+      4203770,
+      38,
+      1844474,
+      118,
+      1647610,
+      3,
+      65536,
+      76,
+      2827514,
+      9,
+      4138234,
+      1,
+      4007162,
+      1
+    ],
+    "timestamp": 1078214543,
+    "export_timestamp": 1078214541,
+    "pdb_guid": "b56ca0da-fe44-41c4-a4f1-e82ca6fa0ed0",
+    "pdb_age": 2,
+    "pdb_path": "c:\\trees\\mk\\game\\uix86.pdb",
+    "sha256": "dd0738043c287a923357afe53bf2084fda8dd121ece20fcd57828bf5d8c68a4e"
   }
 }

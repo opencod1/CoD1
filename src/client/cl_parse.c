@@ -145,7 +145,7 @@ gamestate, and possibly during gameplay.
 */
 void CL_SystemInfoChanged( void ) {
 	const char      *systemInfo;
-	const char      *s, *t;
+	const char      *s;
 
 	systemInfo = SL_ConvertToString( cl.configstrings[CS_SYSTEMINFO] );
 	cl.serverId = atoi( Info_ValueForKey( systemInfo, "sv_serverid" ) );
@@ -154,15 +154,6 @@ void CL_SystemInfoChanged( void ) {
 	if ( !atoi( s ) ) {
 		Cvar_SetCheatState();
 	}
-
-	// check pure server string
-	s = Info_ValueForKey( systemInfo, "sv_paks" );
-	t = Info_ValueForKey( systemInfo, "sv_pakNames" );
-	FS_PureServerSetLoadedPaks( s, t );
-
-	s = Info_ValueForKey( systemInfo, "sv_referencedPaks" );
-	t = Info_ValueForKey( systemInfo, "sv_referencedPakNames" );
-	FS_PureServerSetReferencedPaks( s, t );
 }
 
 /*

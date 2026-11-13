@@ -1185,28 +1185,6 @@ void EvalArray( VariableValue *index, VariableValue *container ) {
 	}
 }
 
-extern VariableValue *g_top;
-extern int g_inparamcount;
-/* follows a key/value node to the value behind it; index[1] is the scratch slot of the field read */
-static __forceinline int Var_ResolveArrayObject( VariableValueInternal *node, VariableUnion *arrayU,
-								   VariableValue *index ) {
-	int type = VAR_TYPE( node );
-
-	*arrayU = node->u;
-
-	while ( type != VAR_OBJECT ) {
-		if ( type != VAR_KEYVALUE ) break;
-		g_top = index;
-		index[1].type = VAR_UNDEFINED;
-		( (int (*)( unsigned int, int, int ))scrImport.GetObjectField )( VAR_NAME( node ), VAR_KVENTNUM( node ), VAR_KVOFFSET( node ) );
-		g_inparamcount = 0;
-		*arrayU = index[1].u;
-		type = index[1].type;
-		RemoveRefToValue( type, index[1].u );
-	}
-	return type;
-}
-
 unsigned short Scr_EvalArrayIndex( unsigned short id, VariableValue *index ) {
 	VariableValueInternal  *entryValue;
 	VariableValueInternal  *arrayValue;

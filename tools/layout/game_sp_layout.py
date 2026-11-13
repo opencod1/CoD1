@@ -75,6 +75,7 @@ import sys
 
 os.environ.setdefault("VC7_TAG", "vc7_sp_game_layout")
 import build as vc7  # noqa: E402
+import sp_version  # noqa: E402
 from dll_layout import split_functions, effective, transition  # noqa: E402  (pragma-aware, unchanged)
 from cgame_sp_storage import brace_depths, DECLARATION  # noqa: E402  (unchanged)
 
@@ -140,7 +141,7 @@ HERE = Path(os.path.abspath(__file__)).parent
 PROJECT = "game"
 WORK = OUT / PROJECT
 TARGET = OUT / "main/gamex86.dll"
-REFERENCE = ROOT / "references/cod1-windows/1.1/gamex86.dll"   # the SP modules are matched against 1.1
+REFERENCE = sp_version.dll("gamex86.dll")   # the retail DLL of the SP patch (sp_version.py)
 # probing only: GAME_SP_LAYOUT_MANIFEST=<file> builds from a private copy of the manifest
 MANIFEST = Path(os.environ.get("GAME_SP_LAYOUT_MANIFEST") or Path(__file__).with_suffix(".json"))
 FUNCS = HERE / "funcs_game_sp.json"
@@ -517,7 +518,7 @@ def link(manifest, project, objects, crt):
     options = ["/nologo", "/LTCG", "/DEBUG", "/PDB:" + str(TARGET.with_suffix(".pdb")), "/MAP:" + str(map_path), "/OUT:" + str(TARGET),
                "/MACHINE:IX86", "/DLL", "/IMPLIB:" + str(TARGET.with_suffix(".lib")), "/SUBSYSTEM:WINDOWS"]
     options += project["lopts"] + manifest.get("link_options", [])
-    meta = manifest.get("historical_metadata")
+    meta = sp_version.metadata(manifest)
     if meta:
         options += ['/PDBALTPATH:"' + meta["pdb_path"] + '"']
     options += objects + crt + manifest.get("link_libs", project["libs"])
@@ -865,29 +866,13 @@ def write_pads(map_path):
 
 
 def write_metadata():
-    """historical_metadata from the retail image's headers (stamps only; no code or data)."""
-    import pefile
-    data = REFERENCE.read_bytes()
-    pe = pefile.PE(data=data)
-    lfanew = pe.DOS_HEADER.e_lfanew
-    rich = data.index(b"Rich", 0x80, lfanew)
-    key = struct.unpack_from("<I", data, rich + 4)[0]
-    words = [struct.unpack_from("<I", data, o)[0] ^ key for o in range(0x80, rich, 4)]
-    if words[:4] != [0x536E6144, 0, 0, 0]:
-        raise RuntimeError("unexpected Rich header")
-    debug = pe.DIRECTORY_ENTRY_DEBUG[0].struct
-    cv = debug.PointerToRawData
-    if data[cv:cv + 4] != b"RSDS":
-        raise RuntimeError("unexpected CodeView record")
-    import uuid
-    meta = dict(pe_offset=lfanew, rich_key=key, rich_values=words[4:], timestamp=pe.FILE_HEADER.TimeDateStamp,
-                export_timestamp=pe.DIRECTORY_ENTRY_EXPORT.struct.TimeDateStamp,
-                pdb_guid=str(uuid.UUID(bytes_le=data[cv + 4:cv + 20])), pdb_age=struct.unpack_from("<I", data, cv + 20)[0],
-                pdb_path=data[cv + 24:data.index(b"\0", cv + 24)].decode("ascii"), sha256=hashlib.sha256(data).hexdigest())
+    """the SP patch's historical metadata (historical_metadata for 1.1, historical_metadata_<patch>
+    otherwise) from the retail image's headers (stamps only; no code or data)."""
+    meta = sp_version.image_metadata(REFERENCE)
     manifest = json.loads(MANIFEST.read_text()) if MANIFEST.exists() else {}
-    manifest["historical_metadata"] = meta
+    manifest[sp_version.metadata_key()] = meta
     MANIFEST.write_text(json.dumps(manifest, indent=1) + "\n")
-    print(json.dumps(meta, indent=1))
+    print(sp_version.metadata_key(), json.dumps(meta, indent=1))
 
 
 def build(manifest, args):
@@ -1011,11 +996,11 @@ def main():
     audit = OUT / "game_sp_layout_binary_audit.json"
     audit.write_text(json.dumps(summary, indent=2) + "\n")
     print("game SP layout build:", TARGET)
-    if not args.no_stamp and manifest.get("historical_metadata"):
+    if not args.no_stamp and sp_version.metadata(manifest):
         from ui_metadata import normalize
         # refuses unless every section payload already equals retail (debug and export stamps aside)
         try:
-            summary.update(normalize(TARGET, REFERENCE, manifest["historical_metadata"]))
+            summary.update(normalize(TARGET, REFERENCE, sp_version.metadata(manifest)))
         except RuntimeError as error:
             print("metadata step not applied:", str(error)[:200])
             return

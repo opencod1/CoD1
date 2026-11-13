@@ -295,7 +295,6 @@ static const consoleCommand_t commands[] = {
 	{ "weapnext", CG_NextWeapon_f },
 	{ "weapprev", CG_PrevWeapon_f },
 	{ "weapalt", CG_AltWeapon_f },
-	{ "weapon", CG_Weapon_f },
 	{ "weaponslot", CG_WeaponSlot_f },
 	{ "tcmd", CG_TargetCommand_f },
 	{ "loadhud", CG_LoadHud_f },

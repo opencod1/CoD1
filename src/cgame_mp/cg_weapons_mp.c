@@ -12,7 +12,6 @@
 void            BG_CalculateWeaponAngles( weaponState_t *state, vec3_t angles );
 void            BG_CalculateWeaponPosition_Sway( const playerState_t *ps, vec3_t swayOffset,
 										 vec3_t swayAngles, vec3_t swayViewAngles, float scale, int msec );
-int             BG_GetWeaponIndexForName( const char *name );
 int             BG_GetWeaponSlotForName( const char *name );
 
 void            Controls_GetConfig( void );
@@ -1979,37 +1978,6 @@ void CG_PrevWeapon_f( void ) {
 
 	cg.weaponSelectTime = cg.time;  // flash the current weapon icon
 	CG_CycleWeap( qfalse, qfalse );
-}
-
-/*
-==============
-CG_Weapon_f
-
-"weapon <name|index>"
-==============
-*/
-void CG_Weapon_f( void ) {
-	int weapon;
-
-	if ( !cg.snap ) {
-		return;
-	}
-	if ( cg.predictedPlayerState.pm_flags & PMF_IGNORE_INPUT ) {
-		return;
-	}
-	if ( !( cg.snap->ps.pm_flags & PMF_INWORLD ) ) {
-		return;
-	}
-
-	weapon = (unsigned char)BG_GetWeaponIndexForName( CG_Argv( 1 ) );
-	if ( !weapon ) {
-		weapon = atoi( CG_Argv( 1 ) );
-		if ( !weapon ) {
-			return;
-		}
-	}
-
-	CG_FinishWeaponChange( cg_weaponSelect.integer, weapon );
 }
 
 /*

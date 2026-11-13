@@ -266,7 +266,7 @@
    "address": "0x2008a260",
    "size": 256,
    "how": "code",
-   "votes": 18,
+   "votes": 16,
    "conflicting_votes": 0
   },
   {
@@ -981,7 +981,7 @@
    "address": "0x200a15cc",
    "size": 4,
    "how": "code",
-   "votes": 46,
+   "votes": 45,
    "conflicting_votes": 0
   },
   {
@@ -1852,7 +1852,7 @@
    "address": "0x200a16d8",
    "size": 4,
    "how": "code",
-   "votes": 29,
+   "votes": 28,
    "conflicting_votes": 0
   },
   {
@@ -2073,7 +2073,7 @@
    "address": "0x200a171c",
    "size": 4,
    "how": "code",
-   "votes": 132,
+   "votes": 130,
    "conflicting_votes": 0
   },
   {
@@ -2099,7 +2099,7 @@
    "address": "0x200a1724",
    "size": 4,
    "how": "code",
-   "votes": 42,
+   "votes": 41,
    "conflicting_votes": 0
   },
   {
@@ -2747,7 +2747,7 @@
    "address": "0x201515a0",
    "size": 140,
    "how": "code",
-   "votes": 280,
+   "votes": 278,
    "conflicting_votes": 0
   },
   {
@@ -2773,7 +2773,7 @@
    "address": "0x20151750",
    "size": 4,
    "how": "code",
-   "votes": 166,
+   "votes": 160,
    "conflicting_votes": 0
   },
   {
@@ -2994,7 +2994,7 @@
    "address": "0x20171a60",
    "size": 815104,
    "how": "code",
-   "votes": 282,
+   "votes": 279,
    "conflicting_votes": 1
   },
   {
@@ -3657,7 +3657,7 @@
    "address": "0x202c7280",
    "size": 10772,
    "how": "code",
-   "votes": 554,
+   "votes": 545,
    "conflicting_votes": 0
   },
   {
@@ -3696,7 +3696,7 @@
    "address": "0x202d1e60",
    "size": 258,
    "how": "code",
-   "votes": 296,
+   "votes": 295,
    "conflicting_votes": 0
   }
  ],

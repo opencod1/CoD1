@@ -75,6 +75,7 @@ void SV_LinkEntity( sharedEntity_t *gent ) {
 	int packed;
 	float *angles;
 
+	i = num = 0;
 	svEnt = SV_SvEntityForGentity( gent );
 
 	if ( gent->r.bmodel ) {

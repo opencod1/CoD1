@@ -5996,5 +5996,35 @@
  "storage_lead": 0,
  "crt_library_members": [
   "constpow.obj"
- ]
+ ],
+ "historical_metadata_1.3": {
+  "pe_offset": 232,
+  "rich_key": 1983875256,
+  "rich_values": [
+   2565066,
+   2,
+   1910010,
+   2,
+   4203770,
+   39,
+   1844474,
+   124,
+   1647610,
+   3,
+   65536,
+   77,
+   2893050,
+   70,
+   4138234,
+   1,
+   4007162,
+   1
+  ],
+  "timestamp": 1078214576,
+  "export_timestamp": 1078214570,
+  "pdb_guid": "8aabaaca-3d86-45b6-8428-4408709ca8fe",
+  "pdb_age": 2,
+  "pdb_path": "c:\\trees\\mk\\game\\gamex86.pdb",
+  "sha256": "27930aa3f663d0af39a90e6956c980be1e599e0f0c98191a9fb7eaba61481577"
+ }
 }

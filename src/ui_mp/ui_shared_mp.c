@@ -262,7 +262,7 @@ void PC_SourceError( int handle, char *format, ... ) {
 	line = 0;
 	trap_PC_SourceFileAndLine( handle, filename, &line );
 
-	Com_Printf( "^1ERROR: %s, line %d: %s\n", filename, line, string );
+	Com_Error( ERR_DROP, "Menu load error: %s, line %d: %s\n", filename, line, string );
 }
 
 /*
@@ -4520,11 +4520,15 @@ void Menu_Paint( menuDef_t *menu, qboolean forcePaint ) {
 Item_ValidateTypeData
 ===============
 */
-void Item_ValidateTypeData( itemDef_t *item ) {
+void Item_ValidateTypeData( itemDef_t *item, int handle ) {
 	if ( item->typeData ) {
+		if ( item->dataType != item->type ) {
+			PC_SourceError( handle, "Attempting to change type from %d to %d\n", item->dataType, item->type );
+		}
 		return;
 	}
 
+	item->dataType = item->type;
 	if ( item->type == ITEM_TYPE_LISTBOX ) {
 		item->typeData = UI_Alloc( sizeof( listBoxDef_t ) );
 		memset( item->typeData, 0, sizeof( listBoxDef_t ) );
@@ -4647,7 +4651,7 @@ qboolean ItemParse_group( itemDef_t *item, int handle ) {
 qboolean ItemParse_asset_model( itemDef_t *item, int handle ) {
 	const char *temp;
 	modelDef_t *modelPtr;
-	Item_ValidateTypeData( item );
+	Item_ValidateTypeData( item, handle );
 	modelPtr = (modelDef_t *)item->typeData;
 	if ( !PC_String_Parse( handle, &temp ) ) {
 		return qfalse;
@@ -4671,7 +4675,7 @@ qboolean ItemParse_asset_shader( itemDef_t *item, int handle ) {
 // model_origin <number> <number> <number>
 qboolean ItemParse_model_origin( itemDef_t *item, int handle ) {
 	modelDef_t *modelPtr;
-	Item_ValidateTypeData( item );
+	Item_ValidateTypeData( item, handle );
 	modelPtr = (modelDef_t *)item->typeData;
 
 	if ( PC_Float_Parse( handle, &modelPtr->origin[0] ) ) {
@@ -4687,7 +4691,7 @@ qboolean ItemParse_model_origin( itemDef_t *item, int handle ) {
 // model_fovx <number>
 qboolean ItemParse_model_fovx( itemDef_t *item, int handle ) {
 	modelDef_t *modelPtr;
-	Item_ValidateTypeData( item );
+	Item_ValidateTypeData( item, handle );
 	modelPtr = (modelDef_t *)item->typeData;
 
 	if ( !PC_Float_Parse( handle, &modelPtr->fov_x ) ) {
@@ -4699,7 +4703,7 @@ qboolean ItemParse_model_fovx( itemDef_t *item, int handle ) {
 // model_fovy <number>
 qboolean ItemParse_model_fovy( itemDef_t *item, int handle ) {
 	modelDef_t *modelPtr;
-	Item_ValidateTypeData( item );
+	Item_ValidateTypeData( item, handle );
 	modelPtr = (modelDef_t *)item->typeData;
 
 	if ( !PC_Float_Parse( handle, &modelPtr->fov_y ) ) {
@@ -4711,7 +4715,7 @@ qboolean ItemParse_model_fovy( itemDef_t *item, int handle ) {
 // model_rotation <integer>
 qboolean ItemParse_model_rotation( itemDef_t *item, int handle ) {
 	modelDef_t *modelPtr;
-	Item_ValidateTypeData( item );
+	Item_ValidateTypeData( item, handle );
 	modelPtr = (modelDef_t *)item->typeData;
 
 	if ( !PC_Int_Parse( handle, &modelPtr->rotationSpeed ) ) {
@@ -4723,7 +4727,7 @@ qboolean ItemParse_model_rotation( itemDef_t *item, int handle ) {
 // model_angle <integer>
 qboolean ItemParse_model_angle( itemDef_t *item, int handle ) {
 	modelDef_t *modelPtr;
-	Item_ValidateTypeData( item );
+	Item_ValidateTypeData( item, handle );
 	modelPtr = (modelDef_t *)item->typeData;
 
 	if ( !PC_Int_Parse( handle, &modelPtr->angle ) ) {
@@ -4735,7 +4739,7 @@ qboolean ItemParse_model_angle( itemDef_t *item, int handle ) {
 // model_animplay <int(startframe)> <int(numframes)> <int(loopframes)> <int(fps)>
 qboolean ItemParse_model_animplay( itemDef_t *item, int handle ) {
 	modelDef_t *modelPtr;
-	Item_ValidateTypeData( item );
+	Item_ValidateTypeData( item, handle );
 	modelPtr = (modelDef_t *)item->typeData;
 
 	modelPtr->animated = 1;
@@ -4804,7 +4808,7 @@ qboolean ItemParse_decoration( itemDef_t *item, int handle ) {
 // notselectable
 qboolean ItemParse_notselectable( itemDef_t *item, int handle ) {
 	listBoxDef_t *listPtr;
-	Item_ValidateTypeData( item );
+	Item_ValidateTypeData( item, handle );
 	listPtr = (listBoxDef_t *)item->typeData;
 	if ( item->type == ITEM_TYPE_LISTBOX && listPtr ) {
 		listPtr->notselectable = qtrue;
@@ -4835,7 +4839,7 @@ qboolean ItemParse_type( itemDef_t *item, int handle ) {
 	if ( !PC_Int_Parse( handle, &item->type ) ) {
 		return qfalse;
 	}
-	Item_ValidateTypeData( item );
+	Item_ValidateTypeData( item, handle );
 	return qtrue;
 }
 
@@ -4844,7 +4848,7 @@ qboolean ItemParse_type( itemDef_t *item, int handle ) {
 qboolean ItemParse_elementwidth( itemDef_t *item, int handle ) {
 	listBoxDef_t *listPtr;
 
-	Item_ValidateTypeData( item );
+	Item_ValidateTypeData( item, handle );
 	listPtr = (listBoxDef_t *)item->typeData;
 	if ( !PC_Float_Parse( handle, &listPtr->elementWidth ) ) {
 		return qfalse;
@@ -4857,7 +4861,7 @@ qboolean ItemParse_elementwidth( itemDef_t *item, int handle ) {
 qboolean ItemParse_elementheight( itemDef_t *item, int handle ) {
 	listBoxDef_t *listPtr;
 
-	Item_ValidateTypeData( item );
+	Item_ValidateTypeData( item, handle );
 	listPtr = (listBoxDef_t *)item->typeData;
 	if ( !PC_Float_Parse( handle, &listPtr->elementHeight ) ) {
 		return qfalse;
@@ -4878,7 +4882,7 @@ qboolean ItemParse_feeder( itemDef_t *item, int handle ) {
 qboolean ItemParse_elementtype( itemDef_t *item, int handle ) {
 	listBoxDef_t *listPtr;
 
-	Item_ValidateTypeData( item );
+	Item_ValidateTypeData( item, handle );
 	if ( !item->typeData ) {
 		return qfalse;
 	}
@@ -4894,7 +4898,7 @@ qboolean ItemParse_columns( itemDef_t *item, int handle ) {
 	int num, i;
 	listBoxDef_t *listPtr;
 
-	Item_ValidateTypeData( item );
+	Item_ValidateTypeData( item, handle );
 	listPtr = (listBoxDef_t *)item->typeData;
 	if ( !listPtr ) {
 		return qfalse;
@@ -5073,7 +5077,7 @@ qboolean ItemParse_cinematic( itemDef_t *item, int handle ) {
 qboolean ItemParse_doubleClick( itemDef_t *item, int handle ) {
 	listBoxDef_t *listPtr;
 
-	Item_ValidateTypeData( item );
+	Item_ValidateTypeData( item, handle );
 	if ( !item->typeData ) {
 		return qfalse;
 	}
@@ -5161,7 +5165,7 @@ qboolean ItemParse_cvarTest( itemDef_t *item, int handle ) {
 qboolean ItemParse_cvar( itemDef_t *item, int handle ) {
 	editFieldDef_t *editPtr;
 
-	Item_ValidateTypeData( item );
+	Item_ValidateTypeData( item, handle );
 	if ( !PC_String_Parse( handle, &item->cvar ) ) {
 		return qfalse;
 	}
@@ -5178,7 +5182,7 @@ qboolean ItemParse_maxChars( itemDef_t *item, int handle ) {
 	editFieldDef_t *editPtr;
 	int maxChars;
 
-	Item_ValidateTypeData( item );
+	Item_ValidateTypeData( item, handle );
 	if ( !item->typeData ) {
 		return qfalse;
 	}
@@ -5195,7 +5199,7 @@ qboolean ItemParse_maxChars( itemDef_t *item, int handle ) {
 qboolean Item_Parse_maxCharsGotoNext( itemDef_t *item, int handle ) {
 	editFieldDef_t *editPtr;
 
-	Item_ValidateTypeData( item );
+	Item_ValidateTypeData( item, handle );
 	if ( !item->typeData ) {
 		return qfalse;
 	}
@@ -5209,7 +5213,7 @@ qboolean ItemParse_maxPaintChars( itemDef_t *item, int handle ) {
 	editFieldDef_t *editPtr;
 	int maxChars;
 
-	Item_ValidateTypeData( item );
+	Item_ValidateTypeData( item, handle );
 	if ( !item->typeData ) {
 		return qfalse;
 	}
@@ -5225,7 +5229,7 @@ qboolean ItemParse_maxPaintChars( itemDef_t *item, int handle ) {
 qboolean ItemParse_cvarFloat( itemDef_t *item, int handle ) {
 	editFieldDef_t *editPtr;
 
-	Item_ValidateTypeData( item );
+	Item_ValidateTypeData( item, handle );
 	if ( !item->typeData ) {
 		return qfalse;
 	}
@@ -5244,7 +5248,7 @@ qboolean ItemParse_cvarStrList( itemDef_t *item, int handle ) {
 	multiDef_t *multiPtr;
 	int pass;
 
-	Item_ValidateTypeData( item );
+	Item_ValidateTypeData( item, handle );
 	if ( !item->typeData ) {
 		return qfalse;
 	}
@@ -5286,14 +5290,13 @@ qboolean ItemParse_cvarStrList( itemDef_t *item, int handle ) {
 			}
 		}
 	}
-	return qfalse;
 }
 
 qboolean ItemParse_cvarFloatList( itemDef_t *item, int handle ) {
 	pc_token_t token;
 	multiDef_t *multiPtr;
 
-	Item_ValidateTypeData( item );
+	Item_ValidateTypeData( item, handle );
 	if ( !item->typeData ) {
 		return qfalse;
 	}
@@ -5332,7 +5335,6 @@ qboolean ItemParse_cvarFloatList( itemDef_t *item, int handle ) {
 			return qfalse;
 		}
 	}
-	return qfalse;
 }
 
 qboolean ParseColorRange( itemDef_t *item, int handle, int type ) {
