@@ -239,6 +239,11 @@ void player_die( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, int
 		return;
 	}
 
+	// a kill by an unmanned turret goes to whoever owns it
+	if ( attacker->s.eType == ET_TURRET && attacker->r.ownerNum != ENTITYNUM_NONE ) {
+		attacker = &g_entities[attacker->r.ownerNum];
+	}
+
 	Scr_AddEntity( attacker );
 	Scr_Notify( self, scr_const.death, 1 );
 

@@ -427,6 +427,7 @@ void CL_ReadDemoMessage( void );
 int CL_GetPingQueueCount( void );
 int CL_ScaledMilliseconds( void );
 qboolean CL_UpdateVisiblePings_f( int source );
+int CL_CompareAdrSigned( const void *a, const void *b );
 
 /* cl_net_chan_mp.c */
 void CL_Netchan_Decode( byte *data, int length );

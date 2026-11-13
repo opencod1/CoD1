@@ -611,7 +611,7 @@ void SV_ConTell_f( void ) {
 }
 
 void SV_Heartbeat_f( void ) {
-	svs.nextHeartbeatTime = -9999999;
+	svs.nextHeartbeatTime = 0x80000000;
 }
 
 void SV_Serverinfo_f( void ) {

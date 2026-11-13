@@ -815,9 +815,9 @@ void RB_RenderDrawSurfList( int numDrawSurfs, drawSurf_t *drawSurfs ) {
 
 				if ( (tess.shader->flags & SHADER_ENTITY_MERGABLE) != 0 )
 					backEnd.or = backEnd.viewParms.world;
-				else if ( backEnd.currentEntity->e.reType != 1
-				       && backEnd.currentEntity->e.reType != 2
-				       && backEnd.currentEntity->e.reType != 0 )
+				else if ( backEnd.currentEntity->e.reType != RT_DOBJ
+				       && backEnd.currentEntity->e.reType != RT_STATICMODEL
+				       && backEnd.currentEntity->e.reType != RT_MODEL )
 					backEnd.or = backEnd.viewParms.world;
 				else
 					R_RotateForModelEntity( backEnd.currentEntity, &backEnd.viewParms, &backEnd.or );
@@ -881,9 +881,9 @@ void RB_RenderDrawSurfList( int numDrawSurfs, drawSurf_t *drawSurfs ) {
 			if ( entityNum != ENTITYNUM_WORLD && (shaderFlagChanges & SHADER_ENTITY_MERGABLE) != 0 ) {
 				if ( (tess.shader->flags & SHADER_ENTITY_MERGABLE) != 0 )
 					backEnd.or = backEnd.viewParms.world;
-				else if ( backEnd.currentEntity->e.reType != 1
-				       && backEnd.currentEntity->e.reType != 2
-				       && backEnd.currentEntity->e.reType != 0 )
+				else if ( backEnd.currentEntity->e.reType != RT_DOBJ
+				       && backEnd.currentEntity->e.reType != RT_STATICMODEL
+				       && backEnd.currentEntity->e.reType != RT_MODEL )
 					backEnd.or = backEnd.viewParms.world;
 				else
 					R_RotateForModelEntity( backEnd.currentEntity, &backEnd.viewParms, &backEnd.or );

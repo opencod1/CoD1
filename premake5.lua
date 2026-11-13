@@ -185,7 +185,7 @@ project "CodMP"
         SRC.."/Debug/**", SRC.."/Release/**",
     }
     removefiles (SP_ONLY)
-    -- pb/pbmd5.cpp is the one PunkBuster unit 1.2 links; nothing calls it yet.
+    -- pb/pbmd5.cpp is the one PunkBuster unit 1.3 beta links; nothing calls it yet.
     files { SRC.."/win32/cod.rc" }       -- app icon (cod.rc -> cod.ico)
     links (WIN_LIBS)
     exeLinkFlags()

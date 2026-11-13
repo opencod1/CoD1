@@ -550,12 +550,13 @@ const netadr_t *SV_MasterAddress( void ) {
 }
 
 #define HEARTBEAT_MSEC          180000
+#define STATUS_MSEC             600000
 
 /*
 ================
 SV_MasterHeartbeat
 
-Sends a heartbeat to the master server
+Sends a heartbeat, and now and then the full status, to the master server
 ================
 */
 void SV_MasterHeartbeat( const char *hbname ) {
@@ -564,14 +565,23 @@ void SV_MasterHeartbeat( const char *hbname ) {
 	if ( !com_dedicated || com_dedicated->integer != 2 ) {
 		return;
 	}
-	if ( svs.time < svs.nextHeartbeatTime ) {
-		return;
-	}
-	svs.nextHeartbeatTime = svs.time + HEARTBEAT_MSEC;
 
-	adr = SV_MasterAddress();
-	Com_Printf( "Sending heartbeat to " MASTER_SERVER_NAME "\n" );
-	NET_OutOfBandPrint( NS_SERVER, *adr, "heartbeat %s\n", hbname );
+	if ( svs.time >= svs.nextHeartbeatTime ) {
+		svs.nextHeartbeatTime = svs.time + HEARTBEAT_MSEC;
+		adr = SV_MasterAddress();
+		if ( adr->type != NA_BAD ) {
+			Com_Printf( "Sending heartbeat to " MASTER_SERVER_NAME "\n" );
+			NET_OutOfBandPrint( NS_SERVER, *adr, "heartbeat %s\n", hbname );
+		}
+	}
+
+	if ( svs.time >= svs.nextStatusResponseTime ) {
+		svs.nextStatusResponseTime = svs.time + STATUS_MSEC;
+		adr = SV_MasterAddress();
+		if ( adr->type != NA_BAD ) {
+			SVC_Status( *adr );
+		}
+	}
 }
 
 void SV_MasterGameCompleteStatus( void ) {
@@ -589,7 +599,7 @@ void SV_MasterGameCompleteStatus( void ) {
 }
 
 void SV_MasterShutdown( void ) {
-	svs.nextHeartbeatTime = -9999;
+	svs.nextHeartbeatTime = 0x80000000;
 	SV_MasterHeartbeat( "flatline" );
 }
 
@@ -600,7 +610,23 @@ int SV_GetClientScore( client_t *client ) {
 	return 0;
 }
 
+/* the largest print packet the client takes */
+#define SV_REDIRECT_PACKET_LENGTH   1300
+
 void SV_FlushRedirect( char *outputbuf ) {
+	int len;
+	char c;
+
+	// send it in packets the client can take
+	len = strlen( outputbuf );
+	while ( len > SV_REDIRECT_PACKET_LENGTH ) {
+		c = outputbuf[SV_REDIRECT_PACKET_LENGTH];
+		outputbuf[SV_REDIRECT_PACKET_LENGTH] = 0;
+		NET_OutOfBandPrint( NS_SERVER, svs.redirectAddress, "print\n%s", outputbuf );
+		outputbuf += SV_REDIRECT_PACKET_LENGTH;
+		*outputbuf = c;
+		len -= SV_REDIRECT_PACKET_LENGTH;
+	}
 	NET_OutOfBandPrint( NS_SERVER, svs.redirectAddress, "print\n%s", outputbuf );
 }
 
@@ -751,9 +777,6 @@ void SV_CalcPings( void ) {
 				cl->ping = 999;
 			}
 		}
-
-		SV_GameClientNum( i )->ping
-			= cl->ping;
 	}
 }
 

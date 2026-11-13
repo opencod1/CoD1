@@ -320,40 +320,31 @@ qboolean Sys_IsLANAddress( netadr_t adr ) {
 		return qfalse;
 	}
 
-	if ( adr.ip[0] == 127 && adr.ip[1] == 0 && adr.ip[2] == 0 && adr.ip[3] == 1 ) {
+	/* the private and loopback networks */
+	if ( adr.ip[0] == 10 ) {
 		return qtrue;
 	}
-
-	if ( ( adr.ip[0] & 0x80 ) == 0x00 ) {
-		for ( i = 0; i < numIP; i++ ) {
-			if ( adr.ip[0] == localIP[i][0] ) {
-				return qtrue;
-			}
+	if ( adr.ip[0] == 127 ) {
+		return qtrue;
+	}
+	if ( adr.ip[0] == 169 ) {
+		if ( adr.ip[1] == 254 ) {
+			return qtrue;
 		}
-		return qfalse;
+	} else if ( adr.ip[0] == 172 ) {
+		if ( ( adr.ip[1] & 0xf0 ) == 16 ) {
+			return qtrue;
+		}
+	} else if ( adr.ip[0] == 192 ) {
+		if ( adr.ip[1] == 168 ) {
+			return qtrue;
+		}
 	}
 
-	if ( ( adr.ip[0] & 0xC0 ) == 0x80 ) {
-		for ( i = 0; i < numIP; i++ ) {
-			if ( adr.ip[0] == localIP[i][0] && adr.ip[1] == localIP[i][1] ) {
-				return qtrue;
-			}
-			if ( adr.ip[0] == 0xAC && localIP[i][0] == 0xAC
-				 && ( adr.ip[1] & 0xF0 ) == 0x10
-				 && ( localIP[i][1] & 0xF0 ) == 0x10 ) {
-				return qtrue;
-			}
-		}
-		return qfalse;
-	}
-
+	/* the same class C network as one of our addresses */
 	for ( i = 0; i < numIP; i++ ) {
 		if ( adr.ip[0] == localIP[i][0] && adr.ip[1] == localIP[i][1]
 			 && adr.ip[2] == localIP[i][2] ) {
-			return qtrue;
-		}
-		if ( adr.ip[0] == 0xC0 && localIP[i][0] == 0xC0
-			 && adr.ip[1] == 0xA8 && localIP[i][1] == 0xA8 ) {
 			return qtrue;
 		}
 	}

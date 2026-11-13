@@ -7,25 +7,6 @@
 #include <string.h>
 
 #include "bg_local.h"
-#ifdef CGAMEDLL
-#include "../cgame_mp/cg_local.h"
-
-// the client's SinCos (com_math.c has the game's): x87 fsincos, no argument reduction
-__inline void SinCos( float radians, float *sinOut, float *cosOut ) {
-	__asm {
-		push    eax
-		push    ecx
-		fld     radians
-		fsincos
-		mov     ecx, cosOut
-		mov     eax, sinOut
-		fstp    dword ptr [ecx]
-		fstp    dword ptr [eax]
-		pop     ecx
-		pop     eax
-	}
-}
-#endif
 
 // weapon file field types; 0..7 are handled by ParseConfigStringToStruct itself,
 // the rest by BG_ParseWeaponInfoSpecificFieldType
@@ -65,10 +46,9 @@ typedef enum weaponAnimNumber_t {
 	WEAP_RELOAD_START,
 	WEAP_RELOAD_END,
 	WEAP_ALTSWITCHFROM,
-	WEAP_ALTSWITCHTO
+	WEAP_ALTSWITCHTO,
+	WEAP_HOLD_FIRE
 } weaponAnimNumber_t;
-
-#define WEAP_HOLD_FIRE              17      // a grenade pulled back
 
 // usercmd_t wbuttons bits
 #define WBUTTON_RELOAD              0x08
@@ -437,6 +417,8 @@ static cspField_t bg_weaponInfoFields[] = {
 	{ "playerPositionDist",     WFOFS( playerPositionDist ),     WFT_FLOAT },
 	{ "stance",                 WFOFS( stance ),                 WFT_WEAPONSTANCE },
 	{ "useHintString",          WFOFS( useHintString ),          WFT_STRING },
+	{ "horizViewJitter",        WFOFS( horizViewJitter ),        WFT_FLOAT },
+	{ "vertViewJitter",         WFOFS( vertViewJitter ),         WFT_FLOAT },
 	{ "aiEffectiveRange",       WFOFS( aiEffectiveRange ),       WFT_FLOAT },
 	{ "aiMissRange",            WFOFS( aiMissRange ),            WFT_FLOAT }
 };
@@ -1670,7 +1652,7 @@ While the view height is lerping between stances the minimum hip spread lerps
 with it.
 ==============
 */
-double BG_GetMinSpreadForWeapon( int time, const playerState_t *ps, int weaponIndex ) {
+double BG_GetMinSpreadForWeapon( const playerState_t *ps, int weaponIndex, int time ) {
 	const weaponFileInfo_t *weaponInfo;
 	int target;
 	float frac;
@@ -1767,13 +1749,6 @@ void PM_UpdateAimDownSightLerp( void ) {
 	const weaponFileInfo_t *weaponInfo;
 	playerState_t *ps;
 	qboolean bAds;
-#ifdef CGAMEDLL
-	qboolean wasZoomed;
-	float zoom;
-	float error;
-	float angle;
-	float s, c;
-#endif
 
 	weaponInfo = pml.weaponInfo;
 	if ( !weaponInfo->aimDownSight ) {
@@ -1804,9 +1779,6 @@ void PM_UpdateAimDownSightLerp( void ) {
 	}
 
 	if ( ( bAds && ps->fWeaponPosFrac != 1.0f ) || ( !bAds && ps->fWeaponPosFrac != 0.0f ) ) {
-#ifdef CGAMEDLL
-		wasZoomed = CG_GetWeapReticleZoom( &zoom );
-#endif
 		if ( bAds ) {
 			ps->fWeaponPosFrac = ps->fWeaponPosFrac + pml.msec * weaponInfo->fOOPosAnimLength[0];
 		} else {
@@ -1819,17 +1791,6 @@ void PM_UpdateAimDownSightLerp( void ) {
 		} else if ( ps->fWeaponPosFrac <= 0.0f ) {
 			ps->fWeaponPosFrac = 0.0f;
 		}
-
-#ifdef CGAMEDLL
-		// throw the view off by a random amount when the sights come up
-		if ( pml.weaponInfo->adsViewErrorMax != 0 && !wasZoomed && CG_GetWeapReticleZoom( &zoom ) ) {
-			error = flrand( pml.weaponInfo->adsViewErrorMin, pml.weaponInfo->adsViewErrorMax );
-			angle = random() * ( 2 * M_PI );
-			SinCos( angle, &s, &c );
-			cg.offsetAngles[PITCH] = AngleNormalize360( cg.offsetAngles[PITCH] + s * error );
-			cg.offsetAngles[YAW] = AngleNormalize360( cg.offsetAngles[YAW] + c * error );
-		}
-#endif
 	}
 }
 
@@ -2080,8 +2041,6 @@ int PM_SetWeaponReloadAddAmmoDelay( void ) {
 		}
 		if ( pml.weaponInfo->rechamberBoltTime < delay ) {
 			delay = pml.weaponInfo->rechamberBoltTime;
-		} else {
-			delay = 0;
 		}
 		if ( !delay ) {
 			delay = 1;
@@ -2511,13 +2470,18 @@ void PM_Weapon_CheckForReload( void ) {
 	switch ( ps->weaponstate ) {
 	case WEAPON_RAISING:
 	case WEAPON_DROPPING:
+	case WEAPON_MELEE_INIT:
+	case WEAPON_MELEE_FIRE:
+		return;
 	case WEAPON_RELOADING:
 	case WEAPON_RELOADING_INTERUPT:
 	case WEAPON_RELOAD_START:
 	case WEAPON_RELOAD_START_INTERUPT:
 	case WEAPON_RELOAD_END:
-	case WEAPON_MELEE_INIT:
-	case WEAPON_MELEE_FIRE:
+		// restart the reload animation in the new stance
+		if ( pm->proneChange && !BG_WeaponIsClipOnly( ps->weapon ) ) {
+			BG_AnimScriptEvent( ps, ANIM_ET_RELOAD, qfalse, qtrue );
+		}
 		return;
 	default:
 		break;
@@ -3163,6 +3127,15 @@ const char *bg_szModuleName = "G";
 
 /*
 ==============
+BG_GetBobCycle
+==============
+*/
+float BG_GetBobCycle( const playerState_t *ps ) {
+	return ( ps->bobCycle & 0xFF ) * ( M_PI * 2 / 255 ) + M_PI * 2;
+}
+
+/*
+==============
 BG_GetVerticalBobFactor
 ==============
 */
@@ -3396,7 +3369,7 @@ void BG_CalculateWeaponPosition_BobOffset( weaponState_t *state, vec3_t angles )
 	ps = state->ps;
 	weaponInfo = BG_GetInfoForWeapon( ps->weapon );
 
-	phase = ( ps->bobCycle & 0xFF ) * ( M_PI * 2 / 255 ) + M_PI * 2;
+	phase = BG_GetBobCycle( ps );
 	phase += M_PI * 2.25f;
 	amplitude = state->xyspeed * 0.16f;
 
@@ -3793,3 +3766,50 @@ void BG_CalculateWeaponPosition_Sway( const playerState_t *ps, vec3_t swayOffset
 	VectorCopy( ps->viewangles, swayViewAngles );
 }
 #pragma optimize( "p", off )
+
+/*
+==============
+BG_WeaponFireRecoil
+
+One shot's worth of view kick and gun kick, each a random draw between the
+weapon's min and max for the stance the sights are in.
+==============
+*/
+void BG_WeaponFireRecoil( const playerState_t *ps, vec3_t vGunSpeed, vec3_t kickAVel ) {
+	const weaponFileInfo_t *weaponInfo;
+	float pitch;
+	float yaw;
+	float frac;
+
+	weaponInfo = BG_GetInfoForWeapon( ps->weapon );
+	frac = ps->fWeaponPosFrac;
+
+	if ( frac == 1.0f ) {
+		pitch = ( random() * ( weaponInfo->adsViewKickPitchMax - weaponInfo->adsViewKickPitchMin ) )
+				+ weaponInfo->adsViewKickPitchMin;
+		yaw = ( random() * ( weaponInfo->adsViewKickYawMax - weaponInfo->adsViewKickYawMin ) )
+			  + weaponInfo->adsViewKickYawMin;
+	} else {
+		pitch = ( random() * ( weaponInfo->hipViewKickPitchMax - weaponInfo->hipViewKickPitchMin ) )
+				+ weaponInfo->hipViewKickPitchMin;
+		yaw = ( random() * ( weaponInfo->hipViewKickYawMax - weaponInfo->hipViewKickYawMin ) )
+			  + weaponInfo->hipViewKickYawMin;
+	}
+
+	VectorSet( kickAVel, -pitch, yaw, yaw * -0.5f );
+
+	if ( frac > 0.0f ) {
+		pitch = ( random() * ( weaponInfo->adsGunKickPitchMax - weaponInfo->adsGunKickPitchMin ) )
+				+ weaponInfo->adsGunKickPitchMin;
+		yaw = ( random() * ( weaponInfo->adsGunKickYawMax - weaponInfo->adsGunKickYawMin ) )
+			  + weaponInfo->adsGunKickYawMin;
+	} else {
+		pitch = ( random() * ( weaponInfo->hipGunKickPitchMax - weaponInfo->hipGunKickPitchMin ) )
+				+ weaponInfo->hipGunKickPitchMin;
+		yaw = ( random() * ( weaponInfo->hipGunKickYawMax - weaponInfo->hipGunKickYawMin ) )
+			  + weaponInfo->hipGunKickYawMin;
+	}
+
+	vGunSpeed[0] += pitch;
+	vGunSpeed[1] += yaw;
+}

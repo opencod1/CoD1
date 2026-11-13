@@ -425,27 +425,37 @@ qboolean Netchan_Process( netchan_t *chan, msg_t *msg ) {
 	return qtrue;
 }
 
+/*
+===================
+NET_CompareBaseAdrSigned
+
+Compares without the port; orders addresses for sorting
+===================
+*/
+int NET_CompareBaseAdrSigned( netadr_t *a, netadr_t *b ) {
+	if ( a->type != b->type ) {
+		return a->type - b->type;
+	}
+
+	if ( a->type == NA_LOOPBACK ) {
+		return 0;
+	}
+	if ( a->type == NA_BOT ) {
+		return a->port - b->port;
+	}
+	if ( a->type == NA_IP ) {
+		return memcmp( a->ip, b->ip, 4 );
+	}
+	if ( a->type == NA_IPX ) {
+		return memcmp( a->ipx, b->ipx, 10 );
+	}
+
+	Com_Printf( "NET_CompareBaseAdrSigned: bad address type\n" );
+	return 0;
+}
+
 qboolean NET_CompareBaseAdr( netadr_t a, netadr_t b ) {
-	if ( a.type != b.type ) {
-		return qfalse;
-	}
-
-	if ( a.type == NA_LOOPBACK ) {
-		return qtrue;
-	}
-	if ( a.type == NA_BOT ) {
-		return (qboolean)( a.port == b.port );
-	}
-	if ( a.type == NA_IP ) {
-		return (qboolean)( a.ip[0] == b.ip[0] && a.ip[1] == b.ip[1]
-						   && a.ip[2] == b.ip[2] && a.ip[3] == b.ip[3] );
-	}
-	if ( a.type == NA_IPX ) {
-		return (qboolean)( memcmp( a.ipx, b.ipx, 10 ) == 0 );
-	}
-
-	Com_Printf( "NET_CompareBaseAdr: bad address type\n" );
-	return qfalse;
+	return NET_CompareBaseAdrSigned( &a, &b ) == 0;
 }
 
 const char *NET_AdrToString( netadr_t a ) {
@@ -465,25 +475,40 @@ const char *NET_AdrToString( netadr_t a ) {
 	return net_string;
 }
 
+/*
+===================
+NET_CompareAdrSigned
+
+Orders addresses for sorting: type, then port, then address
+===================
+*/
+int NET_CompareAdrSigned( netadr_t *a, netadr_t *b ) {
+	if ( a->type != b->type ) {
+		return a->type - b->type;
+	}
+
+	if ( a->type == NA_LOOPBACK ) {
+		return 0;
+	}
+	if ( a->type == NA_IP ) {
+		if ( a->port != b->port ) {
+			return a->port - b->port;
+		}
+		return memcmp( a->ip, b->ip, 4 );
+	}
+	if ( a->type == NA_IPX ) {
+		if ( a->port != b->port ) {
+			return a->port - b->port;
+		}
+		return memcmp( a->ipx, b->ipx, 10 );
+	}
+
+	Com_Printf( "NET_CompareAdrSigned: bad address type\n" );
+	return 0;
+}
+
 qboolean NET_CompareAdr( netadr_t a, netadr_t b ) {
-	if ( a.type != b.type ) {
-		return qfalse;
-	}
-
-	if ( a.type == NA_LOOPBACK ) {
-		return qtrue;
-	}
-	if ( a.type == NA_IP ) {
-		return (qboolean)( a.ip[0] == b.ip[0] && a.ip[1] == b.ip[1]
-						   && a.ip[2] == b.ip[2] && a.ip[3] == b.ip[3]
-						   && a.port == b.port );
-	}
-	if ( a.type == NA_IPX ) {
-		return (qboolean)( memcmp( a.ipx, b.ipx, 10 ) == 0 && a.port == b.port );
-	}
-
-	Com_Printf( "NET_CompareAdr: bad address type\n" );
-	return qfalse;
+	return NET_CompareAdrSigned( &a, &b ) == 0;
 }
 
 qboolean NET_IsLocalAddress( netadr_t adr ) {

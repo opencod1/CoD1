@@ -10,6 +10,39 @@
 
 #include "../universal/q_shared.h"
 
+/*
+** float __fsqrt( float number )
+*/
+__inline float __fsqrt( float number ) {
+	long i;
+	float x2, y;
+
+	x2 = number * 0.5f;
+	y  = number;
+	i  = *(long *)&y;                        // evil floating point bit level hacking
+	i  = 0x5f3759df - ( i >> 1 );            // what the fuck?
+	y  = *(float *)&i;
+	y  = y * ( 1.5f - ( x2 * y * y ) );      // 1st iteration
+
+	return y;
+}
+
+// sine and cosine in one go
+__inline void SinCos( float radians, float *sinOut, float *cosOut ) {
+	__asm {
+		push    eax
+		push    ecx
+		fld     radians
+		fsincos
+		mov     ecx, cosOut
+		mov     eax, sinOut
+		fstp    dword ptr [ecx]
+		fstp    dword ptr [eax]
+		pop     ecx
+		pop     eax
+	}
+}
+
 #define DEG2RAD( a ) ( ( ( a ) * M_PI ) / 180.0F )
 
 // opaque to the game modules: a model, a script anim tree's animations, an
@@ -570,6 +603,8 @@ typedef struct pmove_t {
 	qboolean pmove_fixed;
 	int pmove_msec;
 
+	int proneChange;                // set when PM_CheckDuck changes the view height target
+
 	// callbacks to test the world
 	// these will be different functions during game and cgame
 	void ( *trace )( trace_t *results, const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end, int passEntityNum, int contentMask );
@@ -893,6 +928,8 @@ typedef struct weaponFileInfo_t {
 	float playerPositionDist;
 	const char *useHintString;
 	int iUseHintStringIndex;
+	float horizViewJitter;
+	float vertViewJitter;
 	const char *script;
 	// derived from adsTransInTime / adsTransOutTime
 	float fOOPosAnimLength[2];
@@ -1171,6 +1208,13 @@ typedef struct lerpFrame_t {
 	int oldFrameSnapshotTime;
 } lerpFrame_t;
 
+// bone controller angles, set by BG_Player_DoControllers
+typedef struct clientControllers_t {
+	vec3_t angles[6];
+	vec3_t tag_origin_angles;
+	vec3_t tag_origin_offset;
+} clientControllers_t;
+
 // per-client animation and model info, shared by the game and cgame
 typedef struct clientInfo_t {
 	qboolean infoValid;
@@ -1192,7 +1236,9 @@ typedef struct clientInfo_t {
 	vec3_t playerAngles;
 	int leftHandGun;
 	int dobjDirty;                                  // rebuild the DObj
+	clientControllers_t control;
 	int clientConditions[NUM_ANIM_CONDITIONS][2];
+	int stanceTransitionTime;                       // blend out of a crouch/prone change until then
 	XAnimTree *pXAnimTree;                          // kept across ClientConnect
 	int iDObjWeapon;                                // weapon the DObj was built for
 } clientInfo_t;
@@ -1243,15 +1289,15 @@ typedef struct viewState_t {
 // bg_animation.c
 //
 #ifdef CGAMEDLL
-void        BG_Player_DoControllers( DObj *obj, clientInfo_t *ci,
-									 entityState_t *es, int *partBits );
+void        BG_Player_DoControllers( DObj *obj, const entityState_t *es, int *partBits,
+									 clientInfo_t *ci );
 void        BG_UpdatePlayerDObj( DObj *obj, entityState_t *es, clientInfo_t *ci );
 void        BG_PlayerAnimation( DObj *obj, entityState_t *es,
                                 clientInfo_t *ci );
 #else
 struct gentity_s;
-void        BG_Player_DoControllers( struct gentity_s *ent, clientInfo_t *ci,
-									 entityState_t *es, int *partBits );
+void        BG_Player_DoControllers( struct gentity_s *ent, const entityState_t *es,
+									 int *partBits, clientInfo_t *ci );
 void        BG_UpdatePlayerDObj( struct gentity_s *ent, entityState_t *es,
 								 clientInfo_t *ci );
 void        BG_PlayerAnimation( struct gentity_s *ent, entityState_t *es,
@@ -1312,7 +1358,8 @@ int         BG_IsPlayerWeaponInSlot( const playerState_t *ps, int weapon, qboole
 int         BG_GetEmptySlotForWeapon( const playerState_t *ps, int weapon );
 int         BG_GetStackSlotForWeapon( const playerState_t *ps, int weapon, int preferredSlot );
 int         BG_GetMaxPickupableAmmo( const playerState_t *ps, int weapon );
-double      BG_GetMinSpreadForWeapon( int time, const playerState_t *ps, int weaponIndex );
+double      BG_GetMinSpreadForWeapon( const playerState_t *ps, int weaponIndex, int time );
+void        BG_WeaponFireRecoil( const playerState_t *ps, vec3_t vGunSpeed, vec3_t kickAVel );
 float       BG_GetVerticalBobFactor( const playerState_t *ps, float phase, float amplitude, float maxAmplitude );
 float       BG_GetHorizontalBobFactor( const playerState_t *ps, float phase, float amplitude, float maxAmplitude );
 

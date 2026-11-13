@@ -289,59 +289,6 @@ static void CG_KickAngles( void ) {
 
 /*
 ===============
-CG_CalcVerticalBob
-
-The vertical view bob
-===============
-*/
-static float CG_CalcVerticalBob( float bobCycle, float speed, float bobMax ) {
-	float amount;
-
-	if ( cg.predictedPlayerState.viewHeightTarget == cg.predictedPlayerState.proneViewHeight ) {
-		amount = cg_bobAmplitudeProne.value * speed;
-	} else if ( cg.predictedPlayerState.viewHeightTarget == cg.predictedPlayerState.crouchViewHeight ) {
-		amount = cg_bobAmplitudeDucked.value * speed;
-	} else {
-		amount = cg_bobAmplitudeStanding.value * speed;
-	}
-
-	if ( amount > bobMax ) {
-		amount = bobMax;
-	}
-
-	return ( (float)( sin( bobCycle * 4.0f + M_PI * 0.5f ) ) * 0.2f + (float)sin( bobCycle * 2 ) )
-					* amount * 0.75f;
-}
-
-/*
-===============
-CG_CalcHorizontalBob
-
-The horizontal view bob
-===============
-*/
-static float CG_CalcHorizontalBob( float bobCycle, float speed, float bobMax ) {
-	float  amplitude;
-	float amount;
-
-	if ( cg.predictedPlayerState.viewHeightTarget == cg.predictedPlayerState.proneViewHeight ) {
-		amplitude = cg_bobAmplitudeProne.value;
-	} else if ( cg.predictedPlayerState.viewHeightTarget == cg.predictedPlayerState.crouchViewHeight ) {
-		amplitude = cg_bobAmplitudeDucked.value;
-	} else {
-		amplitude = cg_bobAmplitudeStanding.value;
-	}
-
-	amount = amplitude * speed;
-	if ( amount > bobMax ) {
-		amount = bobMax;
-	}
-
-	return ( amount * sin( bobCycle ) );
-}
-
-/*
-===============
 CG_OffsetFirstPersonView
 ===============
 */
@@ -382,11 +329,11 @@ static void CG_OffsetFirstPersonView( void ) {
 	}
 
 	// add bob height
-	delta = CG_CalcVerticalBob( cg.fBobCycle, cg.xyspeed, cg_bobMax.value );
+	delta = BG_GetVerticalBobFactor( &cg.predictedPlayerState, cg.fBobCycle, cg.xyspeed, 8.0f );
 	cg.refdef.vieworg[2] += delta;
 
 	// and the sideways half of it, along the view right
-	hbob = CG_CalcHorizontalBob( cg.fBobCycle, cg.xyspeed, cg_bobMax.value );
+	hbob = BG_GetHorizontalBobFactor( &cg.predictedPlayerState, cg.fBobCycle, cg.xyspeed, 8.0f );
 	AngleVectors( cg.refdefViewAngles, NULL, right, NULL );
 	VectorMA( cg.refdef.vieworg, hbob, right, cg.refdef.vieworg );
 
@@ -641,8 +588,10 @@ static void CG_CalcTurretViewValues( void ) {
 	}
 
 	if ( !cg.renderingThirdPerson && cg.predictedPlayerState.viewlocked == 2 ) {
-		cg.refdefViewAngles[PITCH] += ( rand() / 32768.0f * 2.0f - 1.0f ) * 0.5f;
-		cg.refdefViewAngles[YAW] += ( rand() / 32768.0f * 2.0f - 1.0f ) * 0.5f;
+		cg.refdefViewAngles[PITCH] += ( rand() / 32768.0f * 2.0f - 1.0f )
+									  * BG_GetInfoForWeapon( cent->currentState.weapon )->vertViewJitter;
+		cg.refdefViewAngles[YAW] += ( rand() / 32768.0f * 2.0f - 1.0f )
+									* BG_GetInfoForWeapon( cent->currentState.weapon )->horizViewJitter;
 	}
 
 	// hand the clamped angles back to the client

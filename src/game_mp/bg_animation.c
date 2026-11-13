@@ -251,6 +251,15 @@ static animConditionTable_t animConditionsTable[NUM_ANIM_CONDITIONS] = {
 	{ANIM_CONDTYPE_VALUE,           animStrafeStateStr},
 };
 
+static const char *controller_names[6] = {
+	"back_low",
+	"back_mid",
+	"back_up",
+	"neck",
+	"head",
+	"pelvis"
+};
+
 //------------------------------------------------------------
 
 /*
@@ -1753,7 +1762,11 @@ void BG_SetNewAnimation( clientInfo_t *ci, lerpFrame_t *lf, int newAnimation, qb
 	float startTime;
 	qboolean firstAnim;
 	XAnim *anims;
+	int cycleTime;
+	float cycleLength;
+	qboolean setTime;
 
+	blendTime = -1;
 	firstAnim = qfalse;
 	startTime = 0;
 	oldAnim = lf->animation;
@@ -1778,6 +1791,12 @@ void BG_SetNewAnimation( clientInfo_t *ci, lerpFrame_t *lf, int newAnimation, qb
 		anim = &bgs.animScriptData.animations[newAnimation];
 		lf->animation = anim;
 		lf->animationTime = anim->initialLerp;
+		if ( isLegs
+			 && ( BG_IsCrouchingAnim( ci, newAnimation ) != BG_IsCrouchingAnim( ci, oldAnimation )
+				  || BG_IsProneAnim( ci, newAnimation ) != BG_IsProneAnim( ci, oldAnimation ) ) ) {
+			// the stance changed under the legs, so blend slowly for a while
+			ci->stanceTransitionTime = bg.time + 400;
+		}
 	} else {
 		anim = NULL;
 		lf->animation = NULL;
@@ -1787,23 +1806,18 @@ void BG_SetNewAnimation( clientInfo_t *ci, lerpFrame_t *lf, int newAnimation, qb
 	if ( firstAnim && isLegs ) {
 		// nothing was playing on the legs, so start the new one cold
 		lf->animationTime = 0;
-	} else if ( !anim || lf->animationTime <= 0 ) {
-		if ( anim && isLegs
-			 && ( BG_IsCrouchingAnim( ci, newAnimation ) != BG_IsCrouchingAnim( ci, oldAnimation )
-				  || BG_IsProneAnim( ci, newAnimation ) != BG_IsProneAnim( ci, oldAnimation ) ) ) {
-			// the stance changed under the legs
-			if ( anim->moveSpeed
-				 || ( anim->movetype & ( ( 1 << ANIM_MT_TURNRIGHT ) | ( 1 << ANIM_MT_TURNLEFT ) ) ) ) {
-				blendTime = 200;
-			} else {
+	} else {
+		if ( !anim || lf->animationTime <= 0 ) {
+			if ( anim && anim->moveSpeed ) {
+				blendTime = 120;
+			} else if ( oldAnim && oldAnim->moveSpeed ) {
 				blendTime = 250;
+			} else {
+				blendTime = 170;
 			}
-		} else if ( anim && anim->moveSpeed ) {
-			blendTime = 120;
-		} else if ( oldAnim && oldAnim->moveSpeed ) {
-			blendTime = 250;
-		} else {
-			blendTime = 170;
+		}
+		if ( ci->stanceTransitionTime - bg.time > blendTime ) {
+			blendTime = ci->stanceTransitionTime - bg.time;
 		}
 		if ( lf->animationTime < blendTime ) {
 			lf->animationTime = blendTime;
@@ -1818,7 +1832,15 @@ void BG_SetNewAnimation( clientInfo_t *ci, lerpFrame_t *lf, int newAnimation, qb
 				// carry the phase of the loop we are leaving
 				startTime = trap_XAnimGetTime( tree, BG_ANIM_HANDLE( sa ) );
 			} else {
-				startTime = ( bg.time / 100 + ci->clientNum * 360 ) % 1000 * 0.001f;
+				// phase the loop per client so a row of players does not march in lockstep
+				if ( trap_XAnimIsPrimitive( sa ) ) {
+					cycleTime = trap_XAnimGetLength( anims, sa.index ) + 200;
+				} else {
+					cycleTime = 1000;
+				}
+				cycleLength = cycleTime;
+				startTime = (float)( bg.time % cycleTime ) / cycleLength + ci->clientNum * 0.36f;
+				startTime -= (int)startTime;
 			}
 		}
 	}
@@ -1851,9 +1873,11 @@ void BG_SetNewAnimation( clientInfo_t *ci, lerpFrame_t *lf, int newAnimation, qb
 				trap_XAnimSetTime( tree, sa.index, 1.0f );
 			}
 		} else {
+			// only restart the cycle when it is not already playing
+			setTime = anim->moveSpeed && trap_XAnimGetWeight( tree, BG_ANIM_HANDLE( sa ) ) == 0.0f;
 			trap_XAnimSetCompleteGoalWeight( tree, BG_ANIM_HANDLE( sa ), 1.0f, lf->animationTime * 0.001f,
-											 1.0f, anim->noteType, 1 );
-			if ( anim->moveSpeed ) {
+											 1.0f, anim->noteType, !isLegs );
+			if ( setTime ) {
 				trap_XAnimSetTime( tree, sa.index, startTime );
 			}
 		}
@@ -1876,8 +1900,8 @@ void BG_SetNewAnimation( clientInfo_t *ci, lerpFrame_t *lf, int newAnimation, qb
 	}
 
 	if ( bg_debugAnim.integer == 1 ) {
-		Com_Printf( "Anim-%s: %i, %s\n", isLegs ? "legs " : "torso", newAnimation,
-					bgs.animScriptData.animations[newAnimation].name );
+		Com_Printf( "Anim-%s: %i, %s, (blend time) %i\n", isLegs ? "legs " : "torso", newAnimation,
+					bgs.animScriptData.animations[newAnimation].name, lf->animationTime );
 	}
 }
 
@@ -2054,9 +2078,9 @@ void BG_SwingAngles( float destination, float swingTolerance, float clampToleran
 	// clamp to no more than tolerance
 	swing = AngleSubtract( destination, *angle );
 	if ( swing > clampTolerance ) {
-		*angle = AngleNormalize360( destination - ( clampTolerance - 1 ) );
+		*angle = AngleNormalize360( destination - clampTolerance );
 	} else if ( swing < -clampTolerance ) {
-		*angle = AngleNormalize360( destination + ( clampTolerance - 1 ) );
+		*angle = AngleNormalize360( destination + clampTolerance );
 	}
 }
 
@@ -2288,34 +2312,34 @@ void BG_DObjCreate( DObjModel *models, unsigned short numModels, XAnimTree *tree
 #endif
 }
 
-/*
-==================
-BG_Player_DoControllers
-
-  Bends the spine, neck, head and pelvis so the model looks where the player
-  looks and leans where the player leans.  Everything is written straight into
-  the DObj pose -- there is no per-client controller array.
-
-  First argument: gentity_t * in the game build, the resolved DObj in cgame.
-  See the CGAMEDLL block at the top of the file.
-
-  The client build alone has the cg_debugProneCheck 4/5/6 debug poses.
-==================
-*/
 static const float bg_controllerLeanDegrees = 50.0f;
 
 #pragma optimize("p",on)
-void BG_Player_DoControllers( BG_DOBJ_PARM, clientInfo_t *ci, entityState_t *es, int *partBits ) {
-	vec3_t angles;
+/*
+==================
+BG_Player_DoControllersInternal
+
+  Works out the goal angles of every bone controller and the tag_origin
+  offset for this frame.
+==================
+*/
+void BG_Player_DoControllersInternal( BG_DOBJ_PARM, const entityState_t *es, int *partBits,
+									  clientInfo_t *ci, clientControllers_t *control ) {
 	vec3_t torsoAngles;
 	vec3_t headAngles;
+	vec3_t angles;
 	vec3_t origin;
+	vec3_t controllerAngles[6];	// back_low, back_mid, back_up, neck, head, pelvis
+	int i;
 	float lean;
+	float leanAngle;
+	float s, c;
 #ifdef CGAMEDLL
 	int debugClientNum;
 #endif
 
 	if ( es->eFlags & EF_TURRET_ACTIVE ) {
+		memset( control, 0, sizeof( *control ) );
 		return;
 	}
 
@@ -2349,126 +2373,201 @@ void BG_Player_DoControllers( BG_DOBJ_PARM, clientInfo_t *ci, entityState_t *es,
 	VectorSet( origin, 0, 0, es->fTorsoHeight );
 
 	lean = GetLeanFraction( ci->lerpLean );
-
-	if ( lean != 0.0f ) {
-		torsoAngles[2] = bg_controllerLeanDegrees * lean * 0.925f;
-		if ( es->eFlags & EF_CROUCHING ) {
-			if ( lean > 0 ) {
-				torsoAngles[2] *= 1.5f;
-			} else {
-				torsoAngles[2] *= 1.8f;
-			}
-		}
-
-		if ( es->eFlags & EF_PRONE ) {
-			origin[1] = lean * -2.5f;
-		} else if ( es->eFlags & EF_CROUCHING ) {
-			origin[1] = lean * -1.5f;
-		} else {
-			origin[1] = -lean;
-		}
-
-		headAngles[2] = bg_controllerLeanDegrees * lean * 0.925f;
-		if ( es->eFlags & EF_CROUCHING ) {
-			if ( lean > 0 ) {
-				headAngles[2] *= 1.5f;
-			} else {
-				headAngles[2] *= 1.8f;
-			}
-		} else if ( es->eFlags & EF_PRONE ) {
-			headAngles[2] *= 0.5f;
-		}
-	} else {
-		torsoAngles[2] = 0;
-		headAngles[2] = 0;
-	}
+	leanAngle = bg_controllerLeanDegrees * lean;
+	torsoAngles[2] = leanAngle * 0.925f;
+	headAngles[2] = leanAngle * 0.925f;
+	origin[1] = lean * -2.5f;
 
 	if ( !( es->eFlags & EF_DEAD ) ) {
 		angles[1] = AngleSubtract( angles[1], ci->playerAngles[1] );
 	}
-	if ( !( es->eFlags & EF_PRONE ) ) {
-		angles[2] = bg_controllerLeanDegrees * lean * 0.075f;
-	} else {
-		angles[0] = es->fTorsoPitch;
-	}
-	BG_DObjSetLocalTag( BG_DOBJ, partBits, "tag_origin", origin, angles );
 
 	if ( es->eFlags & EF_PRONE ) {
-		angles[0] = 0;
-		angles[1] = torsoAngles[2] * -1.2f;
-		angles[2] = torsoAngles[2] * 0.3f;
+		if ( lean != 0 ) {
+			headAngles[2] *= 0.5f;
+		}
+		angles[0] = es->fTorsoPitch;
+
+		// swing the hips out to the side the torso turns to
+		SinCos( DEG2RAD( torsoAngles[1] ), &s, &c );
+		origin[0] = ( 1.0f - c ) * -24.0f;
+		origin[1] -= s * 12.0f;
+		if ( s * lean > 0 ) {
+			origin[1] -= ( 1.0f - c ) * lean * 16.0f;
+		}
+
+		controllerAngles[0][0] = 0;
+		controllerAngles[0][1] = torsoAngles[2] * -1.2f;
+		controllerAngles[0][2] = torsoAngles[2] * 0.3f;
 #ifdef CGAMEDLL
 		if ( cg_debugProneCheck.integer == 4 ) {
-			angles[0] = BG_DEBUG_PRONE_SIN() * 45.0f;
+			controllerAngles[0][0] = BG_DEBUG_PRONE_SIN() * 45.0f;
 		} else if ( cg_debugProneCheck.integer == 6 ) {
-			angles[0] = BG_DEBUG_PRONE_SIN() * -45.0f;
+			controllerAngles[0][0] = BG_DEBUG_PRONE_SIN() * -45.0f;
 		} else
 #endif
 		if ( es->fTorsoPitch != 0 || es->fWaistPitch != 0 ) {
-			angles[0] = AngleSubtract( es->fTorsoPitch, es->fWaistPitch );
+			controllerAngles[0][0] = AngleSubtract( es->fTorsoPitch, es->fWaistPitch );
 		}
-		BG_DObjSetControlTagAngles( BG_DOBJ, partBits, "back_low", angles );
 
-		angles[0] = 0;
-		angles[2] = torsoAngles[2] * 0.2f;
-		angles[1] = torsoAngles[1] * 0.1f - torsoAngles[2] * 0.2f;
-		BG_DObjSetControlTagAngles( BG_DOBJ, partBits, "back_mid", angles );
+		controllerAngles[1][0] = 0;
+		controllerAngles[1][2] = torsoAngles[2] * 0.2f;
+		controllerAngles[1][1] = torsoAngles[1] * 0.1f - torsoAngles[2] * 0.2f;
 
-		angles[0] = torsoAngles[0];
-		angles[1] = torsoAngles[1] * 0.8f - torsoAngles[2] * -1.0f;
-		angles[2] = torsoAngles[2] * -0.2f;
-		BG_DObjSetControlTagAngles( BG_DOBJ, partBits, "back_up", angles );
+		controllerAngles[2][0] = torsoAngles[0];
+		controllerAngles[2][1] = torsoAngles[1] * 0.8f - torsoAngles[2] * -1.0f;
+		controllerAngles[2][2] = torsoAngles[2] * -0.2f;
 	} else {
-		angles[0] = torsoAngles[0] * 0.2f;
-		angles[1] = torsoAngles[1] * 0.4f;
-		angles[2] = torsoAngles[2] * 0.5f;
+		if ( lean != 0 ) {
+			if ( es->eFlags & EF_CROUCHING ) {
+				if ( lean > 0 ) {
+					torsoAngles[2] *= 1.5f;
+					headAngles[2] *= 1.5f;
+				} else {
+					torsoAngles[2] *= 1.25f;
+					headAngles[2] *= 1.25f;
+				}
+			} else {
+				if ( lean > 0 ) {
+					torsoAngles[2] *= 0.8f;
+					headAngles[2] *= 0.8f;
+				} else {
+					torsoAngles[2] *= 1.25f;
+					headAngles[2] *= 1.25f;
+				}
+			}
+		}
+
+		angles[2] = leanAngle * 0.075f;
+
+		controllerAngles[0][0] = torsoAngles[0] * 0.2f;
+		controllerAngles[0][1] = torsoAngles[1] * 0.4f;
+		controllerAngles[0][2] = torsoAngles[2] * 0.5f;
 #ifdef CGAMEDLL
 		if ( cg_debugProneCheck.integer == 4 ) {
-			angles[0] += BG_DEBUG_PRONE_SIN() * 45.0f;
+			controllerAngles[0][0] += BG_DEBUG_PRONE_SIN() * 45.0f;
 		} else if ( cg_debugProneCheck.integer == 6 ) {
-			angles[0] -= BG_DEBUG_PRONE_SIN() * 45.0f;
+			controllerAngles[0][0] -= BG_DEBUG_PRONE_SIN() * 45.0f;
 		} else
 #endif
 		if ( es->fTorsoPitch != 0 || es->fWaistPitch != 0 ) {
-			angles[0] += AngleSubtract( es->fTorsoPitch, es->fWaistPitch );
+			controllerAngles[0][0] += AngleSubtract( es->fTorsoPitch, es->fWaistPitch );
 		}
-		BG_DObjSetControlTagAngles( BG_DOBJ, partBits, "back_low", angles );
 
-		angles[0] = torsoAngles[0] * 0.3f;
-		angles[1] = torsoAngles[1] * 0.4f;
-		angles[2] = torsoAngles[2] * 0.5f;
-		BG_DObjSetControlTagAngles( BG_DOBJ, partBits, "back_mid", angles );
+		controllerAngles[1][0] = torsoAngles[0] * 0.3f;
+		controllerAngles[1][1] = torsoAngles[1] * 0.4f;
+		controllerAngles[1][2] = torsoAngles[2] * 0.5f;
 
-		angles[0] = torsoAngles[0] * 0.5f;
-		angles[1] = torsoAngles[1] * 0.2f;
-		angles[2] = torsoAngles[2] * -0.6f;
-		BG_DObjSetControlTagAngles( BG_DOBJ, partBits, "back_up", angles );
+		controllerAngles[2][0] = torsoAngles[0] * 0.5f;
+		controllerAngles[2][1] = torsoAngles[1] * 0.2f;
+		controllerAngles[2][2] = torsoAngles[2] * -0.6f;
 	}
 
-	angles[0] = headAngles[0] * 0.3f;
-	angles[1] = headAngles[1] * 0.3f;
-	angles[2] = 0;
-	BG_DObjSetControlTagAngles( BG_DOBJ, partBits, "neck", angles );
+	controllerAngles[3][0] = headAngles[0] * 0.3f;
+	controllerAngles[3][1] = headAngles[1] * 0.3f;
+	controllerAngles[3][2] = 0;
 
-	angles[0] = headAngles[0] * 0.7f;
-	angles[1] = headAngles[1] * 0.7f;
-	angles[2] = headAngles[2] * -0.3f;
-	BG_DObjSetControlTagAngles( BG_DOBJ, partBits, "head", angles );
+	controllerAngles[4][0] = headAngles[0] * 0.7f;
+	controllerAngles[4][1] = headAngles[1] * 0.7f;
+	controllerAngles[4][2] = headAngles[2] * -0.3f;
 
-	VectorClear( headAngles );
+	VectorClear( controllerAngles[5] );
 #ifdef CGAMEDLL
 	if ( cg_debugProneCheck.integer == 5 ) {
-		headAngles[0] = BG_DEBUG_PRONE_SIN() * 45.0f;
+		controllerAngles[5][0] = BG_DEBUG_PRONE_SIN() * 45.0f;
 	} else if ( cg_debugProneCheck.integer == 6 ) {
-		headAngles[0] = BG_DEBUG_PRONE_SIN() * 45.0f;
+		controllerAngles[5][0] = BG_DEBUG_PRONE_SIN() * 45.0f;
 	} else
 #endif
 	if ( es->fWaistPitch != 0 || es->fTorsoPitch != 0 ) {
-		headAngles[0] = AngleSubtract( es->fWaistPitch, es->fTorsoPitch );
+		controllerAngles[5][0] = AngleSubtract( es->fWaistPitch, es->fTorsoPitch );
 	}
-	BG_DObjSetControlTagAngles( BG_DOBJ, partBits, "pelvis", headAngles );
+
+	for ( i = 0; i < 6; i++ ) {
+		VectorCopy( controllerAngles[i], control->angles[i] );
+	}
+	VectorCopy( angles, control->tag_origin_angles );
+	VectorCopy( origin, control->tag_origin_offset );
 }
 #pragma optimize("p",off)
+
+/*
+==================
+BG_LerpAngles
+
+  Moves each angle towards its goal by at most maxAngleChange.
+==================
+*/
+void BG_LerpAngles( vec3_t angles_goal, float maxAngleChange, vec3_t angles ) {
+	float diff;
+	int i;
+
+	for ( i = 0; i < 3; i++ ) {
+		diff = angles_goal[i] - angles[i];
+		if ( diff > maxAngleChange ) {
+			angles[i] += maxAngleChange;
+		} else if ( diff < -maxAngleChange ) {
+			angles[i] -= maxAngleChange;
+		} else {
+			angles[i] = angles_goal[i];
+		}
+	}
+}
+
+/*
+==================
+BG_LerpOffset
+
+  Moves the offset towards its goal by at most maxOffsetChange units.
+==================
+*/
+void BG_LerpOffset( vec3_t offset_goal, float maxOffsetChange, vec3_t offset ) {
+	vec3_t diff;
+	float lengthSq;
+	float scale;
+
+	VectorSubtract( offset_goal, offset, diff );
+	lengthSq = DotProduct( diff, diff );
+	if ( lengthSq == 0 ) {
+		return;
+	}
+
+	scale = maxOffsetChange * __fsqrt( lengthSq );
+	if ( scale < 1.0f ) {
+		VectorMA( offset, scale, diff, offset );
+	} else {
+		VectorCopy( offset_goal, offset );
+	}
+}
+
+/*
+==================
+BG_Player_DoControllers
+
+  Bends the spine, neck, head and pelvis so the model looks where the player
+  looks and leans where the player leans.  The controllers ease towards the
+  goal pose instead of snapping to it.
+==================
+*/
+void BG_Player_DoControllers( BG_DOBJ_PARM, const entityState_t *es, int *partBits, clientInfo_t *ci ) {
+	clientControllers_t control;
+	float maxAngleChange;
+	int i;
+
+	BG_Player_DoControllersInternal( BG_DOBJ, es, partBits, ci, &control );
+
+	maxAngleChange = bg.frametime * 0.18f;
+	for ( i = 0; i < 6; i++ ) {
+		BG_LerpAngles( control.angles[i], maxAngleChange, ci->control.angles[i] );
+		BG_DObjSetControlTagAngles( BG_DOBJ, partBits, controller_names[i], ci->control.angles[i] );
+	}
+
+	BG_LerpAngles( control.tag_origin_angles, maxAngleChange, ci->control.tag_origin_angles );
+	BG_LerpOffset( control.tag_origin_offset, bg.frametime * 0.1f, ci->control.tag_origin_offset );
+	BG_DObjSetLocalTag( BG_DOBJ, partBits, "tag_origin", ci->control.tag_origin_offset,
+						ci->control.tag_origin_angles );
+}
+
 
 /*
 ==================

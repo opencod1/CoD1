@@ -500,6 +500,7 @@ void Touch_Item( gentity_t *ent, gentity_t *other, int touchMode ) {
 	int makenoise = EV_ITEM_PICKUP;
 	int weapon;
 	weaponFileInfo_t *weapInfo;
+	char name[64];
 
 	// only activated items can be picked up
 	if ( !ent->active ) {
@@ -561,11 +562,15 @@ void Touch_Item( gentity_t *ent, gentity_t *other, int touchMode ) {
 		return;
 	}
 
+	Q_strncpyz( name, other->client->sess.cs.name, sizeof( name ) );
+	Q_CleanStr( name );
+
 	if ( ent->item->giType == IT_WEAPON ) {
-		G_LogPrintf( "Weapon: %i %s\n", other->s.number,
+		G_LogPrintf( "Weapon;%d;%d;%s;%s\n", trap_GetGuid( other->s.number ), other->s.number, name,
 					 BG_GetInfoForWeapon( ent->item->giTag )->szInternalName );
 	} else {
-		G_LogPrintf( "Item: %i %s\n", other->s.number, ent->item->classname );
+		G_LogPrintf( "Item;%d;%d;%s;%s\n", trap_GetGuid( other->s.number ), other->s.number, name,
+					 ent->item->classname );
 	}
 
 	// call the item-specific pickup function

@@ -1835,9 +1835,13 @@ Starts a looping sound alias on the entity.
 */
 void ScrCmd_PlayLoopSound( unsigned int entnum ) {
 	gentity_t   *ent;
+	int index;
 
 	ent = GetEntity( entnum );
-	ent->s.loopSound = G_SoundAliasIndex( Scr_GetString( 0 ) );
+	index = G_SoundAliasIndex( Scr_GetString( 0 ) );
+
+	ent->r.broadcastTime = -1;
+	ent->s.loopSound = index;
 }
 
 /*
@@ -1848,7 +1852,12 @@ Stops the entity's looping sound.
 =============
 */
 void ScrCmd_StopLoopSound( unsigned int entnum ) {
-	GetEntity( entnum )->s.loopSound = 0;
+	gentity_t   *ent;
+
+	ent = GetEntity( entnum );
+
+	ent->r.broadcastTime = level.time + 300;
+	ent->s.loopSound = 0;
 }
 
 /*

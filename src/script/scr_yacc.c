@@ -1441,6 +1441,7 @@ yyreduce:
 		yyval.val = node5( 44, yyval.val, node_pos( yyval.sourcePos ), V( 0 ), node_pos( P( 0 ) ), node_pos( P( -1 ) ) );
 		yyval.sourcePos = P( -1 );
 		break;
+#ifdef SINGLEPLAYER
 	case 5:		yyval.val = node4( 45, yyval.val, V( 0 ), node1_( 62 ), node_pos( P( -1 ) ) ); yyval.sourcePos = P( -1 ); break;
 	case 6:		yyval.val = node4( 45, yyval.val, V( 0 ), node1_( 63 ), node_pos( P( -1 ) ) ); yyval.sourcePos = P( -1 ); break;
 	case 7:		yyval.val = node4( 45, yyval.val, V( 0 ), node1_( 64 ), node_pos( P( -1 ) ) ); yyval.sourcePos = P( -1 ); break;
@@ -1457,6 +1458,24 @@ yyreduce:
 	case 18:	yyval.val = node4( 45, yyval.val, V( 0 ), node1_( 75 ), node_pos( P( -1 ) ) ); yyval.sourcePos = P( -1 ); break;
 	case 19:	yyval.val = node4( 45, yyval.val, V( 0 ), node1_( 76 ), node_pos( P( -1 ) ) ); yyval.sourcePos = P( -1 ); break;
 	case 20:	yyval.val = node4( 45, yyval.val, V( 0 ), node1_( 77 ), node_pos( P( -1 ) ) ); yyval.sourcePos = P( -1 ); break;
+#else
+	case 5:		yyval.val = node4( 45, yyval.val, V( 0 ), node1_( 61 ), node_pos( P( -1 ) ) ); yyval.sourcePos = P( -1 ); break;
+	case 6:		yyval.val = node4( 45, yyval.val, V( 0 ), node1_( 62 ), node_pos( P( -1 ) ) ); yyval.sourcePos = P( -1 ); break;
+	case 7:		yyval.val = node4( 45, yyval.val, V( 0 ), node1_( 63 ), node_pos( P( -1 ) ) ); yyval.sourcePos = P( -1 ); break;
+	case 8:		yyval.val = node4( 45, yyval.val, V( 0 ), node1_( 64 ), node_pos( P( -1 ) ) ); yyval.sourcePos = P( -1 ); break;
+	case 9:		yyval.val = node4( 45, yyval.val, V( 0 ), node1_( 65 ), node_pos( P( -1 ) ) ); yyval.sourcePos = P( -1 ); break;
+	case 10:	yyval.val = node4( 45, yyval.val, V( 0 ), node1_( 66 ), node_pos( P( -1 ) ) ); yyval.sourcePos = P( -1 ); break;
+	case 11:	yyval.val = node4( 45, yyval.val, V( 0 ), node1_( 67 ), node_pos( P( -1 ) ) ); yyval.sourcePos = P( -1 ); break;
+	case 12:	yyval.val = node4( 45, yyval.val, V( 0 ), node1_( 68 ), node_pos( P( -1 ) ) ); yyval.sourcePos = P( -1 ); break;
+	case 13:	yyval.val = node4( 45, yyval.val, V( 0 ), node1_( 69 ), node_pos( P( -1 ) ) ); yyval.sourcePos = P( -1 ); break;
+	case 14:	yyval.val = node4( 45, yyval.val, V( 0 ), node1_( 70 ), node_pos( P( -1 ) ) ); yyval.sourcePos = P( -1 ); break;
+	case 15:	yyval.val = node4( 45, yyval.val, V( 0 ), node1_( 71 ), node_pos( P( -1 ) ) ); yyval.sourcePos = P( -1 ); break;
+	case 16:	yyval.val = node4( 45, yyval.val, V( 0 ), node1_( 72 ), node_pos( P( -1 ) ) ); yyval.sourcePos = P( -1 ); break;
+	case 17:	yyval.val = node4( 45, yyval.val, V( 0 ), node1_( 73 ), node_pos( P( -1 ) ) ); yyval.sourcePos = P( -1 ); break;
+	case 18:	yyval.val = node4( 45, yyval.val, V( 0 ), node1_( 74 ), node_pos( P( -1 ) ) ); yyval.sourcePos = P( -1 ); break;
+	case 19:	yyval.val = node4( 45, yyval.val, V( 0 ), node1_( 75 ), node_pos( P( -1 ) ) ); yyval.sourcePos = P( -1 ); break;
+	case 20:	yyval.val = node4( 45, yyval.val, V( 0 ), node1_( 76 ), node_pos( P( -1 ) ) ); yyval.sourcePos = P( -1 ); break;
+#endif
 	case 21:	yyval.val = node2( 46, V( 0 ), node_pos( P( 0 ) ) ); break;
 	case 22:	yyval.val = node2( 47, V( 0 ), node_pos( P( 0 ) ) ); break;
 	case 23:	yyval.val = node2( 48, V( 0 ), node_pos( P( 0 ) ) ); break;
@@ -1536,12 +1555,12 @@ yyreduce:
 	case 55:
 		yyval.val = node2( 52, yyval.val, node_pos( yyval.sourcePos ) );
 		yyval.sourcePos = P( 0 );
-#ifndef SINGLEPLAYER
 		break;
+#ifndef SINGLEPLAYER
 	case 56:
 		yyval.val = node2( 14, yyval.val, node_pos( yyval.sourcePos ) );
-#endif
 		break;
+#endif
 	case 57:	yyval.val = node0( 64 ); break;
 	case 58:	yyval.val = node2( 65, V( 0 ), node_pos( P( 0 ) ) ); break;
 	case 59:	yyval.val = node2( 69, yyval.val, node_pos( yyval.sourcePos ) ); break;
@@ -1564,6 +1583,7 @@ yyreduce:
 	case 69:	yyval.val = node3( 25, V( 0 ), node_pos( P( 0 ) ), node_pos( yyval.sourcePos ) ); break;
 	case 70:	yyval.val = node2( 37, yyval.val, node_pos( yyval.sourcePos ) ); break;
 	case 71:	yyval.val = node2( 38, yyval.val, node_pos( yyval.sourcePos ) ); break;
+#ifdef SINGLEPLAYER
 	case 72:	yyval.val = node4( 39, yyval.val, V( 0 ), node1_( 62 ), node_pos( P( -1 ) ) ); break;
 	case 73:	yyval.val = node4( 39, yyval.val, V( 0 ), node1_( 63 ), node_pos( P( -1 ) ) ); break;
 	case 74:	yyval.val = node4( 39, yyval.val, V( 0 ), node1_( 64 ), node_pos( P( -1 ) ) ); break;
@@ -1574,6 +1594,18 @@ yyreduce:
 	case 79:	yyval.val = node4( 39, yyval.val, V( 0 ), node1_( 75 ), node_pos( P( -1 ) ) ); break;
 	case 80:	yyval.val = node4( 39, yyval.val, V( 0 ), node1_( 76 ), node_pos( P( -1 ) ) ); break;
 	case 81:	yyval.val = node4( 39, yyval.val, V( 0 ), node1_( 77 ), node_pos( P( -1 ) ) ); break;
+#else
+	case 72:	yyval.val = node4( 39, yyval.val, V( 0 ), node1_( 61 ), node_pos( P( -1 ) ) ); break;
+	case 73:	yyval.val = node4( 39, yyval.val, V( 0 ), node1_( 62 ), node_pos( P( -1 ) ) ); break;
+	case 74:	yyval.val = node4( 39, yyval.val, V( 0 ), node1_( 63 ), node_pos( P( -1 ) ) ); break;
+	case 75:	yyval.val = node4( 39, yyval.val, V( 0 ), node1_( 70 ), node_pos( P( -1 ) ) ); break;
+	case 76:	yyval.val = node4( 39, yyval.val, V( 0 ), node1_( 71 ), node_pos( P( -1 ) ) ); break;
+	case 77:	yyval.val = node4( 39, yyval.val, V( 0 ), node1_( 72 ), node_pos( P( -1 ) ) ); break;
+	case 78:	yyval.val = node4( 39, yyval.val, V( 0 ), node1_( 73 ), node_pos( P( -1 ) ) ); break;
+	case 79:	yyval.val = node4( 39, yyval.val, V( 0 ), node1_( 74 ), node_pos( P( -1 ) ) ); break;
+	case 80:	yyval.val = node4( 39, yyval.val, V( 0 ), node1_( 75 ), node_pos( P( -1 ) ) ); break;
+	case 81:	yyval.val = node4( 39, yyval.val, V( 0 ), node1_( 76 ), node_pos( P( -1 ) ) ); break;
+#endif
 	case 82:	yyval.val = node4( 54, yyval.val, V( -1 ), node_pos( yyval.sourcePos ), node_pos( P( -3 ) ) ); break;
 	case 83:	yyval.val = node4( 55, yyval.val, V( -1 ), node_pos( yyval.sourcePos ), node_pos( P( -3 ) ) ); break;
 	case 84:	yyval.val = node4( 56, yyval.val, V( -1 ), node_pos( yyval.sourcePos ), node_pos( P( -3 ) ) ); break;

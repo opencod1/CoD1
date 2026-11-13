@@ -1200,7 +1200,7 @@ static void CG_ServerCommand( void ) {
 		return;
 
 	case 'v':
-		strcpy( text, CG_Argv( 1 ) );
+		Q_strncpyz( text, CG_Argv( 1 ), sizeof( text ) );
 		trap_Cvar_Set( text, CG_Argv( 2 ) );
 		return;
 

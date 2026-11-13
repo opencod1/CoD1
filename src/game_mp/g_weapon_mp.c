@@ -8,6 +8,8 @@
 
 #define MASK_SHOT                   0x02802031
 
+#define VectorLength2D( v ) ( (float)sqrt( (v)[0] * (v)[0] + (v)[1] * (v)[1] ) )
+
 byte            DirToByte( const vec3_t dir );
 void            gunrandom( float *right, float *up );
 
@@ -341,12 +343,43 @@ set muzzle location relative to pivoting eye
 ===============
 */
 void CalcMuzzlePoint( gentity_t *ent, vec3_t muzzlePoint ) {
-	VectorCopy( ent->r.currentOrigin, muzzlePoint );
+	float bobCycle;
+	float speed;
+	float bob;
+	float minHeight;
+	vec3_t right;
+
+	VectorCopy( ent->client->ps.origin, muzzlePoint );
 	muzzlePoint[2] += ent->client->ps.viewHeightCurrent;
+
+	if ( ent->client->ps.eFlags & EF_TURRET_ACTIVE ) {
+		return;
+	}
+
+	// follow the view bob, the same way the client draws it
+	bobCycle = ( ( ent->client->ps.bobCycle & 255 ) / 255.0f * ( 2 * M_PI ) ) + ( 2 * M_PI );
+	if ( ent->client->ps.pm_flags & PMF_LADDER ) {
+		if ( level.time - ent->client->ps.jumpTime < 500 ) {
+			speed = 0.0f;
+		} else {
+			speed = ent->client->ps.velocity[2];
+		}
+	} else {
+		speed = VectorLength2D( ent->client->ps.velocity );
+	}
+	bob = BG_GetVerticalBobFactor( &ent->client->ps, bobCycle, speed, 8.0f );
+	muzzlePoint[2] += bob;
+	bob = BG_GetHorizontalBobFactor( &ent->client->ps, bobCycle, speed, 8.0f );
+	AngleVectors( ent->client->ps.viewangles, NULL, right, NULL );
+	VectorMA( muzzlePoint, bob, right, muzzlePoint );
+
 	G_AddLean( ent, muzzlePoint );
 
-	// snap to integer coordinates for more efficient network bandwidth usage
-	SnapVector( muzzlePoint );
+	// keep the muzzle at least 8 units above the feet
+	minHeight = ent->client->ps.origin[2] + 8.0f;
+	if ( muzzlePoint[2] < minHeight ) {
+		muzzlePoint[2] = minHeight;
+	}
 }
 
 /*
@@ -389,7 +422,7 @@ void FireWeapon( gentity_t *ent ) {
 		spread = ( fireInfo.weapInfo->hipSpreadMax - fireInfo.weapInfo->adsSpread )
 				 * spreadFrac + fireInfo.weapInfo->adsSpread;
 	} else {
-		minSpread = BG_GetMinSpreadForWeapon( level.time, &ent->client->ps, ent->s.weapon );
+		minSpread = BG_GetMinSpreadForWeapon( &ent->client->ps, ent->s.weapon, level.time );
 		spread = ( fireInfo.weapInfo->hipSpreadMax - minSpread ) * spreadFrac + minSpread;
 	}
 

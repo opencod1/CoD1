@@ -42,7 +42,6 @@ cvar_t *cl_forceavidemo;
 cvar_t *cl_freelook;
 cvar_t *cl_freezeDemo;
 cvar_t *cl_ingame;
-cvar_t *cl_motd;
 cvar_t *cl_mouseAccel;
 cvar_t *cl_noprint;
 cvar_t *cl_sensitivity;
@@ -86,12 +85,12 @@ void CL_ServerStatusResponse( netadr_t from, void *msg );
 void CL_NextDemo( void );
 void CL_CheckForResend( void );
 void CL_UpdateInfoPacket( netadr_t from );
-void CL_ServerInfoPacket( netadr_t from, msg_t *msg );
+void CL_ServerInfoPacket( netadr_t from, msg_t *msg, int time );
 
 #define MAX_VIDEO_HANDLES   16
 #define RETRANSMIT_TIMEOUT  3000
 
-#define PROTOCOL_VERSION    2
+#define PROTOCOL_VERSION    3
 
 /* demo files carry their own version in the extension */
 #define DEMO_PROTOCOL_VERSION   2
@@ -245,8 +244,7 @@ void CL_Record_f( void ) {
 			Com_sprintf( name, sizeof( name ), "demos/%s.dm_%d", demoName,
 						 DEMO_PROTOCOL_VERSION );
 
-			len = FS_ReadFile( name, NULL );
-			if ( len <= 0 ) {
+			if ( !FS_FileExists( name ) ) {
 				break;
 			}
 		}
@@ -399,7 +397,7 @@ void CL_PlayDemo_f( void ) {
 
 	FS_FOpenFileRead( name, &clc.demofile, qtrue );
 	if ( !clc.demofile ) {
-		Com_Error( ERR_DROP, va( "EXE_ERR_CANT_WRITE" "\x15" "%s", name ) );
+		Com_Error( ERR_DROP, va( "EXE_ERR_NOT_FOUND" "\x15" "%s", name ) );
 	}
 	Q_strncpyz( clc.demoName, Cmd_Argv( 1 ), sizeof( clc.demoName ) );
 
@@ -504,7 +502,7 @@ void CL_Disconnect( qboolean showMainMenu ) {
 					VM_Call( uivm, UI_SET_ACTIVE_MENU, UIMENU_NONE );
 			}
 			SCR_StopCinematic();
-			if ( cls.state >= CA_CONNECTED ) {
+			if ( cls.state >= CA_CONNECTED && clc.reliableSequence - clc.reliableAcknowledge <= MAX_RELIABLE_COMMANDS ) {
 				CL_AddReliableCommand( "disconnect" );
 				CL_WritePacket();
 				CL_WritePacket();
@@ -523,34 +521,6 @@ void CL_Disconnect( qboolean showMainMenu ) {
 #define UPDATE_SERVER_NAME  "codmotd.activision.com"
 #define PORT_UPDATE         20520
 #define AUTHORIZE_SERVER_NAME   "codauthorize.activision.com"
-
-void CL_RequestMotd( void ) {
-	char info[MAX_INFO_STRING];
-
-	if ( !cl_motd->integer ) {
-		return;
-	}
-	Com_Printf( "Resolving %s\n", UPDATE_SERVER_NAME );
-	if ( !NET_StringToAdr( UPDATE_SERVER_NAME, &cls.updateServer ) ) {
-		Com_Printf( "Couldn't resolve address\n" );
-		return;
-	}
-
-	cls.updateServer.port = BigShort( PORT_UPDATE );
-	Com_Printf( "%s resolved to %i.%i.%i.%i:%i\n", UPDATE_SERVER_NAME,
-				cls.updateServer.ip[0], cls.updateServer.ip[1],
-				cls.updateServer.ip[2], cls.updateServer.ip[3],
-				BigShort( cls.updateServer.port ) );
-
-	info[0] = 0;
-
-	Com_sprintf( cls.updateChallenge, sizeof( cls.updateChallenge ), "%i", rand() );
-
-	Info_SetValueForKey( info, "challenge", cls.updateChallenge );
-	Info_SetValueForKey( info, "version", ( (cvar_t *)com_shortversion )->string );
-
-	NET_OutOfBandPrint( NS_CLIENT, cls.updateServer, "getmotd \"%s\"\n", info );
-}
 
 void CL_RequestAuthorization( void ) {
 	char nums[64];
@@ -670,7 +640,6 @@ void CL_Connect_f( void ) {
 
 	MSS_StopSounds( 0 );
 	Cvar_Set( "r_uiFullScreen", "0" );
-	CL_RequestMotd();
 	clc.serverMessage[0] = 0;
 
 	server = Cmd_Argv( 1 );
@@ -1225,6 +1194,15 @@ void CL_InitServerInfo( serverInfo_t *server, serverAddress_t *address ) {
 	server->allowAnonymous = 0;
 }
 
+/* qsort callback: the global server list is kept sorted by address */
+int CL_CompareAdrSigned( const void *a, const void *b ) {
+	return NET_CompareAdrSigned( (netadr_t *)a, (netadr_t *)b );
+}
+
+void CL_SortGlobalServers( void ) {
+	qsort( cls.globalServers, cls.numglobalservers, sizeof( cls.globalServers[0] ), CL_CompareAdrSigned );
+}
+
 void CL_ServersResponsePacket( netadr_t from, msg_t *msg ) {
 	int i, count, total;
 	serverAddress_t addresses[MAX_SERVERSPERPACKET];
@@ -1311,11 +1289,12 @@ void CL_ServersResponsePacket( netadr_t from, msg_t *msg ) {
 
 	cls.numglobalservers = count;
 	total = count + cls.numGlobalServerAddresses;
+	CL_SortGlobalServers();
 
 	Com_Printf( "%d servers parsed (total %d)\n", numservers, total );
 }
 
-void CL_ConnectionlessPacket( netadr_t from, msg_t *msg ) {
+void CL_ConnectionlessPacket( netadr_t from, msg_t *msg, int time ) {
 	char	*s;
 	char	*c;
 	int		size;
@@ -1385,7 +1364,7 @@ void CL_ConnectionlessPacket( netadr_t from, msg_t *msg ) {
 		return;
 	}
 	if ( !Q_stricmp( c, "infoResponse" ) ) {
-		CL_ServerInfoPacket( from, msg );
+		CL_ServerInfoPacket( from, msg, time );
 		return;
 	}
 	if ( !Q_stricmp( c, "statusResponse" ) ) {
@@ -1612,9 +1591,7 @@ void CL_CheckAutoUpdate( void ) {
 					 BigShort( cls.autoupdateServer.port ) );
 
 		NET_OutOfBandPrint( NS_CLIENT, cls.autoupdateServer,
-							"getUpdateInfo \"%s\" \"%s\"\n", "1.2", "win-x86" );
-
-		CL_RequestMotd();
+							"getUpdateInfo \"%s\" \"%s\"\n", "1.3 beta", "win-x86" );
 	}
 
 	autoupdateChecked = qtrue;
@@ -1811,6 +1788,7 @@ void CL_SetServerInfo( serverInfo_t *server, const char *info, int ping ) {
 
 void CL_SetServerInfoByAddress( netadr_t from, const char *info, int ping ) {
 	int i;
+	int low, high, mid, cmp;
 
 	Com_PumpMessageLoop();
 
@@ -1820,10 +1798,29 @@ void CL_SetServerInfoByAddress( netadr_t from, const char *info, int ping ) {
 		}
 	}
 
-	for ( i = 0; i < MAX_GLOBAL_SERVERS; i++ ) {
-		if ( NET_CompareAdr( from, cls.globalServers[i].adr ) ) {
-			CL_SetServerInfo( &cls.globalServers[i], info, ping );
+	/* the global list is sorted by address */
+	low = 0;
+	high = cls.numglobalservers;
+	while ( low < high ) {
+		mid = ( low + high ) / 2;
+		cmp = NET_CompareAdrSigned( &from, &cls.globalServers[mid].adr );
+		if ( cmp < 0 ) {
+			high = mid;
+			continue;
 		}
+		if ( cmp > 0 ) {
+			low = mid + 1;
+			continue;
+		}
+		do {
+			mid--;
+		} while ( mid >= 0 && !NET_CompareAdrSigned( &from, &cls.globalServers[mid].adr ) );
+		mid++;
+		do {
+			CL_SetServerInfo( &cls.globalServers[mid], info, ping );
+			mid++;
+		} while ( mid < cls.numglobalservers && !NET_CompareAdrSigned( &from, &cls.globalServers[mid].adr ) );
+		break;
 	}
 
 	for ( i = 0; i < MAX_OTHER_SERVERS; i++ ) {
@@ -1833,7 +1830,7 @@ void CL_SetServerInfoByAddress( netadr_t from, const char *info, int ping ) {
 	}
 }
 
-void CL_ServerInfoPacket( netadr_t from, msg_t *msg ) {
+void CL_ServerInfoPacket( netadr_t from, msg_t *msg, int time ) {
 	int i, type;
 	char info[MAX_INFO_STRING];
 	char *str;
@@ -1842,8 +1839,9 @@ void CL_ServerInfoPacket( netadr_t from, msg_t *msg ) {
 
 	infoString = MSG_ReadString( msg );
 
+	/* debug_protocol overrides the protocol to accept */
 	prot = atoi( Info_ValueForKey( infoString, "protocol" ) );
-	if ( prot != PROTOCOL_VERSION ) {
+	if ( prot != ( !*Cvar_VariableString( "debug_protocol" ) ? PROTOCOL_VERSION : Cvar_VariableValue( "debug_protocol" ) ) ) {
 		Com_DPrintf( "Different protocol info packet: %s\n", infoString );
 		return;
 	}
@@ -1851,7 +1849,7 @@ void CL_ServerInfoPacket( netadr_t from, msg_t *msg ) {
 	for ( i = 0; i < MAX_PINGREQUESTS; i++ ) {
 		if ( cl_pinglist[i].adr.port && !cl_pinglist[i].time
 			 && NET_CompareAdr( from, cl_pinglist[i].adr ) ) {
-			cl_pinglist[i].time = cls.realtime - cl_pinglist[i].start + 1;
+			cl_pinglist[i].time = time - cl_pinglist[i].start + 1;
 			Com_DPrintf( "ping time %dms from %s\n", cl_pinglist[i].time,
 						 NET_AdrToString( from ) );
 
@@ -1951,7 +1949,7 @@ void CL_UpdateInfoPacket( netadr_t from ) {
 		 && !Q_stricmp( cl_updateavailable->string, "1" ) ) {
 		Cvar_Set( "cl_updatefiles", Cmd_Argv( 2 ) );
 		Cvar_Set( "cl_updateversion", Cmd_Argv( 3 ) );
-		Cvar_Set( "cl_updateoldversion", "1.2" );
+		Cvar_Set( "cl_updateoldversion", "1.3 beta" );
 	}
 }
 
@@ -2221,7 +2219,7 @@ void CL_GetPing( int n, char *buf, int buflen, int *pingtime ) {
 
 	time = cl_pinglist[n].time;
 	if ( !time ) {
-		time = cls.realtime - cl_pinglist[n].start;
+		time = Sys_Milliseconds() - cl_pinglist[n].start;
 		maxPing = Cvar_VariableIntegerValue( "cl_maxPing" );
 		if ( maxPing < 100 ) {
 			maxPing = 100;
@@ -2284,13 +2282,16 @@ ping_t *CL_GetFreePing( void ) {
 	ping_t *ping;
 	ping_t *oldest;
 	int     i, time, oldestTime;
+	int     msec;
+
+	msec = Sys_Milliseconds();
 
 	ping = cl_pinglist;
 	for ( i = 0; i < MAX_PINGREQUESTS; i++, ping++ ) {
 		/* an unused slot, or one whose reply has arrived, or that has waited too long */
 		if ( ping->adr.port ) {
 			if ( !ping->time ) {
-				if ( cls.realtime - ping->start < 500 ) {
+				if ( msec - ping->start < 500 ) {
 					continue;
 				}
 			} else if ( ping->time < 500 ) {
@@ -2307,7 +2308,7 @@ ping_t *CL_GetFreePing( void ) {
 	oldest = cl_pinglist;
 	oldestTime = (int)0x80000000;
 	for ( i = 0; i < MAX_PINGREQUESTS; i++, ping++ ) {
-		time = cls.realtime - ping->start;
+		time = msec - ping->start;
 		if ( time > oldestTime ) {
 			oldestTime = time;
 			oldest = ping;
@@ -2333,7 +2334,7 @@ void CL_Ping_f( void ) {
 
 	ping = CL_GetFreePing();
 	memcpy( &ping->adr, &adr, sizeof( netadr_t ) );
-	ping->start = cls.realtime;
+	ping->start = Sys_Milliseconds();
 	ping->time = 0;
 
 	CL_SetServerInfoByAddress( ping->adr, NULL, 0 );
@@ -2397,7 +2398,7 @@ qboolean CL_UpdateVisiblePings_f( int source ) {
 						}
 						memcpy( &cl_pinglist[j].adr, &server[i].adr,
 									sizeof( netadr_t ) );
-						cl_pinglist[j].start = cls.realtime;
+						cl_pinglist[j].start = Sys_Milliseconds();
 						cl_pinglist[j].time = 0;
 						NET_OutOfBandPrint( NS_CLIENT, cl_pinglist[j].adr,
 											"getinfo xxx" );
@@ -2686,12 +2687,11 @@ void CL_ForwardCommandToServer( const char *string ) {
 	}
 }
 
-extern void        CL_ConnectionlessPacket( netadr_t from, msg_t *msg );
-void CL_PacketEvent( netadr_t from, msg_t *msg ) {
+void CL_PacketEvent( netadr_t from, msg_t *msg, int time ) {
 	int headerBytes;
 
 	if ( msg->cursize >= 4 && *(int *)msg->data == -1 ) {
-		CL_ConnectionlessPacket( from, msg );
+		CL_ConnectionlessPacket( from, msg, time );
 		return;
 	}
 
@@ -2808,7 +2808,6 @@ void CL_Init( void ) {
 	CL_InitInput();
 
 	cl_noprint = Cvar_Get( "cl_noprint", "0", 0 );
-	cl_motd = Cvar_Get( "cl_motd", "1", 0 );
 	cl_timeout = Cvar_Get( "cl_timeout", "200", 0 );
 	cl_shownet = Cvar_Get( "cl_shownet", "0", CVAR_TEMP );
 	cl_shownuments = Cvar_Get( "cl_shownuments", "0", CVAR_TEMP );

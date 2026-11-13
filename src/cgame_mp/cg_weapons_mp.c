@@ -1622,6 +1622,9 @@ void CG_DrawWeaponSelect( void ) {
 
 	msec = cg.time - cg.iWeapSelectLastDrawTime;
 	cg.iWeapSelectLastDrawTime = cg.time;
+	if ( msec < 0 ) {
+		msec = 0;
+	}
 
 	if ( cg.predictedPlayerState.pm_type >= PM_DEAD ) {
 		return;
@@ -2424,61 +2427,6 @@ void CG_CycleWeap( qboolean next, qboolean checkAmmo ) {
 
 /*
 ==============
-CG_WeaponFireRecoil
-
-One shot's worth of view kick and gun kick, each a random draw between the
-weapon's min and max for the stance the sights are in.
-==============
-*/
-static void CG_WeaponFireRecoil( void ) {
-	vec3_t kick;
-	float pitch;
-	float yaw;
-	float frac;
-
-	frac = cg.predictedPlayerState.fWeaponPosFrac;
-
-	if ( frac == 1.0f ) {
-		pitch = random()
-				* ( cg.weaponInfo->adsViewKickPitchMax - cg.weaponInfo->adsViewKickPitchMin )
-				+ cg.weaponInfo->adsViewKickPitchMin;
-		yaw = random()
-			  * ( cg.weaponInfo->adsViewKickYawMax - cg.weaponInfo->adsViewKickYawMin )
-			  + cg.weaponInfo->adsViewKickYawMin;
-	} else {
-		pitch = random()
-				* ( cg.weaponInfo->hipViewKickPitchMax - cg.weaponInfo->hipViewKickPitchMin )
-				+ cg.weaponInfo->hipViewKickPitchMin;
-		yaw = random()
-			  * ( cg.weaponInfo->hipViewKickYawMax - cg.weaponInfo->hipViewKickYawMin )
-			  + cg.weaponInfo->hipViewKickYawMin;
-	}
-
-	VectorSet( kick, -pitch, yaw, yaw * -0.5f );
-	VectorCopy( kick, cg.kick_angles );
-
-	if ( frac > 0.0f ) {
-		pitch = random()
-				* ( cg.weaponInfo->adsGunKickPitchMax - cg.weaponInfo->adsGunKickPitchMin )
-				+ cg.weaponInfo->adsGunKickPitchMin;
-		yaw = ( random()
-				* ( cg.weaponInfo->adsGunKickYawMax - cg.weaponInfo->adsGunKickYawMin ) )
-			  + cg.weaponInfo->adsGunKickYawMin;
-	} else {
-		pitch = random()
-				* ( cg.weaponInfo->hipGunKickPitchMax - cg.weaponInfo->hipGunKickPitchMin )
-				+ cg.weaponInfo->hipGunKickPitchMin;
-		yaw = ( random()
-				* ( cg.weaponInfo->hipGunKickYawMax - cg.weaponInfo->hipGunKickYawMin ) )
-			  + cg.weaponInfo->hipGunKickYawMin;
-	}
-
-	cg.vGunSpeed[0] += pitch;
-	cg.vGunSpeed[1] += yaw;
-}
-
-/*
-==============
 CG_EjectWeaponBrass
 
 Play the weapon's shell eject effect off tag_brass.
@@ -2564,7 +2512,7 @@ void CG_FireWeapon( centity_t *cent, entityState_t *es, int event, int tagIndex 
 
 	if ( ( cg.snap->ps.pm_flags & PMF_FIRSTPERSON )
 		 && es->number == cg.snap->ps.clientNum ) {
-		CG_WeaponFireRecoil();
+		BG_WeaponFireRecoil( &cg.predictedPlayerState, cg.vGunSpeed, cg.kick_angles );
 	}
 
 	if ( es->eType == ET_TURRET ) {

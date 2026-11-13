@@ -521,6 +521,8 @@ typedef struct {
 		int time;
 		int duration;
 	} testShock;
+
+	qboolean adsViewErrorDone;              // offsetAngles already kicked for this ADS
 } cg_t;
 
 //======================================================================
@@ -791,10 +793,6 @@ extern vmCvar_t cg_gun_ofs_u;
 extern vmCvar_t cg_gun_move_rate;
 extern vmCvar_t cg_gun_move_minspeed;
 extern vmCvar_t cg_centertime;
-extern vmCvar_t cg_bobAmplitudeStanding;
-extern vmCvar_t cg_bobAmplitudeDucked;
-extern vmCvar_t cg_bobAmplitudeProne;
-extern vmCvar_t cg_bobMax;
 extern vmCvar_t cg_skybox;
 extern vmCvar_t cg_debugProneCheck;
 extern vmCvar_t cg_debugProneCheckDepthCheck;
@@ -856,8 +854,6 @@ extern vmCvar_t cg_r_optimizeXModels;           // registered as "r_optimizeXMod
 extern vmCvar_t bg_viewheight_standing;
 extern vmCvar_t bg_viewheight_crouched;
 extern vmCvar_t bg_viewheight_prone;
-extern vmCvar_t bg_duck2prone_time;
-extern vmCvar_t bg_prone2duck_time;
 extern vmCvar_t bg_ladder_yawcap;
 extern vmCvar_t bg_prone_yawcap;
 extern vmCvar_t bg_prone_softyawedge;

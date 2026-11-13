@@ -339,7 +339,7 @@ void SV_AddEntitiesVisibleFromPoint( const vec3_t origin, int clientNum, int *eN
 
 		/* a sound is sent to everyone until its broadcast time runs out */
 		if ( ent->r.broadcastTime ) {
-			if ( ent->r.broadcastTime - svs.time >= 0 ) {
+			if ( ent->r.broadcastTime < 0 || ent->r.broadcastTime - svs.time >= 0 ) {
 				SV_AddEntToSnapshot( eNums, e );
 				continue;
 			}

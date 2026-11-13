@@ -743,7 +743,9 @@ R_ScreenShot_f
 */
 void R_ScreenShot_f( void ) {
 	char     checkname[MAX_OSPATH];
+#ifdef SINGLEPLAYER
 	int      len;
+#endif
 	qboolean silent;
 
 	if ( !strcmp( ri.Cmd_Argv( 1 ), "levelshot" ) ) {
@@ -776,10 +778,16 @@ void R_ScreenShot_f( void ) {
 		for ( ; screenShotTGA_lastNumber <= 9999 ; screenShotTGA_lastNumber++ ) {
 			R_ScreenshotFilename( screenShotTGA_lastNumber, checkname );
 
+#ifdef SINGLEPLAYER
 			len = ri.FS_ReadFile( checkname, NULL );
 			if ( len <= 0 ) {
 				break;  // file doesn't exist
 			}
+#else
+			if ( !ri.FS_FileExists( checkname ) ) {
+				break;  // file doesn't exist
+			}
+#endif
 		}
 
 		if ( screenShotTGA_lastNumber >= 9999 ) {
@@ -806,7 +814,9 @@ R_ScreenShotJPEG_f
 */
 void R_ScreenShotJPEG_f( void ) {
 	char     checkname[MAX_OSPATH];
+#ifdef SINGLEPLAYER
 	int      len;
+#endif
 	qboolean silent;
 
 	if ( !strcmp( ri.Cmd_Argv( 1 ), "levelshot" ) ) {
@@ -839,10 +849,16 @@ void R_ScreenShotJPEG_f( void ) {
 		for ( ; screenShotJPEG_lastNumber <= 9999 ; screenShotJPEG_lastNumber++ ) {
 			R_ScreenshotFilenameJPEG( screenShotJPEG_lastNumber, checkname );
 
+#ifdef SINGLEPLAYER
 			len = ri.FS_ReadFile( checkname, NULL );
 			if ( len <= 0 ) {
 				break;  // file doesn't exist
 			}
+#else
+			if ( !ri.FS_FileExists( checkname ) ) {
+				break;  // file doesn't exist
+			}
+#endif
 		}
 
 		if ( screenShotJPEG_lastNumber == 10000 ) {
@@ -1175,7 +1191,11 @@ void R_Register( void ) {
 	AssertCvarRange( r_displayRefresh, 0.0f, 200.0f, qtrue );
 
 	r_fullbright      = ri.Cvar_Get( "r_fullbright", "0", CVAR_LATCH|CVAR_CHEAT );
+#ifdef SINGLEPLAYER
 	r_intensity       = ri.Cvar_Get( "r_intensity", "1", CVAR_LATCH );
+#else
+	r_intensity       = ri.Cvar_Get( "r_intensity", "1", CVAR_LATCH|CVAR_CHEAT );
+#endif
 	r_singleShader    = ri.Cvar_Get( "r_singleShader", "0", CVAR_LATCH|CVAR_CHEAT );
 	r_lodbias         = ri.Cvar_Get( "r_lodbias", "0", CVAR_ARCHIVE );
 #ifdef SINGLEPLAYER

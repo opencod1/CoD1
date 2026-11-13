@@ -160,6 +160,10 @@ qboolean trap_IsLocalClient( int clientNum ) {
 	return syscall( G_IS_LOCAL_CLIENT, clientNum );
 }
 
+int     trap_GetClientPing( int clientNum ) {
+	return syscall( G_GET_CLIENT_PING, clientNum );
+}
+
 void    trap_GetUserinfo( int num, char *buffer, int bufferSize ) {
 	syscall( G_GET_USERINFO, num, buffer, bufferSize );
 }

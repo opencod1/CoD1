@@ -1337,7 +1337,7 @@ void CG_Player_DoControllers( centity_t *cent, int *partBits ) {
 		return;
 	}
 
-	BG_Player_DoControllers( obj, ci, &cent->currentState, partBits );
+	BG_Player_DoControllers( obj, &cent->currentState, partBits, ci );
 }
 
 /*

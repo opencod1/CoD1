@@ -530,6 +530,7 @@ void trap_SetConfigstring( int num, const char *string );
 void trap_GetConfigstring( int num, char *buffer, int bufferSize );
 const char *trap_GetConfigstringConst( int num );
 qboolean trap_IsLocalClient( int clientNum );
+int trap_GetClientPing( int clientNum );
 void trap_GetUserinfo( int num, char *buffer, int bufferSize );
 void trap_SetUserinfo( int num, const char *buffer );
 void trap_GetServerinfo( char *buffer, int bufferSize );
@@ -930,6 +931,7 @@ qboolean    G_ClientCanSpectateTeam( gclient_t *client, int team );
 qboolean    StuckInClient( gentity_t *ent );
 void        G_PlayerController( gentity_t *self, unsigned int *partBits );
 void        ClientEndFrame( gentity_t *ent );
+void        G_PlayerEvent( int clientNum, int event );
 
 
 //

@@ -270,6 +270,9 @@ cvarTable_t cvarTable[] = {
 
 int cvarTableSize = sizeof( cvarTable ) / sizeof( cvarTable[0] );
 
+// network protocol, for the master server query
+#define PROTOCOL_VERSION    3
+
 static void UI_StartServerRefresh( qboolean full );
 static void UI_StopServerRefresh( void );
 static void UI_DoServerRefresh( void );
@@ -1723,11 +1726,11 @@ static void UI_LoadDemos( void ) {
 	char    *demoname;
 	int i, len;
 
-	Com_sprintf( demoExt, sizeof( demoExt ), "dm_%d", (int)trap_Cvar_VariableValue( "protocol" ) );
+	Com_sprintf( demoExt, sizeof( demoExt ), "dm_%d", 2 );
 
 	uiInfo.demoCount = trap_FS_GetFileList( "demos", demoExt, demolist, 4096 );
 
-	Com_sprintf( demoExt, sizeof( demoExt ), ".dm_%d", (int)trap_Cvar_VariableValue( "protocol" ) );
+	Com_sprintf( demoExt, sizeof( demoExt ), ".dm_%d", 2 );
 
 	if ( uiInfo.demoCount ) {
 		if ( uiInfo.demoCount > MAX_DEMOS ) {
@@ -2427,7 +2430,7 @@ static void UI_BuildServerDisplayList( qboolean force ) {
 	trap_Cvar_VariableStringBuffer( "cl_motdString", uiInfo.serverStatus.motd, sizeof( uiInfo.serverStatus.motd ) );
 	len = strlen( uiInfo.serverStatus.motd );
 	if ( len == 0 ) {
-		strcpy( uiInfo.serverStatus.motd, va( "%s - %s", UI_SafeTranslateString( "EXE_COD_MULTIPLAYER" ), "1.2" ) );
+		strcpy( uiInfo.serverStatus.motd, va( "%s - %s", UI_SafeTranslateString( "EXE_COD_MULTIPLAYER" ), "1.3 beta" ) );
 		len = strlen( uiInfo.serverStatus.motd );
 	}
 	if ( len != uiInfo.serverStatus.motdLen ) {
@@ -3847,7 +3850,7 @@ void UI_DrawConnectScreen( qboolean overlay ) {
 
 	if ( cstate.connState < CA_LOADING ) {
 		if ( !Q_stricmp( cstate.servername, "localhost" ) ) {
-			Text_PaintCenter( 320, 55, UI_FONT_DEFAULT, 0.5, colorWhite, va( "%s - %s", UI_SafeTranslateString( "EXE_COD_MULTIPLAYER" ), "1.2" ), 0 );
+			Text_PaintCenter( 320, 55, UI_FONT_DEFAULT, 0.5, colorWhite, va( "%s - %s", UI_SafeTranslateString( "EXE_COD_MULTIPLAYER" ), "1.3 beta" ), 0 );
 		} else {
 			if ( !Q_stricmp( cstate.servername, "Auto-Updater" ) ) {
 				trap_Cvar_VariableStringBuffer( "cl_downloadName", downloadName, sizeof( downloadName ) );
@@ -4076,7 +4079,7 @@ static void UI_StartServerRefresh( qboolean full ) {
 		if ( strlen( ptr ) ) {
 			trap_Cmd_ExecuteText( EXEC_NOW, va( "globalservers %d %s full empty\n", 0, ptr ) );
 		} else {
-			trap_Cmd_ExecuteText( EXEC_NOW, va( "globalservers %d %d full empty\n", 0, (int)trap_Cvar_VariableValue( "protocol" ) ) );
+			trap_Cmd_ExecuteText( EXEC_NOW, va( "globalservers %d %d full empty\n", 0, PROTOCOL_VERSION ) );
 		}
 	}
 }
@@ -4120,17 +4123,6 @@ const char *UI_SafeTranslateString( const char *reference ) {
 
 	strcpy( buffer, reference );
 	return buffer;
-}
-
-// unused
-void UI_SwapShort( void ) {
-}
-
-void UI_SwapLong( void ) {
-}
-
-float UI_SwapFloat( float value ) {
-	return value;
 }
 
 int UI_FloorToInt( float f ) {

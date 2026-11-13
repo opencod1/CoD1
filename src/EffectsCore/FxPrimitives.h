@@ -192,32 +192,32 @@ template<class T> struct FxMemPool
 };
 
 #ifdef SINGLEPLAYER
+#else
+#endif
 class CTrail;
 class CFlash;
+#ifdef SINGLEPLAYER
 class CCylinder;
 class CElectricity;
 class CTail;
 class CLine;
-#else
-class CFlash;
-class CTrail;
-#endif
 class CEmitter;
 class CEffect;
-#ifdef SINGLEPLAYER
 class CParticle;
 class COrientedParticle;
 class CLight;
 class CPoly;
 #else
-class CLight;
-class CLine;
-class CTail;
 class CPoly;
 class CElectricity;
-class CParticle;
 class CCylinder;
+class CEffect;
 class COrientedParticle;
+class CEmitter;
+class CLine;
+class CParticle;
+class CLight;
+class CTail;
 #endif
 
 /* A bolt is the DObj and bone a primitive is attached to.  CFxBoltFrame

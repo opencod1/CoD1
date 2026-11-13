@@ -609,10 +609,28 @@ position.
 */
 void CG_PredictPlayerState( void ) {
 	centity_t   *cent;
+	float       zoom;
+	float       error;
+	float       angle;
+	float       s, c;
 
 	CG_PredictPlayerState_Internal();
 
 	cent = &cg_entities[ cg.predictedPlayerState.clientNum ];
 	VectorCopy( cg.predictedPlayerState.origin, cent->lerpOrigin );
 	BG_EvaluateTrajectory( &cent->currentState.apos, cg.time, cent->lerpAngles );
+
+	// throw the view off by a random amount once each time the sights come up
+	if ( ( cg.snap->ps.pm_flags & PMF_INWORLD ) && CG_GetWeapReticleZoom( &zoom ) ) {
+		if ( cg.weaponInfo->adsViewErrorMax != 0 && !cg.adsViewErrorDone ) {
+			cg.adsViewErrorDone = qtrue;
+			error = flrand( cg.weaponInfo->adsViewErrorMin, cg.weaponInfo->adsViewErrorMax );
+			angle = random() * ( 2 * M_PI );
+			SinCos( angle, &s, &c );
+			cg.offsetAngles[PITCH] = AngleNormalize360( cg.offsetAngles[PITCH] + s * error );
+			cg.offsetAngles[YAW] = AngleNormalize360( cg.offsetAngles[YAW] + c * error );
+		}
+	} else {
+		cg.adsViewErrorDone = qfalse;
+	}
 }

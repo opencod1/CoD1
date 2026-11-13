@@ -1335,6 +1335,9 @@ void ClearArray( unsigned short id, VariableValue *index ) {
 	VariableValueInternal  *entryValue;
 	VariableValueInternal  *arrayValue;
 	VariableValue           resolvedArray;
+#ifndef SINGLEPLAYER
+	unsigned short          source;
+#endif
 
 	entryValue = &scrVarNodes[id];
 	resolvedArray.u = entryValue->u;
@@ -1356,6 +1359,16 @@ void ClearArray( unsigned short id, VariableValue *index ) {
 		g_error_index = 1;
 		Scr_Error( va( "%s is not an array", var_typename[ VAR_TYPE( arrayValue ) ] ) );
 	}
+
+#ifndef SINGLEPLAYER
+	if ( VAR_REFCOUNT( arrayValue ) ) {
+		source = resolvedArray.u.halfword.lo;
+		RemoveRefToObject( source );
+		resolvedArray.u.halfword.lo = Scr_AllocArray();
+		CopyArray( source, resolvedArray.u.halfword.lo );
+		entryValue->u = resolvedArray.u;
+	}
+#endif
 
 	if ( index->type == VAR_INTEGER ) {
 		if ( IsValidArrayIndex( index->u.uintValue ) ) {

@@ -619,7 +619,7 @@ qboolean FS_PureIgnoresExtension( const char *extension ) {
 	if ( !Q_stricmp( extension, "menu" ) ) {
 		return qtrue;
 	}
-	if ( !Q_stricmp( extension, ".dm_PROTOCOL_VERSION" ) ) {
+	if ( !Q_stricmp( extension, ".dm_NETWORK_PROTOCOL_VERSION" ) ) {
 		return qtrue;
 	}
 	if ( !Q_stricmp( extension, "dat" ) ) {

@@ -1,12 +1,12 @@
 #include "qcommon.h"
 
-#define PRODUCT_BUILD_NUMBER    1787
+#define PRODUCT_BUILD_NUMBER    1903
 
 #ifndef PRODUCT_BUILD_DATE
-#define PRODUCT_BUILD_DATE      "Jan 20 2004"
+#define PRODUCT_BUILD_DATE      "Feb 19 2004"
 #endif
 #ifndef PRODUCT_BUILD_TIME
-#define PRODUCT_BUILD_TIME      "18:48:47"
+#define PRODUCT_BUILD_TIME      "19:53:36"
 #endif
 
 static char buildnum[32];

@@ -5,7 +5,7 @@
 #include "../game_mp/g_public.h"
 #include "../client_mp/cl_refapi.h"
 
-#define PROTOCOL_VERSION        2
+#define PROTOCOL_VERSION        3
 
 #define MAX_MASTER_SERVERS      5
 #define MAX_ENT_CLUSTERS        16
@@ -21,7 +21,7 @@
 
 /* sizes of the archived snapshot buffers */
 #define SV_CACHED_SNAPSHOT_ENTITIES_BYTES   0x00440000
-#define SV_CACHED_SNAPSHOT_CLIENTS_BYTES    0x02130000
+#define SV_CACHED_SNAPSHOT_CLIENTS_BYTES    0x0212C000
 #define SV_ARCHIVED_SNAPSHOT_FRAMES_BYTES   0x00002580
 #define SV_ARCHIVED_SNAPSHOT_BUFFER_BYTES   0x02000000
 #define SV_CACHED_SNAPSHOT_FRAMES_BYTES     0x00003800
@@ -246,6 +246,7 @@ typedef struct serverStatic_t {
 	cachedSnapshot_t    *cachedSnapshotFrames;
 
 	int nextHeartbeatTime;
+	int nextStatusResponseTime;     /* next status packet to the master server */
 	challenge_t challenges[MAX_CHALLENGES];
 	netadr_t redirectAddress;
 	netadr_t authorizeAddress;

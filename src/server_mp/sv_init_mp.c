@@ -544,17 +544,21 @@ void SV_SpawnServer( const char *server ) {
 	cvar_modifiedFlags &= ~CVAR_WOLFINFO;
 
 	sv.state = SS_GAME;
-	svs.nextHeartbeatTime = -9999999;
+	svs.nextHeartbeatTime = 0x80000000;
 	Cvar_Set( "sv_serverRestarting", "0" );
 	Com_Printf( "-----------------------------------\n" );
 }
 
 void SV_Init( void ) {
+	const char  *protocol;
+
 	SV_AddOperatorCommands();
 
 	sv_gametype = Cvar_Get( "g_gametype", "dm", CVAR_LATCH | CVAR_SERVERINFO );
 	Cvar_Get( "sv_keywords", "", CVAR_SERVERINFO );
-	Cvar_Get( "protocol", va( "%i", PROTOCOL_VERSION ), CVAR_ROM | CVAR_SERVERINFO );
+	protocol = va( "%i", PROTOCOL_VERSION );
+	Cvar_Get( "protocol", protocol, CVAR_ROM | CVAR_SERVERINFO );
+	Cvar_Set( "protocol", protocol );
 	sv_mapname = Cvar_Get( "mapname", "nomap", CVAR_ROM | CVAR_SERVERINFO );
 	sv_privateClients = Cvar_Get( "sv_privateClients", "0", CVAR_SERVERINFO );
 	sv_hostname = Cvar_Get( "sv_hostname", "CoDHost", CVAR_ARCHIVE | CVAR_SERVERINFO );

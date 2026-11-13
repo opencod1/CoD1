@@ -448,7 +448,7 @@ void SV_DirectConnect( netadr_t from ) {
 	protocol = atoi( Info_ValueForKey( userinfo, "protocol" ) );
 	if ( protocol != PROTOCOL_VERSION ) {
 		NET_OutOfBandPrint( NS_SERVER, from,
-							"error\nEXE_SERVER_IS_DIFFERENT_VER\x15%s\n", "1.2" );
+							"error\nEXE_SERVER_IS_DIFFERENT_VER\x15%s\n", "1.3 beta" );
 		Com_DPrintf( "    rejected connect from protocol version %i (should be %i)\n",
 					 protocol, PROTOCOL_VERSION );
 		return;
@@ -598,7 +598,7 @@ gotnewcl:
 		}
 	}
 	if ( count == 1 || count == sv_maxclients->integer ) {
-		svs.nextHeartbeatTime = -9999999;
+		svs.nextHeartbeatTime = 0x80000000;
 	}
 }
 
@@ -654,7 +654,7 @@ void SV_DropClient( client_t *drop, const char *reason ) {
 		}
 	}
 	if ( i == sv_maxclients->integer ) {
-		svs.nextHeartbeatTime = -9999999;
+		svs.nextHeartbeatTime = 0x80000000;
 	}
 }
 

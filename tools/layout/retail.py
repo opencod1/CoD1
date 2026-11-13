@@ -20,3 +20,5 @@ def _version():
 
 VERSION = _version()
 DIR = "references/cod1-windows/" + VERSION
+# short form for name prefixes and file names: 1.3 -> 13, 1.3(beta) -> 13b
+SHORT = VERSION.replace(".", "").replace("(beta)", "b")

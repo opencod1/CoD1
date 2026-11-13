@@ -79,10 +79,6 @@ vmCvar_t cg_gun_ofs_u;
 vmCvar_t cg_gun_move_rate;
 vmCvar_t cg_gun_move_minspeed;
 vmCvar_t cg_centertime;
-vmCvar_t cg_bobAmplitudeStanding;
-vmCvar_t cg_bobAmplitudeDucked;
-vmCvar_t cg_bobAmplitudeProne;
-vmCvar_t cg_bobMax;
 vmCvar_t cg_skybox;
 vmCvar_t cg_debugProneCheck;
 vmCvar_t cg_debugProneCheckDepthCheck;
@@ -144,8 +140,6 @@ vmCvar_t cg_r_optimizeXModels;
 vmCvar_t bg_viewheight_standing;
 vmCvar_t bg_viewheight_crouched;
 vmCvar_t bg_viewheight_prone;
-vmCvar_t bg_duck2prone_time;
-vmCvar_t bg_prone2duck_time;
 vmCvar_t bg_ladder_yawcap;
 vmCvar_t bg_prone_yawcap;
 vmCvar_t bg_prone_softyawedge;
@@ -261,10 +255,6 @@ cvarTable_t cvarTable[] = {
 	{ &cg_gun_move_rate, "cg_gun_move_rate", "0", CVAR_CHEAT },
 	{ &cg_gun_move_minspeed, "cg_gun_move_minspeed", "0", CVAR_CHEAT },
 	{ &cg_centertime, "cg_centertime", "5", CVAR_CHEAT },
-	{ &cg_bobAmplitudeStanding, "cg_bobAmplitudeStanding", "0.007", CVAR_CHEAT },
-	{ &cg_bobAmplitudeDucked, "cg_bobAmplitudeDucked", "0.0075", CVAR_CHEAT },
-	{ &cg_bobAmplitudeProne, "cg_bobAmplitudeProne", "0.03", CVAR_CHEAT },
-	{ &cg_bobMax, "cg_bobMax", "8", CVAR_CHEAT },
 	{ &cg_skybox, "cg_skybox", "1", CVAR_CHEAT },
 	{ &cg_debugProneCheck, "cg_debugProneCheck", "0", CVAR_CHEAT },
 	{ &cg_debugProneCheckDepthCheck, "cg_debugProneCheckDepthCheck", "1", CVAR_CHEAT },
@@ -326,8 +316,6 @@ cvarTable_t cvarTable[] = {
 	{ &bg_viewheight_standing, "bg_viewheight_standing", "60", CVAR_CHEAT | CVAR_WOLFINFO },
 	{ &bg_viewheight_crouched, "bg_viewheight_crouched", "40", CVAR_CHEAT | CVAR_WOLFINFO },
 	{ &bg_viewheight_prone, "bg_viewheight_prone", "11", CVAR_CHEAT | CVAR_WOLFINFO },
-	{ &bg_duck2prone_time, "bg_duck2prone_time", "400", CVAR_CHEAT | CVAR_WOLFINFO },
-	{ &bg_prone2duck_time, "bg_prone2duck_time", "400", CVAR_CHEAT | CVAR_WOLFINFO },
 	{ &bg_ladder_yawcap, "bg_ladder_yawcap", "100", CVAR_CHEAT | CVAR_WOLFINFO },
 	{ &bg_prone_yawcap, "bg_prone_yawcap", "85", CVAR_CHEAT | CVAR_WOLFINFO },
 	{ &bg_prone_softyawedge, "bg_prone_softyawedge", "1", CVAR_CHEAT | CVAR_WOLFINFO },
@@ -368,7 +356,7 @@ cvarTable_t cvarTable[] = {
 	{ &cg_shock_mouse_sensitivityscale, "cg_shock_mouse_sensitivityscale", "0.5", CVAR_CHEAT },
 	{ &cg_shock_mouse_fadeTime, "cg_shock_mouse_fadeTime", "2", CVAR_CHEAT },
 	{ &cg_debuganim, "cg_debuganim", "0", CVAR_CHEAT },
-	{ &bg_swingSpeed, "bg_swingSpeed", "0.2", CVAR_CHEAT },
+	{ &bg_swingSpeed, "bg_swingSpeed", "0.05", CVAR_CHEAT },
 	{ &cg_blood, "cg_blood", "1", CVAR_ARCHIVE },
 	{ &cl_serverloadmap, "cl_serverloadmap", "", CVAR_ROM },
 	{ &cl_serverloadgametype, "cl_serverloadgametype", "", CVAR_ROM },

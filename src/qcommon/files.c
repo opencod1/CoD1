@@ -117,7 +117,11 @@ static char fs_loadedPakNames[BIG_INFO_STRING];
 static char fs_loadedPakChecksums[BIG_INFO_STRING];
 static char fs_buf[1024];
 
+#ifdef SINGLEPLAYER
 #define NUM_ID_PAKS     9
+#else
+#define NUM_ID_PAKS     10
+#endif
 
 qboolean FS_SV_FileExists( const char *file ) {
 	char testpath[MAX_OSPATH];

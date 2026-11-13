@@ -163,6 +163,7 @@ void CG_Respawn( void ) {
 
 	memset( cg.viewDamage, 0, sizeof( cg.viewDamage ) );
 	memset( cg.cameraShake, 0, sizeof( cg.cameraShake ) );
+	cg.adsViewErrorDone = qfalse;
 
 	VectorClear( cg.predictedError );
 

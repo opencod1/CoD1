@@ -100,6 +100,7 @@ enum {
 	OP_ClearLocalVariable,
 	OP_EvalArray,
 	OP_EvalArrayRef,
+#ifdef SINGLEPLAYER
 	OP_EvalArrayRefNoCreate,
 	OP_ClearArray,
 	OP_EmptyArray,
@@ -152,6 +153,59 @@ enum {
 	OP_NOP,
 	OP_DevBlockBegin,
 	OP_DevBlockDeferred
+#else
+	OP_ClearArray,
+	OP_EmptyArray,
+	OP_EvalFieldVariable,
+	OP_EvalFieldVariableRef,
+	OP_ClearFieldVariable,
+	OP_DiscardRef,
+	OP_SafeSetVariableField,
+	OP_SafeSetWaittillField,
+	OP_EndWaittill,
+	OP_CheckClearParams,
+	OP_SetVariableField,
+	OP_CallBuiltin,
+	OP_CallBuiltinMethod,
+	OP_Wait,
+	OP_PreScriptCall,
+	OP_ScriptFunctionCall,
+	OP_ScriptFunctionCallPtr,
+	OP_ScriptMethodCall,
+	OP_ScriptMethodCallPtr,
+	OP_ScriptThreadCall,
+	OP_ScriptThreadCallPtr,
+	OP_ScriptMethodThreadCall,
+	OP_ScriptMethodThreadCallPtr,
+	OP_DecTop,
+	OP_CastFieldObject,
+	OP_CastBool,
+	OP_CastInt,
+	OP_CastFloat,
+	OP_CastString,
+	OP_BoolNot,
+	OP_BoolComplement,
+	OP_JumpOnFalse,
+	OP_JumpOnTrueBack,
+	OP_JumpOnFalseExpr,
+	OP_JumpOnTrueExpr,
+	OP_Jump,
+	OP_JumpBack,
+	OP_Inc,
+	OP_Dec,
+	OP_Size = 77,
+	OP_WaitTillMatch,
+	OP_WaitTill,
+	OP_Notify,
+	OP_EndOn,
+	OP_VoidCodepos,
+	OP_Switch,
+	OP_EndSwitch,
+	OP_Vector,
+	OP_NOP,
+	OP_DevBlockBegin,
+	OP_DevBlockDeferred
+#endif
 };
 
 #define LOCALDEPTH_NONE         0
@@ -248,10 +302,16 @@ static void  EmitExpression( sval_u node );
 static void  EmitPrimitiveExpression( sval_u node );
 static void  EmitPrimitiveExpressionFieldObject( sval_u node, sval_u sourcePos );
 static void  EmitExpressionFieldObject( sval_u node, sval_u sourcePos );
+#ifdef SINGLEPLAYER
 static void  EmitVariableExpressionRef( sval_u node, unsigned char bCreate );
 static void  EmitArrayPrimitiveExpressionRef( sval_u node, unsigned char bCreate,
 											  sval_u sourcePos );
 static void  EmitArrayExpressionRef( sval_u node, unsigned char bCreate, sval_u sourcePos );
+#else
+static void  EmitVariableExpressionRef( sval_u node );
+static void  EmitArrayPrimitiveExpressionRef( sval_u node, sval_u sourcePos );
+static void  EmitArrayExpressionRef( sval_u node, sval_u sourcePos );
+#endif
 static void  EmitStatement( sval_u node );
 static void  EmitStatementList( sval_u block );
 static void  EmitCall( sval_u callNode, sval_u args, bool bDropTop );
@@ -542,13 +602,22 @@ static void EmitEvalArray( sval_u arraySourcePos, sval_u indexSourcePos ) {
 	AddOpcodePos( arraySourcePos.sourcePosValue );
 }
 
+#ifdef SINGLEPLAYER
 static void EmitEvalArrayRef( unsigned char bCreate, sval_u arraySourcePos,
-							  sval_u indexSourcePos ) {
+							  sval_u indexSourcePos )
+#else
+static void EmitEvalArrayRef( sval_u arraySourcePos, sval_u indexSourcePos )
+#endif
+{
+#ifdef SINGLEPLAYER
 	if ( bCreate ) {
 		EmitOpcode( OP_EvalArrayRef, -1, LOCALDEPTH_NONE );
 	} else {
 		EmitOpcode( OP_EvalArrayRefNoCreate, -1, LOCALDEPTH_NONE );
 	}
+#else
+	EmitOpcode( OP_EvalArrayRef, -1, LOCALDEPTH_NONE );
+#endif
 	AddOpcodePos( indexSourcePos.sourcePosValue );
 	AddOpcodePos( arraySourcePos.sourcePosValue );
 }
@@ -628,17 +697,31 @@ static void EmitArrayVariable( sval_u objectNode, sval_u indexNode,
 }
 
 static void EmitArrayVariableRef( sval_u arrayNode, sval_u indexNode,
+#ifdef SINGLEPLAYER
 								  sval_u arraySourcePos, sval_u indexSourcePos,
-								  unsigned char bCreate ) {
+								  unsigned char bCreate )
+#else
+								  sval_u arraySourcePos, sval_u indexSourcePos )
+#endif
+{
 	EmitExpression( indexNode );
+#ifdef SINGLEPLAYER
 	EmitArrayPrimitiveExpressionRef( arrayNode, bCreate, arraySourcePos );
 	EmitEvalArrayRef( bCreate, arraySourcePos, indexSourcePos );
+#else
+	EmitArrayPrimitiveExpressionRef( arrayNode, arraySourcePos );
+	EmitEvalArrayRef( arraySourcePos, indexSourcePos );
+#endif
 }
 
 static void EmitClearArrayVariable( sval_u arrayNode, sval_u indexNode,
 									sval_u arraySourcePos, sval_u indexSourcePos ) {
 	EmitExpression( indexNode );
+#ifdef SINGLEPLAYER
 	EmitArrayPrimitiveExpressionRef( arrayNode, qfalse, arraySourcePos );
+#else
+	EmitArrayPrimitiveExpressionRef( arrayNode, arraySourcePos );
+#endif
 	EmitClearArray( arraySourcePos, indexSourcePos );
 }
 
@@ -1285,8 +1368,13 @@ static void EmitPrimitiveExpressionList( sval_u list, sval_u sourcePos ) {
 	}
 }
 
+#ifdef SINGLEPLAYER
 static void EmitArrayExpressionListRef( sval_u list, unsigned char bCreate,
-										sval_u sourcePos ) {
+										sval_u sourcePos )
+#else
+static void EmitArrayExpressionListRef( sval_u list, sval_u sourcePos )
+#endif
+{
 	sval_u    *item;
 	sval_u         *entry;
 
@@ -1294,7 +1382,11 @@ static void EmitArrayExpressionListRef( sval_u list, unsigned char bCreate,
 	if ( item && item[1].node ) item = NULL;
 	if ( item ) {
 		entry = item->node;
+#ifdef SINGLEPLAYER
 		EmitArrayExpressionRef( entry[0], bCreate, entry[1] );
+#else
+		EmitArrayExpressionRef( entry[0], entry[1] );
+#endif
 		return;
 	}
 
@@ -1451,7 +1543,11 @@ static void EmitBinaryEqualsOperatorExpression( sval_u refNode, sval_u valueNode
 	EmitOpcode( (unsigned char)opcode.type, -1, LOCALDEPTH_NONE );
 	AddOpcodePos( sourcePos.sourcePosValue );
 
+#ifdef SINGLEPLAYER
 	EmitVariableExpressionRef( refNode, qtrue );
+#else
+	EmitVariableExpressionRef( refNode );
+#endif
 	EmitSetVariableField( sourcePos );
 }
 
@@ -1500,7 +1596,12 @@ static void EmitExpression( sval_u node ) {
 	}
 }
 
-static void EmitVariableExpressionRef( sval_u node, unsigned char bCreate ) {
+#ifdef SINGLEPLAYER
+static void EmitVariableExpressionRef( sval_u node, unsigned char bCreate )
+#else
+static void EmitVariableExpressionRef( sval_u node )
+#endif
+{
 	sval_u *n = node.node;
 
 	switch ( n[0].type ) {
@@ -1508,8 +1609,12 @@ static void EmitVariableExpressionRef( sval_u node, unsigned char bCreate ) {
 		EmitLocalVariableRef( n[1] );
 		break;
 	case SVAL_ARRAY_REF:
+#ifdef SINGLEPLAYER
 		EmitArrayVariableRef( n[1], n[2], n[3], n[4],
 							  bCreate );
+#else
+		EmitArrayVariableRef( n[1], n[2], n[3], n[4] );
+#endif
 		break;
 	case SVAL_FIELD_REF:
 		EmitFieldVariableRef( n[1], n[2], n[3] );
@@ -1519,19 +1624,32 @@ static void EmitVariableExpressionRef( sval_u node, unsigned char bCreate ) {
 	}
 }
 
+#ifdef SINGLEPLAYER
 static void EmitArrayPrimitiveExpressionRef( sval_u node, unsigned char bCreate,
-											 sval_u sourcePos ) {
+											 sval_u sourcePos )
+#else
+static void EmitArrayPrimitiveExpressionRef( sval_u node, sval_u sourcePos )
+#endif
+{
 	sval_u *n = node.node;
 
 	switch ( n[0].type ) {
 	case SVAL_EXPRESSION_LIST:
+#ifdef SINGLEPLAYER
 		EmitArrayExpressionListRef( n[1], bCreate, sourcePos );
+#else
+		EmitArrayExpressionListRef( n[1], sourcePos );
+#endif
 		break;
 	case SVAL_CALL_VALUE:
 		EmitCallExpressionRef( n[1] );
 		break;
 	case SVAL_REFERENCE_EXPRESSION:
+#ifdef SINGLEPLAYER
 		EmitVariableExpressionRef( n[1], bCreate );
+#else
+		EmitVariableExpressionRef( n[1] );
+#endif
 		break;
 	case SVAL_GAME:
 		EmitGameRef();
@@ -1543,7 +1661,12 @@ static void EmitArrayPrimitiveExpressionRef( sval_u node, unsigned char bCreate,
 	}
 }
 
-static void EmitArrayExpressionRef( sval_u node, unsigned char bCreate, sval_u sourcePos ) {
+#ifdef SINGLEPLAYER
+static void EmitArrayExpressionRef( sval_u node, unsigned char bCreate, sval_u sourcePos )
+#else
+static void EmitArrayExpressionRef( sval_u node, sval_u sourcePos )
+#endif
+{
 	sval_u *n = node.node;
 
 	if ( n[0].type != SVAL_PRIMITIVE_EXPRESSION ) {
@@ -1551,7 +1674,11 @@ static void EmitArrayExpressionRef( sval_u node, unsigned char bCreate, sval_u s
 		EmitExpression( node );
 		return;
 	}
+#ifdef SINGLEPLAYER
 	EmitArrayPrimitiveExpressionRef( n[1], bCreate, n[2] );
+#else
+	EmitArrayPrimitiveExpressionRef( n[1], n[2] );
+#endif
 }
 
 static void EmitPrimitiveExpressionFieldObject( sval_u node, sval_u sourcePos ) {
@@ -1661,7 +1788,11 @@ static void EmitAssignmentStatement( sval_u refNode, sval_u valueNode,
 	}
 
 	EmitExpression( valueNode );
+#ifdef SINGLEPLAYER
 	EmitVariableExpressionRef( refNode, qtrue );
+#else
+	EmitVariableExpressionRef( refNode );
+#endif
 	EmitSetVariableField( sourcePos );
 }
 
@@ -1921,14 +2052,22 @@ static void EmitForStatement( sval_u initNode, sval_u conditionNode,
 }
 
 static void EmitIncStatement( sval_u refNode, sval_u sourcePos ) {
+#ifdef SINGLEPLAYER
 	EmitVariableExpressionRef( refNode, qfalse );
+#else
+	EmitVariableExpressionRef( refNode );
+#endif
 	EmitOpcode( OP_Inc, 1, LOCALDEPTH_NONE );
 	AddOpcodePos( sourcePos.sourcePosValue );
 	EmitSetVariableField( sourcePos );
 }
 
 static void EmitDecStatement( sval_u refNode, sval_u sourcePos ) {
+#ifdef SINGLEPLAYER
 	EmitVariableExpressionRef( refNode, qfalse );
+#else
+	EmitVariableExpressionRef( refNode );
+#endif
 	EmitOpcode( OP_Dec, 1, LOCALDEPTH_NONE );
 	AddOpcodePos( sourcePos.sourcePosValue );
 	EmitSetVariableField( sourcePos );

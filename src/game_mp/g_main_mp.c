@@ -75,8 +75,6 @@ vmCvar_t g_scriptMainMenu;
 vmCvar_t bg_viewheight_standing;
 vmCvar_t bg_viewheight_crouched;
 vmCvar_t bg_viewheight_prone;
-vmCvar_t bg_duck2prone_time;
-vmCvar_t bg_prone2duck_time;
 vmCvar_t bg_ladder_yawcap;
 vmCvar_t bg_prone_yawcap;
 vmCvar_t bg_prone_softyawedge;
@@ -104,7 +102,7 @@ vmCvar_t g_dumpAnims;
 static cvarTable_t gameCvarTable[] = {
 	{ &g_cheats,                    "sv_cheats",                   "",                                 0, 0, qfalse },
 	{ NULL,                         "gamename",                    "Call of Duty",                     CVAR_SERVERINFO | CVAR_ROM, 0, qfalse },
-	{ NULL,                         "gamedate",                    "Jan 20 2004",                      CVAR_ROM, 0, qfalse },
+	{ NULL,                         "gamedate",                    "Feb 19 2004",                      CVAR_ROM, 0, qfalse },
 	{ NULL,                         "sv_mapname",                  "",                                 CVAR_SERVERINFO | CVAR_ROM, 0, qfalse },
 	{ &g_gametype,                  "g_gametype",                  "dm",                               CVAR_SERVERINFO | CVAR_LATCH, 0, qfalse },
 	{ &g_maxclients,                "sv_maxclients",               "20",                               CVAR_ARCHIVE | CVAR_SERVERINFO | CVAR_LATCH, 0, qfalse },
@@ -149,8 +147,6 @@ static cvarTable_t gameCvarTable[] = {
 	{ &bg_viewheight_standing,      "bg_viewheight_standing",      "60",                               CVAR_WOLFINFO, 0, qfalse },
 	{ &bg_viewheight_crouched,      "bg_viewheight_crouched",      "40",                               CVAR_WOLFINFO, 0, qfalse },
 	{ &bg_viewheight_prone,         "bg_viewheight_prone",         "11",                               CVAR_WOLFINFO, 0, qfalse },
-	{ &bg_duck2prone_time,          "bg_duck2prone_time",          "400",                              CVAR_WOLFINFO, 0, qfalse },
-	{ &bg_prone2duck_time,          "bg_prone2duck_time",          "400",                              CVAR_WOLFINFO, 0, qfalse },
 	{ &bg_ladder_yawcap,            "bg_ladder_yawcap",            "100",                              CVAR_WOLFINFO, 0, qfalse },
 	{ &bg_prone_yawcap,             "bg_prone_yawcap",             "85",                               CVAR_WOLFINFO, 0, qfalse },
 	{ &bg_prone_softyawedge,        "bg_prone_softyawedge",        "1",                                CVAR_WOLFINFO, 0, qfalse },
@@ -169,7 +165,7 @@ static cvarTable_t gameCvarTable[] = {
 	{ &g_debugShowHit,              "g_debugShowHit",              "0",                                CVAR_CHEAT, 0, qfalse },
 	{ &g_debugLocDamage,            "g_debugLocDamage",            "0",                                CVAR_CHEAT, 0, qfalse },
 	{ &bg_debugAnim,                "g_debuganim",                 "0",                                CVAR_CHEAT, 0, qfalse },
-	{ &bg_swingSpeed,               "bg_swingSpeed",               "0.2",                               CVAR_CHEAT, 0, qfalse },
+	{ &bg_swingSpeed,               "bg_swingSpeed",               "0.05",                              CVAR_CHEAT, 0, qfalse },
 	{ &g_useGear,                   "g_useGear",                   "1",                                CVAR_ARCHIVE | CVAR_LATCH, 0, qfalse },
 	{ &g_languagewarnings,          "cl_languagewarnings",         "0",                                0, 0, qfalse },
 	{ &g_languagewarningsaserrors,  "cl_languagewarningsaserrors", "0",                                0, 0, qfalse },
@@ -746,7 +742,7 @@ void G_InitGame( int levelTime, int randomSeed, int restart, int savepersist ) {
 
 	G_Printf( "------- Game Initialization -------\n" );
 	G_Printf( "gamename: %s\n", GAMEVERSION );
-	G_Printf( "gamedate: %s\n", "Jan 20 2004" );
+	G_Printf( "gamedate: %s\n", "Feb 19 2004" );
 
 	srand( randomSeed );
 	holdrand = trap_Milliseconds();

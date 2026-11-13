@@ -320,6 +320,10 @@ void QDECL Com_Error( int code, const char *fmt, ... ) {
 		code = ERR_DROP;
 	}
 	com_errorEntered = qtrue;
+#ifndef SINGLEPLAYER
+	FS_PureServerSetLoadedPaks( "", "" );
+	SEH_UpdateLanguageInfo();
+#endif
 
 	if ( code == ERR_DISCONNECT || code == ERR_NEED_CD || code == ERR_AUTOUPDATE ) {
 		char *localized;
@@ -358,8 +362,9 @@ void QDECL Com_Error( int code, const char *fmt, ... ) {
 		pWeaponInfoMemory = 0;
 		iWeaponInfoSource = 0;
 	}
-
+#ifdef SINGLEPLAYER
 	FS_PureServerSetLoadedPaks( "", "" );
+#endif
 
 	currentTime = Sys_Milliseconds();
 	if ( currentTime - lastErrorTime < 100 ) {
@@ -670,7 +675,11 @@ int Com_EventLoop( void ) {
 
 		if ( ev.evType == SE_NONE ) {
 			while ( NET_GetLoopPacket( NS_CLIENT, &evFrom, &buf ) ) {
+#ifdef SINGLEPLAYER
 				CL_PacketEvent( evFrom, &buf );
+#else
+				CL_PacketEvent( evFrom, &buf, ev.evTime );
+#endif
 			}
 			while ( NET_GetLoopPacket( NS_SERVER, &evFrom, &buf ) ) {
 				if ( com_sv_running->integer ) {
@@ -716,7 +725,11 @@ int Com_EventLoop( void ) {
 			if ( com_sv_running->integer ) {
 				Com_RunAndTimeServerPacket( &evFrom, &buf );
 			} else {
+#ifdef SINGLEPLAYER
 				CL_PacketEvent( evFrom, &buf );
+#else
+				CL_PacketEvent( evFrom, &buf, ev.evTime );
+#endif
 			}
 			break;
 		}
@@ -753,8 +766,8 @@ void Com_PumpMessageLoop( void ) {
 		ev = Com_GetRealEvent();
 	}
 }
-
 #endif
+
 void Com_Error_f( void ) {
 	if ( Cmd_Argc() > 1 ) {
 		Com_Error( ERR_DROP, "\x15" "Testing drop error" );
@@ -1140,7 +1153,7 @@ void Com_Init( char *commandLine ) {
 #ifdef SINGLEPLAYER
 	Com_Printf( "%s %s build %s %s\n", "COD", "1.0", "win-x86", "Oct  5 2003" );
 #else
-	Com_Printf( "%s %s build %s %s\n", "COD MP", "1.2", "win-x86", "Jan 20 2004" );
+	Com_Printf( "%s %s build %s %s\n", "COD MP", "1.3 beta", "win-x86", "Feb 19 2004" );
 #endif
 
 	if ( setjmp( abortframe ) ) {
@@ -1266,9 +1279,9 @@ void Com_Init( char *commandLine ) {
 	com_version = Cvar_Get( "version", s, CVAR_ROM );
 	com_shortversion = Cvar_Get( "shortversion", "1.0", CVAR_ROM | CVAR_SERVERINFO );
 #else
-	s = va( "%s %s build %s %s", "COD MP", "1.2", getBuildNumber(), "win-x86" );
+	s = va( "%s %s build %s %s", "COD MP", "1.3 beta", getBuildNumber(), "win-x86" );
 	com_version = Cvar_Get( "version", s, CVAR_ROM );
-	com_shortversion = Cvar_Get( "shortversion", "1.2", CVAR_ROM | CVAR_SERVERINFO );
+	com_shortversion = Cvar_Get( "shortversion", "1.3 beta", CVAR_ROM | CVAR_SERVERINFO );
 #endif
 
 	Sys_Init();

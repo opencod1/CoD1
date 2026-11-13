@@ -53,8 +53,6 @@ void BG_UpdateConditionValue( int client, int condition, int value, qboolean che
 void BG_AnimUpdatePlayerStateConditions( pmove_t *pmove );
 
 extern vmCvar_t bg_viewheight_standing;
-extern vmCvar_t bg_duck2prone_time;
-extern vmCvar_t bg_prone2duck_time;
 extern vmCvar_t bg_ladder_yawcap;
 extern vmCvar_t bg_prone_yawcap;
 extern vmCvar_t bg_prone_softyawedge;
@@ -218,14 +216,11 @@ PM_GetEffectiveStance
 ==============
 */
 int PM_GetEffectiveStance( const playerState_t *ps ) {
-	if ( ( ps->pm_flags & PMF_PRONE ) || ps->viewHeightLerpTarget == ps->proneViewHeight
-		 || ( ps->viewHeightLerpTime && ps->viewHeightLerpTarget == ps->crouchViewHeight
-			  && !ps->viewHeightLerpDown ) ) {
-		return PM_EFF_STANCE_PRONE;
-	}
-	if ( ( ps->pm_flags & PMF_DUCKED )
-		 || ( ps->viewHeightLerpTime && ps->viewHeightLerpTarget == ps->crouchViewHeight ) ) {
+	if ( ps->viewHeightTarget == ps->crouchViewHeight ) {
 		return PM_EFF_STANCE_DUCKED;
+	}
+	if ( ps->viewHeightTarget == ps->proneViewHeight ) {
+		return PM_EFF_STANCE_PRONE;
 	}
 	return PM_EFF_STANCE_DEFAULT;
 }
@@ -373,6 +368,7 @@ without getting a sqrt(2) distortion in speed.
 static float PM_CmdScale( const usercmd_t *cmd ) {
 	int max;
 	float scale;
+	float total;
 
 	max = abs( cmd->forwardmove );
 	if ( abs( cmd->rightmove ) > max ) {
@@ -385,12 +381,13 @@ static float PM_CmdScale( const usercmd_t *cmd ) {
 		return 0;
 	}
 
-	scale = (float)pm->ps->speed * max
-			/ ( (float)( sqrt( cmd->forwardmove * cmd->forwardmove
-									   + cmd->rightmove * cmd->rightmove
-									   + cmd->upmove * cmd->upmove ) ) * 127.0f );
+	total = sqrt( cmd->forwardmove * cmd->forwardmove
+				  + cmd->rightmove * cmd->rightmove
+				  + cmd->upmove * cmd->upmove );
+	scale = (float)pm->ps->speed * max / ( total * 127.0f );
 
-	if ( pm->ps->pm_flags & PMF_WALKING ) {
+	// leaning slows the player to walking speed
+	if ( ( pm->ps->pm_flags & PMF_WALKING ) || pm->ps->leanf != 0 ) {
 		scale *= pm->ps->walkSpeedScale;
 	} else {
 		scale *= pm->ps->runSpeedScale;
@@ -446,13 +443,10 @@ static float PM_CmdScale_Walk( const usercmd_t *cmd ) {
 	scale = pm->ps->speed * moveMag
 			/ ( (float)( sqrt( fmove * fmove + smove * smove ) ) * 127.0f );
 
-	if ( pm->ps->pm_flags & PMF_WALKING ) {
+	if ( ( pm->ps->pm_flags & PMF_WALKING ) || pm->ps->leanf != 0 ) {
 		base = scale * pm->ps->walkSpeedScale;
 	} else {
 		base = scale * pm->ps->runSpeedScale;
-		if ( pm->ps->leanf != 0 ) {
-			base = base * pm->ps->leanSpeedScale;
-		}
 	}
 
 	if ( pm->ps->pm_type == PM_NOCLIP ) {
@@ -584,6 +578,34 @@ static int PM_JumpForSurface( void ) {
 
 /*
 =============
+PM_Jump
+
+Leave the ground with enough speed to rise height units.  Jumping again
+soon after landing from a jump goes less high.
+=============
+*/
+static void PM_Jump( float height ) {
+	float velocitySqrd;
+
+	pml.groundPlane = qfalse;       // jumping away
+	pml.almostGroundPlane = qfalse;
+	pml.walking = qfalse;
+
+	pm->ps->groundEntityNum = ENTITYNUM_NONE;
+
+	velocitySqrd = pm->ps->gravity * ( height + height );
+	if ( ( pm->ps->pm_flags & PMF_TIME_HARDLAND ) && pm->ps->pm_time <= JUMP_LAND_FRICTION_TIME ) {
+		velocitySqrd /= PM_GetJumpFactor();
+	}
+	pm->ps->velocity[2] = sqrt( velocitySqrd );
+
+	pm->ps->pm_flags |= PMF_TIME_HARDLAND | PMF_JUMP_HELD;
+	pm->ps->pm_time = 0;
+	pm->ps->fJumpPeak = pm->ps->origin[2];
+}
+
+/*
+=============
 PM_CheckJump
 =============
 */
@@ -591,7 +613,6 @@ static qboolean PM_CheckJump( void ) {
 	vec3_t flatforward;
 	vec3_t pushoff;
 	float dot;
-	float velocitySqrd;
 
 	if ( pm->cmd.serverTime - pm->ps->jumpTime < 500 ) {
 		return qfalse;
@@ -615,22 +636,7 @@ static qboolean PM_CheckJump( void ) {
 		return qfalse;
 	}
 
-	pml.groundPlane = qfalse;       // jumping away
-	pml.almostGroundPlane = qfalse;
-	pml.walking = qfalse;
-
-	pm->ps->groundEntityNum = ENTITYNUM_NONE;
-
-	// jumping again soon after landing from a jump goes less high
-	velocitySqrd = pm->ps->gravity * ( JUMP_HEIGHT + JUMP_HEIGHT );
-	if ( ( pm->ps->pm_flags & PMF_TIME_HARDLAND ) && pm->ps->pm_time <= JUMP_LAND_FRICTION_TIME ) {
-		velocitySqrd /= PM_GetJumpFactor();
-	}
-	pm->ps->velocity[2] = sqrt( velocitySqrd );
-
-	pm->ps->pm_flags |= PMF_TIME_HARDLAND | PMF_JUMP_HELD;
-	pm->ps->pm_time = 0;
-	pm->ps->fJumpPeak = pm->ps->origin[2];
+	PM_Jump( JUMP_HEIGHT );
 
 	if ( pm->ps->pm_flags & PMF_LADDER ) {
 		// push away from the ladder
@@ -1070,7 +1076,7 @@ static int PM_FootstepForSurface( int flags ) {
 	if ( flags & PMF_PRONE ) {
 		return EV_FOOTSTEP_PRONE_DEFAULT + surftype;
 	}
-	if ( flags & PMF_WALKING ) {
+	if ( ( flags & PMF_WALKING ) || pm->ps->leanf != 0 ) {
 		return EV_FOOTSTEP_WALK_DEFAULT + surftype;
 	}
 	return EV_FOOTSTEP_RUN_DEFAULT + surftype;
@@ -1148,10 +1154,6 @@ static void PM_CrashLand( void ) {
 		return;
 	}
 
-	if ( !pm->ps->legsTimer && pml.previous_velocity[2] < -220.0f ) {
-		BG_AnimScriptEvent( pm->ps, ANIM_ET_LAND, qfalse, qtrue );
-	}
-
 	// calculate the exact velocity on landing
 	vel = pml.previous_velocity[2];
 	gravity = pm->ps->gravity;
@@ -1211,6 +1213,9 @@ static void PM_CrashLand( void ) {
 	}
 
 	if ( damage ) {
+		if ( !pm->ps->legsTimer ) {
+			BG_AnimScriptEvent( pm->ps, ANIM_ET_LAND, qfalse, qtrue );
+		}
 		if ( pm->debugLevel ) {
 			Com_Printf( "falling damage: %i\n", damage );
 		}
@@ -1497,17 +1502,13 @@ How long the lerp to viewheight takes, in msec.
 */
 int PM_GetViewHeightLerpTime( const playerState_t *ps, int viewheight, int viewHeightLerpDown ) {
 	if ( viewheight == ps->proneViewHeight ) {
-		if ( !( ps->pm_flags & PMF_PRONE_DIVE ) ) {
-			return bg_duck2prone_time.integer;
-		}
-	} else if ( viewheight == ps->crouchViewHeight ) {
+		return 400;
+	}
+	if ( viewheight == ps->crouchViewHeight ) {
 		if ( viewHeightLerpDown ) {
-			if ( ps->pm_flags & PMF_PRONE_DIVE ) {
-				return 100;
-			}
-			return 150;
+			return 200;
 		}
-		return bg_prone2duck_time.integer;
+		return 400;
 	}
 	return 200;
 }
@@ -1691,12 +1692,7 @@ static void PM_ViewHeightAdjust( void ) {
 			pm->ps->viewHeightLerpPosAdj = 0;
 		} else {
 			if ( lerpTarget == pm->ps->proneViewHeight ) {
-				if ( pm->ps->pm_flags & PMF_PRONE_DIVE ) {
-					pm->ps->viewHeightCurrent
-						= PM_ViewHeightTableLerp( percent, &originAdjust, pmViewHeightLerpProneDive );
-				} else {
-					pm->ps->viewHeightCurrent = PM_ViewHeightTableLerp( percent, &originAdjust, pmViewHeightLerpProne );
-				}
+				pm->ps->viewHeightCurrent = PM_ViewHeightTableLerp( percent, &originAdjust, pmViewHeightLerpProne );
 			} else if ( lerpTarget == pm->ps->crouchViewHeight ) {
 				if ( pm->ps->viewHeightLerpDown ) {
 					pm->ps->viewHeightCurrent
@@ -1825,9 +1821,10 @@ static void PM_CheckDuck( void ) {
 	vec3_t start;
 	vec3_t end;
 	int wasProne;
-	int wasStanding;
-	float jumpHeight;
+	int stance;
 	float pitch;
+
+	pm->proneChange = qfalse;
 
 	if ( pm->ps->pm_type == PM_SPECTATOR ) {
 		pm->mins[0] = -8;
@@ -1849,7 +1846,6 @@ static void PM_CheckDuck( void ) {
 	}
 
 	wasProne = pm->ps->pm_flags & PMF_PRONE;
-	wasStanding = ( pm->ps->pm_flags & ( PMF_PRONE | PMF_DUCKED ) ) == 0;
 	pm->mins[0] = pm->ps->mins[0];
 	pm->mins[1] = pm->ps->mins[1];
 	pm->maxs[0] = pm->ps->maxs[0];
@@ -1900,9 +1896,9 @@ static void PM_CheckDuck( void ) {
 								   pm->ps->groundEntityNum != ENTITYNUM_NONE, NULL,
 								   pm->trace3, pm->trace2, qfalse ) ) {
 				pm->ps->pm_flags |= PMF_PRONE;
+				pm->ps->pm_flags &= ~PMF_DUCKED;
 			} else {
 				pm->ps->pm_flags |= PMF_PRONE_BLOCKED;
-				pm->ps->pm_flags &= ~PMF_PRONE_DIVE;
 				if ( !( pm->cmd.wbuttons & WBUTTON_NOSTANCEEVENT ) ) {
 					if ( pm->ps->pm_flags & PMF_DUCKED ) {
 						PM_AddEvent( EV_STANCE_FORCE_CROUCH );
@@ -1912,7 +1908,6 @@ static void PM_CheckDuck( void ) {
 				}
 			}
 		} else if ( pm->cmd.wbuttons & WBUTTON_CROUCH ) {
-			pm->ps->pm_flags &= ~PMF_PRONE_DIVE;
 			if ( pm->ps->pm_flags & PMF_PRONE ) {
 				pm->maxs[2] = 50;
 				pm->trace3( &trace, pm->ps->origin, pm->mins, pm->maxs, pm->ps->origin,
@@ -1927,7 +1922,6 @@ static void PM_CheckDuck( void ) {
 				pm->ps->pm_flags |= PMF_DUCKED;
 			}
 		} else {
-			pm->ps->pm_flags &= ~PMF_PRONE_DIVE;
 			if ( pm->ps->pm_flags & PMF_PRONE ) {
 				pm->maxs[2] = pm->ps->maxs[2];
 				pm->trace3( &trace, pm->ps->origin, pm->mins, pm->maxs, pm->ps->origin,
@@ -1958,102 +1952,113 @@ static void PM_CheckDuck( void ) {
 		}
 	}
 
-	if ( pm->ps->pm_flags & PMF_PRONE ) {
+	// pick the view height to move to, one stance at a time
+	if ( !pm->ps->viewHeightLerpTime ) {
+		if ( pm->ps->pm_flags & PMF_PRONE ) {
+			if ( pm->ps->viewHeightTarget == pm->ps->standViewHeight ) {
+				pm->ps->viewHeightTarget = pm->ps->crouchViewHeight;
+			} else {
 #ifdef CGAMEDLL
-		if ( g_debugProneCheck.integer >= 2 )
+				if ( g_debugProneCheck.integer >= 2 )
 #else
-		if ( g_debugProneCheck.integer == 2 )
+				if ( g_debugProneCheck.integer == 2 )
 #endif
-		{
-			BG_CheckProne( pm->ps->clientNum, pm->ps->origin, pm->maxs[0], 30.0f,
-						   pm->ps->viewangles[YAW], NULL, NULL, NULL, qfalse,
-						   pm->ps->groundEntityNum != ENTITYNUM_NONE, NULL,
-						   pm->trace3, pm->trace2, qfalse );
+				{
+					BG_CheckProne( pm->ps->clientNum, pm->ps->origin, pm->maxs[0], 30.0f,
+								   pm->ps->viewangles[YAW], NULL, NULL, NULL, qfalse,
+								   pm->ps->groundEntityNum != ENTITYNUM_NONE, NULL,
+								   pm->trace3, pm->trace2, qfalse );
+				}
+				if ( pm->ps->viewHeightTarget != pm->ps->proneViewHeight ) {
+					pm->ps->viewHeightTarget = pm->ps->proneViewHeight;
+					pm->proneChange = qtrue;
+					if ( pm->ps->torsoAnim & ~ANIM_TOGGLEBIT ) {
+						pm->ps->torsoAnim = ( pm->ps->torsoAnim & ANIM_TOGGLEBIT ) ^ ANIM_TOGGLEBIT;
+					}
+					// slow down while going prone
+					pm->ps->pm_flags |= PMF_TIME_HARDLAND;
+					pm->ps->pm_time = JUMP_LAND_FRICTION_TIME;
+				}
+			}
+		} else if ( pm->ps->viewHeightTarget == pm->ps->proneViewHeight ) {
+			pm->ps->viewHeightTarget = pm->ps->crouchViewHeight;
+			pm->proneChange = qtrue;
+			if ( pm->ps->torsoAnim & ~ANIM_TOGGLEBIT ) {
+				pm->ps->torsoAnim = ( pm->ps->torsoAnim & ANIM_TOGGLEBIT ) ^ ANIM_TOGGLEBIT;
+			}
+		} else if ( pm->ps->pm_flags & PMF_DUCKED ) {
+			pm->ps->viewHeightTarget = pm->ps->crouchViewHeight;
+		} else {
+			pm->ps->viewHeightTarget = pm->ps->standViewHeight;
 		}
+	}
+
+	PM_ViewHeightAdjust();
+
+	// the bounding box follows the view height
+	stance = PM_GetEffectiveStance( pm->ps );
+	if ( stance == PM_EFF_STANCE_PRONE ) {
+		pm->maxs[2] = 30;
 		pm->ps->eFlags |= EF_PRONE;
 		pm->ps->eFlags &= ~EF_CROUCHING;
-		pm->ps->viewHeightTarget = pm->ps->proneViewHeight;
-
-		if ( pm->ps->viewHeightCurrent == pm->ps->viewHeightTarget ) {
-			pm->maxs[2] = 30;
-		} else if ( PM_GetViewHeightLerp( -1, -1 ) > 0.5f ) {
-			pm->maxs[2] = 30;
-		} else {
-			pm->maxs[2] = 50;
-		}
-
-		if ( !wasProne ) {
-			// just went prone: slide the body to a clear spot and pick a
-			// direction to lie in
-			if ( pm->cmd.forwardmove || pm->cmd.rightmove ) {
-				pm->ps->pm_flags &= ~PMF_PRONE_MOVEOVERRIDE;
-				PM_ClearAimDownSightFlag();
-			}
-
-			if ( !( pm->ps->pm_flags & PMF_ADS ) && pm->cmd.forwardmove ) {
-				pm->ps->pm_flags |= PMF_PRONE_DIVE;
-				if ( pm->ps->groundEntityNum != ENTITYNUM_NONE ) {
-					jumpHeight = wasStanding ? 34.0f : 24.0f;
-					pm->ps->velocity[2] = sqrt( ( jumpHeight + jumpHeight )
-																 * pm->ps->gravity );
-					pml.groundPlane = qfalse;
-					pml.almostGroundPlane = qfalse;
-					pml.walking = qfalse;
-					pm->ps->groundEntityNum = ENTITYNUM_NONE;
-				}
-				pm->ps->aimSpreadScale = 255.0f;
-			}
-
-			VectorCopy( pm->ps->origin, start );
-			start[2] += 10.0f;
-			pm->trace2( &trace, pm->ps->origin, pm->mins, pm->maxs, start,
-						pm->ps->clientNum, pm->tracemask & ~CONTENTS_BODY );
-			VectorCopy( trace.endpos, start );
-			pm->trace2( &trace, start, pm->mins, pm->maxs, pm->ps->origin,
-						pm->ps->clientNum, pm->tracemask & ~CONTENTS_BODY );
-			VectorCopy( trace.endpos, pm->ps->origin );
-
-			pm->ps->proneDirection = pm->ps->viewangles[YAW];
-
-			VectorCopy( pm->ps->origin, end );
-			end[2] -= 0.25f;
-			pm->trace2( &trace, pm->ps->origin, pm->mins, pm->maxs, end,
-						pm->ps->clientNum, pm->tracemask & ~CONTENTS_BODY );
-			if ( !trace.startsolid && trace.fraction < 1.0f ) {
-				pm->ps->proneDirectionPitch = PitchForYawOnNormal( pm->ps->proneDirection,
-																   trace.normal );
-			} else {
-				pm->ps->proneDirectionPitch = 0;
-			}
-
-			pitch = AngleDelta( pm->ps->proneDirectionPitch, pm->ps->viewangles[PITCH] );
-			if ( pitch < -45.0f ) {
-				pm->ps->proneTorsoPitch = pm->ps->viewangles[PITCH] - 45.0f;
-			} else if ( pitch > 45.0f ) {
-				pm->ps->proneTorsoPitch = pm->ps->viewangles[PITCH] + 45.0f;
-			} else {
-				pm->ps->proneTorsoPitch = pm->ps->proneDirectionPitch;
-			}
-		}
-	} else if ( pm->ps->pm_flags & PMF_DUCKED ) {
+	} else if ( stance == PM_EFF_STANCE_DUCKED ) {
+		pm->maxs[2] = 50;
 		pm->ps->eFlags |= EF_CROUCHING;
 		pm->ps->eFlags &= ~EF_PRONE;
-		pm->maxs[2] = 50;
-		pm->ps->viewHeightTarget = pm->ps->crouchViewHeight;
 	} else {
-		pm->ps->eFlags &= ~( EF_CROUCHING | EF_PRONE );
 		pm->maxs[2] = pm->ps->maxs[2];
-		pm->ps->viewHeightTarget = pm->ps->standViewHeight;
+		pm->ps->eFlags &= ~( EF_CROUCHING | EF_PRONE );
 	}
 
 	if ( pm->ps->pm_flags & PMF_PRONE ) {
 		pm->trace = pm->trace2;
+		pm->ps->eFlags |= EF_CAPSULE;
+
+		if ( wasProne ) {
+			return;
+		}
+
+		// just went prone: slide the body to a clear spot and pick a
+		// direction to lie in
+		if ( pm->cmd.forwardmove || pm->cmd.rightmove ) {
+			pm->ps->pm_flags &= ~PMF_PRONE_MOVEOVERRIDE;
+			PM_ClearAimDownSightFlag();
+		}
+
+		VectorCopy( pm->ps->origin, start );
+		start[2] += 10.0f;
+		pm->trace2( &trace, pm->ps->origin, pm->mins, pm->maxs, start,
+					pm->ps->clientNum, pm->tracemask & ~CONTENTS_BODY );
+		VectorCopy( trace.endpos, start );
+		pm->trace2( &trace, start, pm->mins, pm->maxs, pm->ps->origin,
+					pm->ps->clientNum, pm->tracemask & ~CONTENTS_BODY );
+		VectorCopy( trace.endpos, pm->ps->origin );
+
+		pm->ps->proneDirection = pm->ps->viewangles[YAW];
+
+		VectorCopy( pm->ps->origin, end );
+		end[2] -= 0.25f;
+		pm->trace2( &trace, pm->ps->origin, pm->mins, pm->maxs, end,
+					pm->ps->clientNum, pm->tracemask & ~CONTENTS_BODY );
+		if ( !trace.startsolid && trace.fraction < 1.0f ) {
+			pm->ps->proneDirectionPitch = PitchForYawOnNormal( pm->ps->proneDirection,
+															   trace.normal );
+		} else {
+			pm->ps->proneDirectionPitch = 0;
+		}
+
+		pitch = AngleDelta( pm->ps->proneDirectionPitch, pm->ps->viewangles[PITCH] );
+		if ( pitch < -45.0f ) {
+			pm->ps->proneTorsoPitch = pm->ps->viewangles[PITCH] - 45.0f;
+		} else if ( pitch > 45.0f ) {
+			pm->ps->proneTorsoPitch = pm->ps->viewangles[PITCH] + 45.0f;
+		} else {
+			pm->ps->proneTorsoPitch = pm->ps->proneDirectionPitch;
+		}
 	} else {
 		pm->trace = pm->trace3;
+		pm->ps->eFlags |= EF_CAPSULE;
 	}
-	pm->ps->eFlags |= EF_CAPSULE;
-
-	PM_ViewHeightAdjust();
 }
 
 #pragma optimize( "p", off )
@@ -2106,7 +2111,7 @@ void PM_FootstepEvent( int oldBobCycle, int newBobCycle, qboolean footstep ) {
 	} else if ( pm->waterlevel == 1 ) {
 		if ( pm->ps->pm_flags & PMF_PRONE ) {
 			PM_AddEvent( EV_FOOTSTEP_PRONE_WATER );
-		} else if ( pm->ps->pm_flags & PMF_WALKING ) {
+		} else if ( ( pm->ps->pm_flags & PMF_WALKING ) || pm->ps->leanf != 0 ) {
 			PM_AddEvent( EV_FOOTSTEP_WALK_WATER );
 		} else {
 			PM_AddEvent( EV_FOOTSTEP_RUN_WATER );
@@ -2114,7 +2119,7 @@ void PM_FootstepEvent( int oldBobCycle, int newBobCycle, qboolean footstep ) {
 	} else if ( pm->waterlevel == 2 ) {
 		if ( pm->ps->pm_flags & PMF_PRONE ) {
 			PM_AddEvent( EV_FOOTSTEP_PRONE_WATER );
-		} else if ( pm->ps->pm_flags & PMF_WALKING ) {
+		} else if ( ( pm->ps->pm_flags & PMF_WALKING ) || pm->ps->leanf != 0 ) {
 			PM_AddEvent( EV_FOOTSTEP_WALK_WATER );
 		} else {
 			PM_AddEvent( EV_FOOTSTEP_RUN_WATER );
@@ -2134,16 +2139,17 @@ qboolean PM_ShouldMakeFootsteps( void ) {
 	flags = pm->ps->pm_flags;
 	walking = flags & PMF_WALKING;
 	stance = PM_GetEffectiveStance( pm->ps );
-	if ( flags & PMF_BACKWARDS_RUN ) {
-		if ( stance == 1 || stance == 2 || walking ) {
-			return qfalse;
-		}
-		return qtrue;
-	}
-	if ( stance == 1 || stance == 2 || walking ) {
+	if ( stance == PM_EFF_STANCE_PRONE || stance == PM_EFF_STANCE_DUCKED ) {
 		return qfalse;
 	}
-	return qtrue;
+	if ( pm->ps->pm_flags & PMF_BACKWARDS_RUN ) {
+		if ( !walking ) {
+			return qtrue;
+		}
+	} else if ( !walking ) {
+		return qtrue;
+	}
+	return qfalse;
 }
 
 /*
@@ -2173,7 +2179,7 @@ static void PM_Footsteps( void ) {
 	// calculate speed and cycle to be used for
 	// all cyclic walking effects
 	//
-	pm->xyspeed = sqrt( pm->ps->velocity[0] * pm->ps->velocity[0] + pm->ps->velocity[1] * pm->ps->velocity[1] );
+	pm->xyspeed = sqrt( pm->ps->velocity[0] * pm->ps->velocity[0] + (float)( pm->ps->velocity[1] * pm->ps->velocity[1] ) );
 
 	if ( pm->ps->eFlags & EF_TURRET_ACTIVE ) {
 		if ( pm->ps->pm_flags & PMF_PRONE ) {
@@ -2189,46 +2195,41 @@ static void PM_Footsteps( void ) {
 	effectiveStance = PM_GetEffectiveStance( pm->ps );
 
 	if ( pm->ps->groundEntityNum == ENTITYNUM_NONE && pm->ps->pm_type != PM_NORMAL_LINKED ) {
-		if ( pm->ps->pm_flags & PMF_LADDER ) {
-			if ( pm->cmd.serverTime - pm->ps->jumpTime >= pm_ladderJumpTime ) {
-				// airborne on a ladder: the bob cycle follows the climb speed
-				speed = pm_ladderScale * 1.5f * 127.0f;
-				climbSpeed = pm->ps->velocity[2];
-				if ( pm->ps->pm_flags & PMF_WALKING ) {
-					bobmove = climbSpeed / ( speed * pm->ps->walkSpeedScale ) * 0.35f;
-				} else {
-					bobmove = climbSpeed / ( speed * pm->ps->runSpeedScale ) * 0.45f;
-				}
-
-				if ( climbSpeed >= 0 ) {
-					BG_AnimScriptAnimation( pm->ps, AISTATE_COMBAT, ANIM_MT_CLIMBUP, qtrue );
-				} else {
-					BG_AnimScriptAnimation( pm->ps, AISTATE_COMBAT, ANIM_MT_CLIMBDOWN, qtrue );
-				}
-
-				old = pm->ps->bobCycle;
-				pm->ps->bobCycle = (int)( pml.msec * bobmove + old ) & 255;
-				PM_FootstepEvent( old, pm->ps->bobCycle, qtrue );
+		if ( ( pm->ps->pm_flags & PMF_LADDER )
+			 && pm->cmd.serverTime - pm->ps->jumpTime >= pm_ladderJumpTime ) {
+			// airborne on a ladder: the bob cycle follows the climb speed
+			speed = pm_ladderScale * 1.5f * 127.0f;
+			climbSpeed = pm->ps->velocity[2];
+			if ( ( pm->ps->pm_flags & PMF_WALKING ) || pm->ps->leanf != 0 ) {
+				bobmove = climbSpeed / ( speed * pm->ps->walkSpeedScale ) * 0.35f;
+			} else {
+				bobmove = climbSpeed / ( speed * pm->ps->runSpeedScale ) * 0.45f;
 			}
-			return;
+
+			if ( climbSpeed >= 0 ) {
+				BG_AnimScriptAnimation( pm->ps, AISTATE_COMBAT, ANIM_MT_CLIMBUP, qtrue );
+			} else {
+				BG_AnimScriptAnimation( pm->ps, AISTATE_COMBAT, ANIM_MT_CLIMBDOWN, qtrue );
+			}
+
+			old = pm->ps->bobCycle;
+			pm->ps->bobCycle = (int)( pml.msec * bobmove + old ) & 255;
+			PM_FootstepEvent( old, pm->ps->bobCycle, qtrue );
 		}
-		// a dive in progress plays no movement animation; any other
-		// airborne player is animated as if on the ground
-		if ( pm->ps->pm_flags & PMF_PRONE_DIVE ) {
-			return;
-		}
+		return;
 	}
 
-	walking = pm->ps->pm_flags & PMF_WALKING;
+	// leaning moves at walking speed
+	walking = ( pm->ps->pm_flags & PMF_WALKING ) || pm->ps->leanf != 0;
 
 	if ( pm->xyspeed < 10 || pm->ps->pm_type == PM_NORMAL_LINKED ) {
 		// standing still
 		if ( pm->xyspeed < 1 ) {
 			pm->ps->bobCycle = 0;
 		}
-		if ( pm->ps->viewHeightLerpTarget == pm->ps->proneViewHeight ) {
+		if ( pm->ps->viewHeightTarget == pm->ps->proneViewHeight ) {
 			anim = BG_AnimScriptAnimation( pm->ps, AISTATE_COMBAT, ANIM_MT_IDLEPRONE, qtrue );
-		} else if ( pm->ps->viewHeightLerpTarget == pm->ps->crouchViewHeight ) {
+		} else if ( pm->ps->viewHeightTarget == pm->ps->crouchViewHeight ) {
 			anim = BG_AnimScriptAnimation( pm->ps, AISTATE_COMBAT, ANIM_MT_IDLECR, qtrue );
 		}
 		if ( anim < 0 ) {
@@ -2239,8 +2240,8 @@ static void PM_Footsteps( void ) {
 
 	// the bob rate goes by how much of the speed the command asks for
 	// we actually got
-	rate = pm->ps->speed;
 	if ( pm->cmd.forwardmove ) {
+		rate = pm->ps->speed;
 		if ( pm->cmd.rightmove ) {
 			rate = rate * ( 1.0f + ( ( pm->ps->strafeSpeedScale - 1.0f ) * 0.75f + 1.0f ) ) * 0.5f;
 			if ( pm->cmd.forwardmove < 0 ) {
@@ -2250,34 +2251,36 @@ static void PM_Footsteps( void ) {
 			rate = rate * pm->ps->backSpeedScale;
 		}
 		BG_UpdateConditionValue( pm->ps->clientNum, ANIM_COND_STRAFING, STRAFING_NOT, qtrue );
-	} else if ( pm->cmd.rightmove ) {
-		rate *= ( ( pm->ps->strafeSpeedScale - 1.0f ) * 0.75f + 1.0f );
-		if ( pm->cmd.rightmove > 0 ) {
-			BG_UpdateConditionValue( pm->ps->clientNum, ANIM_COND_STRAFING, STRAFING_RIGHT, qtrue );
-		} else {
-			BG_UpdateConditionValue( pm->ps->clientNum, ANIM_COND_STRAFING, STRAFING_LEFT, qtrue );
+	} else {
+		rate = pm->ps->speed;
+		if ( pm->cmd.rightmove ) {
+			if ( pm->cmd.rightmove > 0 ) {
+				rate *= ( ( pm->ps->strafeSpeedScale - 1.0f ) * 0.75f + 1.0f );
+				BG_UpdateConditionValue( pm->ps->clientNum, ANIM_COND_STRAFING, STRAFING_RIGHT, qtrue );
+			} else {
+				rate *= ( ( pm->ps->strafeSpeedScale - 1.0f ) * 0.75f + 1.0f );
+				BG_UpdateConditionValue( pm->ps->clientNum, ANIM_COND_STRAFING, STRAFING_LEFT, qtrue );
+			}
 		}
 	}
 
 	if ( walking ) {
-		speed = rate * pm->ps->walkSpeedScale;
+		rate *= pm->ps->walkSpeedScale;
 	} else {
-		speed = rate * pm->ps->runSpeedScale;
+		rate *= pm->ps->runSpeedScale;
 	}
 
 	lerp = PM_GetViewHeightLerp( pm->ps->crouchViewHeight, pm->ps->proneViewHeight );
 	if ( lerp != 0 ) {
-		rate = ( ( 1.0f - lerp ) * pm->ps->crouchSpeedScale + lerp * pm->ps->proneSpeedScale ) * speed;
+		rate *= ( 1.0f - lerp ) * pm->ps->crouchSpeedScale + lerp * pm->ps->proneSpeedScale;
 	} else {
 		lerp = PM_GetViewHeightLerp( pm->ps->proneViewHeight, pm->ps->crouchViewHeight );
 		if ( lerp != 0 ) {
-			rate = ( ( 1.0f - lerp ) * pm->ps->proneSpeedScale + lerp * pm->ps->crouchSpeedScale ) * speed;
+			rate *= ( 1.0f - lerp ) * pm->ps->proneSpeedScale + lerp * pm->ps->crouchSpeedScale;
 		} else if ( effectiveStance == PM_EFF_STANCE_PRONE ) {
-			rate = speed * pm->ps->proneSpeedScale;
+			rate *= pm->ps->proneSpeedScale;
 		} else if ( effectiveStance == PM_EFF_STANCE_DUCKED ) {
-			rate = speed * pm->ps->crouchSpeedScale;
-		} else {
-			rate = speed;
+			rate *= pm->ps->crouchSpeedScale;
 		}
 	}
 
@@ -2344,9 +2347,9 @@ static void PM_Footsteps( void ) {
 		if ( pm->xyspeed > 120 ) {
 			return;
 		}
-		if ( pm->ps->viewHeightLerpTarget == pm->ps->proneViewHeight ) {
+		if ( pm->ps->viewHeightTarget == pm->ps->proneViewHeight ) {
 			anim = BG_AnimScriptAnimation( pm->ps, AISTATE_COMBAT, ANIM_MT_IDLEPRONE, qtrue );
-		} else if ( pm->ps->viewHeightLerpTarget == pm->ps->crouchViewHeight ) {
+		} else if ( pm->ps->viewHeightTarget == pm->ps->crouchViewHeight ) {
 			anim = BG_AnimScriptAnimation( pm->ps, AISTATE_COMBAT, ANIM_MT_IDLECR, qtrue );
 		}
 		if ( anim < 0 ) {
@@ -2501,10 +2504,8 @@ void PM_UpdateLean( playerState_t *ps, const usercmd_t *cmd,
 	effectiveStance = PM_GetEffectiveStance( ps );
 	if ( effectiveStance == PM_EFF_STANCE_PRONE ) {
 		maxLean = 0.25f;
-	} else if ( effectiveStance == PM_EFF_STANCE_DUCKED ) {
-		maxLean = 0.5f;
 	} else {
-		maxLean = 1.0f;
+		maxLean = 0.5f;
 	}
 
 	leanFrac = ps->leanf;
@@ -2856,8 +2857,9 @@ static void PM_CheckLadderMove( void ) {
 	trace_t trace;
 	float tracedist;
 	qboolean wasOnLadder;
+	qboolean climbing;
 
-	if ( pm->ps->pm_time ) {
+	if ( pm->ps->pm_time && ( pm->ps->pm_flags & ( PMF_TIME_LAND | PMF_TIME_KNOCKBACK ) ) ) {
 		return;
 	}
 
@@ -2868,7 +2870,8 @@ static void PM_CheckLadderMove( void ) {
 	}
 
 	wasOnLadder = ( pm->ps->pm_flags & PMF_LADDER ) != 0;
-	if ( wasOnLadder && pm->ps->groundEntityNum == ENTITYNUM_NONE ) {
+	climbing = wasOnLadder && pm->ps->groundEntityNum == ENTITYNUM_NONE;
+	if ( climbing ) {
 		// keep looking at the ladder we are already on
 		VectorNegate( pm->ps->vLadderVec, flatforward );
 	} else {
@@ -2923,8 +2926,14 @@ static void PM_CheckLadderMove( void ) {
 			PM_trace( &trace, pm->ps->origin, mins, maxs, spot, pm->ps->clientNum, pm->tracemask );
 			if ( trace.fraction < 1.0f && ( trace.surfaceFlags & SURF_LADDER ) ) {
 				pm->ps->pm_flags |= PMF_LADDER;
+				return;
 			}
 		}
+	}
+
+	if ( climbing ) {
+		// fell off the ladder
+		BG_AnimScriptEvent( pm->ps, ANIM_ET_JUMP, qfalse, qtrue );
 	}
 }
 
@@ -3053,6 +3062,7 @@ PmoveSingle
 void PmoveSingle( pmove_t *pmove ) {
 	vec3_t delta;
 	float deltaX;
+	int stance;
 
 	BG_AnimUpdatePlayerStateConditions( pmove );
 
@@ -3114,7 +3124,9 @@ void PmoveSingle( pmove_t *pmove ) {
 
 	pml.weaponInfo = BG_GetInfoForWeapon( pm->ps->weapon );
 
-	if ( ( pm->ps->pm_flags & PMF_ADS ) && ( pm->ps->pm_flags & PMF_PRONE ) ) {
+	stance = PM_GetEffectiveStance( pm->ps );
+
+	if ( ( pm->ps->pm_flags & PMF_ADS ) && stance == PM_EFF_STANCE_PRONE ) {
 		pm->cmd.forwardmove = 0;
 		pm->cmd.rightmove = 0;
 	}
@@ -3190,13 +3202,14 @@ void PmoveSingle( pmove_t *pmove ) {
 		pm->cmd.upmove = 0;
 	}
 
-	if ( ( pm->ps->pm_flags & PMF_PRONE ) && ( pm->ps->pm_flags & PMF_PRONE_MOVEOVERRIDE ) ) {
+	if ( stance == PM_EFF_STANCE_PRONE && ( pm->ps->pm_flags & PMF_PRONE_MOVEOVERRIDE ) ) {
 		pm->cmd.forwardmove = 0;
 		pm->cmd.rightmove = 0;
 	}
 
 	switch ( pm->ps->pm_type ) {
 	case PM_SPECTATOR:
+		pm->ps->pm_flags &= ~PMF_LADDER;
 		PM_UpdateAimDownSightFlag();
 		PM_UpdatePlayerWalkingFlag();
 		PM_CheckDuck();
@@ -3205,6 +3218,7 @@ void PmoveSingle( pmove_t *pmove ) {
 		return;
 
 	case PM_NOCLIP:
+		pm->ps->pm_flags &= ~PMF_LADDER;
 		PM_UpdateAimDownSightFlag();
 		PM_UpdatePlayerWalkingFlag();
 		PM_NoclipMove();
@@ -3212,15 +3226,21 @@ void PmoveSingle( pmove_t *pmove ) {
 		return;
 
 	case PM_UFO:
+		pm->ps->pm_flags &= ~PMF_LADDER;
 		PM_UpdateAimDownSightFlag();
 		PM_UpdatePlayerWalkingFlag();
 		PM_UFOMove();
 		PM_DropTimers();
 		return;
 
+	case PM_INTERMISSION:
+		pm->ps->pm_flags &= ~PMF_LADDER;
+		return;     // no movement at all
+
 	case PM_NORMAL_LINKED:
 	case PM_DEAD_LINKED:
 		// the mover owns the origin
+		pm->ps->pm_flags &= ~PMF_LADDER;
 		pm->ps->groundEntityNum = ENTITYNUM_NONE;
 		pml.groundPlane = qfalse;
 		pml.almostGroundPlane = qfalse;
@@ -3229,12 +3249,9 @@ void PmoveSingle( pmove_t *pmove ) {
 		PM_UpdatePlayerWalkingFlag();
 		PM_CheckDuck();
 		PM_DropTimers();
-		PM_Weapon();
 		PM_Footsteps();
+		PM_Weapon();
 		return;
-
-	case PM_INTERMISSION:
-		return;     // no movement at all
 
 	default:
 		break;
@@ -3242,6 +3259,7 @@ void PmoveSingle( pmove_t *pmove ) {
 
 	if ( pm->ps->eFlags & EF_TURRET_ACTIVE ) {
 		// a mounted weapon holds us in place
+		pm->ps->pm_flags &= ~PMF_LADDER;
 		pm->ps->groundEntityNum = ENTITYNUM_NONE;
 		pml.groundPlane = qfalse;
 		pml.almostGroundPlane = qfalse;
@@ -3288,11 +3306,11 @@ void PmoveSingle( pmove_t *pmove ) {
 	PM_GroundTrace();
 	PM_SetWaterLevel();
 
-	// weapons
-	PM_Weapon();
-
 	// footstep events / legs animations
 	PM_Footsteps();
+
+	// weapons
+	PM_Weapon();
 
 	PM_FoliageSounds();
 

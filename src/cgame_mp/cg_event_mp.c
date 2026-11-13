@@ -514,18 +514,18 @@ void CG_EntityEvent( centity_t *cent, int event, qboolean predicted ) {
 		}
 		break;
 
+	case EV_PULLBACK_WEAPON:
+		if ( cg_weapons[ es->weapon ].pullbackSound ) {
+			CG_PlayEntitySoundAliasByName( es->number, cg_weapons[ es->weapon ].pullbackSound );
+		}
+		break;
+
 	case EV_FIRE_WEAPON:
 	case EV_FIRE_WEAPONB:
 	case EV_FIRE_WEAPON_LASTSHOT:
 	case EV_FIRE_WEAPON_MG42:
 		if ( predicted ) {
 			CG_FireWeapon( cent, es, event, 0 );
-		}
-		break;
-
-	case EV_PULLBACK_WEAPON:
-		if ( cg_weapons[ es->weapon ].pullbackSound ) {
-			CG_PlayEntitySoundAliasByName( es->number, cg_weapons[ es->weapon ].pullbackSound );
 		}
 		break;
 

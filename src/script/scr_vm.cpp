@@ -1284,7 +1284,12 @@ next:
 		stackEntry = &scrVarNodes[stackChild];
 		buf = stackEntry->u.stackValue;
 
-		if ( buf->pos[-1] == 79 ) {
+#ifdef SINGLEPLAYER
+		if ( buf->pos[-1] == 79 )
+#else
+		if ( buf->pos[-1] == 78 )
+#endif
+		{
 			size = (signed char)buf->pos[0];
 			pat = buf->buf + SCR_STACK_ENTRY_SIZE * ( buf->size - size );
 
@@ -1519,7 +1524,9 @@ typedef enum {
 	OP_ClearLocal,
 	OP_EvalArray,
 	OP_EvalArrayRef,
+#ifdef SINGLEPLAYER
 	OP_EvalArrayRefNoCreate,
+#endif
 	OP_ClearArray,
 	OP_EmptyArray,
 	OP_GetField,
@@ -1822,11 +1829,12 @@ static unsigned short VM_Execute( VariableValue *top, const char *codePos,
 			top--;
 			goto next_opcode;
 
+#ifdef SINGLEPLAYER
 		case OP_EvalArrayRefNoCreate:
 			fieldValueId = Scr_EvalArrayIndex( fieldValueId, top );
 			top--;
 			goto next_opcode;
-
+#endif
 		case OP_ClearArray:
 			ClearArray( fieldValueId, top );
 			top--;
@@ -2806,7 +2814,9 @@ builtin_return:
 
 		switch ( opcode ) {
 		case OP_EvalArrayRef:
+#ifdef SINGLEPLAYER
 		case OP_EvalArrayRefNoCreate:
+#endif
 			ClearVariableValue( g_tempVariable );
 			fieldValueId = g_tempVariable;
 		case OP_ClearArray:

@@ -681,7 +681,10 @@ int SV_GameSystemCalls( int *args ) {
 		return 0;
 
 	case G_GET_GUID:
-		return 0;
+		if ( args[1] < 0 || args[1] >= sv_maxclients->integer ) {
+			return 0;
+		}
+		return svs.clients[args[1]].guid;
 
 	case G_DROP_CLIENT:
 		SV_GameDropClient( args[1], (const char *)args[2] );
@@ -802,6 +805,9 @@ int SV_GameSystemCalls( int *args ) {
 
 	case G_IS_LOCAL_CLIENT:
 		return NET_IsLocalAddress( svs.clients[args[1]].netchan.remoteAddress );
+
+	case G_GET_CLIENT_PING:
+		return svs.clients[args[1]].ping;
 
 	case G_SET_USERINFO:
 		SV_SetUserinfo( args[1], (const char *)args[2] );

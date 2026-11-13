@@ -45,10 +45,11 @@
 
 #ifdef SINGLEPLAYER
 #define MAX_CMD_LINE            1024
+#define MAX_CMD_BUFFER          16384
 #else
 #define MAX_CMD_LINE            4096
+#define MAX_CMD_BUFFER          65536
 #endif
-#define MAX_CMD_BUFFER          16384
 
 #define MAX_RELIABLE_COMMANDS   64
 #define MAX_DOWNLOAD_WINDOW     8
@@ -832,7 +833,11 @@ void CL_StartHunkUsers( void );
 /* msgtime 0 takes the time from the channel's cvar */
 void CL_ConsolePrint( int channel, const char *txt, int msgtime, int width );
 void CL_ConsoleFixPosition( void );
+#ifdef SINGLEPLAYER
 void CL_PacketEvent( netadr_t from, msg_t *msg );
+#else
+void CL_PacketEvent( netadr_t from, msg_t *msg, int time );
+#endif
 void CL_KeyEvent( int key, int down, unsigned time );
 void CL_CharEvent( int key );
 void CL_MouseEvent( int dx, int dy, int time );
@@ -1083,6 +1088,8 @@ void MSG_WriteString( msg_t *sb, const char *s );
 const char *NET_AdrToString( netadr_t a );
 qboolean NET_CompareAdr( netadr_t a, netadr_t b );
 qboolean NET_CompareBaseAdr( netadr_t a, netadr_t b );
+int NET_CompareAdrSigned( netadr_t *a, netadr_t *b );
+int NET_CompareBaseAdrSigned( netadr_t *a, netadr_t *b );
 qboolean NET_IsLocalAddress( netadr_t adr );
 qboolean NET_StringToAdr( const char *s, netadr_t *a );
 qboolean Netchan_Process( netchan_t *chan, msg_t *msg );

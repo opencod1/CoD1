@@ -127,6 +127,7 @@ typedef enum {
 	G_GET_CONFIGSTRING,                 // ( int num, char *buffer, int bufferSize );
 	G_GET_CONFIGSTRING_CONST,
 	G_IS_LOCAL_CLIENT,                  // ( int clientNum );
+	G_GET_CLIENT_PING,                  // ( int clientNum );
 	G_GET_USERINFO,                     // ( int num, char *buffer, int bufferSize );
 	// userinfo strings are maintained by the server system, so they
 	// are persistant across level loads, while all other game visible
@@ -198,7 +199,6 @@ typedef enum {
 	G_DOBJ_EXISTS,
 	G_SAFE_DOBJ_FREE,
 	G_XANIM_GET_ANIMS,
-	// 84 is unused
 	G_XANIM_GET_ROOT,
 	G_XANIM_CLEAR_TREE_GOAL_WEIGHTS,
 	G_XANIM_CLEAR_GOAL_WEIGHT,
@@ -269,7 +269,7 @@ typedef enum {
 	G_CEIL
 } gameImport_t;
 
-#define GAME_API_VERSION    4
+#define GAME_API_VERSION    5
 
 //
 // functions exported by the game subsystem

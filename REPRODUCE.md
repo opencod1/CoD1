@@ -1,8 +1,9 @@
-# Reproducing the retail 1.2 images
+# Reproducing the retail 1.3 beta images
 
-This tag (`v1.2`) rebuilds Call of Duty 1.2 byte for byte with the compiler the game was built with,
-Visual C++ 7.0 (Visual Studio .NET 2002): the four images of the 1.2 multiplayer (protocol 2, Jan
-2004) and the four of the single player that the 1.0, 1.1 and 1.2 releases ship.
+This tag (`v1.3-beta`) rebuilds Call of Duty 1.3 beta byte for byte with the compiler the game was
+built with, Visual C++ 7.0 (Visual Studio .NET 2002): the four images of the 1.3 beta multiplayer
+(protocol 3, Feb 2004) and the four of the single player that the 1.0, 1.1 and 1.2 releases ship
+(the beta was a multiplayer-only patch).
 
 Run every command below from the root of your checkout of this tag, wherever it is. Getting the
 source and the Visual Studio build are in [README.md](README.md).
@@ -15,8 +16,8 @@ source and the Visual Studio build are in [README.md](README.md).
   SDK). It is Microsoft's and not redistributable, so the repository does not include it: step 1
   sets it up from your own copy of the media. You are responsible for your right to use it and for
   where it comes from.
-* Nothing from the game. Your own retail 1.2 files are only needed if you want to compare the result
-  with them (step 3).
+* Nothing from the game. Your own retail 1.3 beta files are only needed if you want to compare the
+  result with them (step 3).
 
 ## 1. Set up the compiler (once)
 
@@ -53,38 +54,39 @@ When it ends it lists each image with its sha256, and every line should end in `
 recorded original`: the hashes are the ones in the tables below. The exit status is 1 if any image
 failed to build or differs.
 
-The result is in `release/1.2/`, laid out like the game folder, with each image's PDB and map:
+The result is in `release/1.3(beta)/`, laid out like the game folder, with each image's PDB and map:
 
 | file | where it goes |
 | --- | --- |
 | `CoDMP.exe`, `CoDSP.exe`, `gamex86.dll`, `cgamex86.dll`, `uix86.dll` | the game folder |
 | `main/game_mp_x86.dll`, `main/cgame_mp_x86.dll`, `main/ui_mp_x86.dll` | the game's `main/` folder |
 
-Each image's build log is in `release/1.2/logs/`. The intermediate build folders are removed when
-the build ends (`--keep` keeps them).
+Each image's build log is in `release/1.3(beta)/logs/`. The intermediate build folders are removed
+when the build ends (`--keep` keeps them).
 
 ## 3. Compare with your own game (optional)
 
 ```
-python -I tools/build.py --original "<your Call of Duty 1.2 folder>"
+python -I tools/build.py --original "<your Call of Duty 1.3 beta folder>"
 ```
 
 The folder holds `CoDMP.exe` and the three `*_mp_x86.dll` (flat or under `main/`), and the
 single-player executable and DLLs next to `CoDMP.exe`, as in the game folder. After the build, each
 image is reported as PASS or FAIL, and the exit status is 1 on any FAIL. `CoDSP.exe` is reported as
-not comparable: the retail file is encrypted (see below). Nothing from the game is read without
-`--original`, and the build never runs what it builds.
+not comparable: the retail file is encrypted (see below). The beta patch ships no single-player
+files: if the single-player DLLs are not in the folder, they are reported as not compared. Nothing
+from the game is read without `--original`, and the build never runs what it builds.
 
 ## The expected hashes
 
-Multiplayer 1.2:
+Multiplayer 1.3 beta:
 
-| image | sha256 of the retail 1.2 file (and of the rebuilt one) |
+| image | sha256 of the retail 1.3 beta file (and of the rebuilt one) |
 | --- | --- |
-| CoDMP.exe | `9f7884eb80b7623fea59c7d64f63fa0f6f5dbb39f1989a36407abb6256444f49` |
-| game_mp_x86.dll | `b9080aff3a2ceac582cc530141d44057c12569591c0f1e9348c73846a872cea4` |
-| cgame_mp_x86.dll | `fd487a4de4248731582b638bc97753db57fe28919affd75fc129659fe8317f07` |
-| ui_mp_x86.dll | `85a19af103dc8a0753cf4c48958c70ed571e706f659b4a408a7a8f055c66dbac` |
+| CoDMP.exe | `99b33483939254efea2cf14ce5b81ae87008b921c25f5c172c1c7695f1910f8e` |
+| game_mp_x86.dll | `de20d1806b10ac5e10c366e36f46f0bf42e8f619578687cc4ce1e2fd4a6d63a9` |
+| cgame_mp_x86.dll | `6bcf7f0766445a8930d1a428ed93c1b36ed58f5e49360409a65845c8d6d9893c` |
+| ui_mp_x86.dll | `d8475ed37c271d085c2a78dd4b184caf74e656a3c4b2abca7c25641cfe725204` |
 
 Single player (the 1.0-1.2 releases):
 
@@ -141,8 +143,13 @@ images compile from a copy of the source with the single-player blocks taken out
 multiplayer source, and both sides from copies without the blocks marked "newer compilers only".
 Nothing on the single-player side of a shared file can move a multiplayer byte.
 
-**This patch.** `tools/layout/VERSION` (1.2) names the multiplayer patch. `tools/layout/SP_VERSION`
-is absent, which means the single player of the 1.0-1.2 releases (the tools call it 1.1).
+**This patch.** `tools/layout/VERSION` (1.3(beta)) names the multiplayer patch.
+`tools/layout/SP_VERSION` is absent, which means the single player of the 1.0-1.2 releases (the
+tools call it 1.1).
+
+The beta's import libraries were made with a newer toolset (Implib710), which only changes the
+import hint values: `tools/layout/import_libraries.json` records the retail hints, and the build
+links with copies of the compiler's import libraries that have those hints patched in.
 
 ## What the tree holds
 

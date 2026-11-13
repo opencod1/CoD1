@@ -489,7 +489,7 @@ void R_RotateForModelEntity( trRefEntity_t *ent, viewParms_t *viewParms, orienta
 }
 
 void R_RotateForEntity( trRefEntity_t *ent, viewParms_t *viewParms, orientationr_t *entOr ) {
-	if ( ent->e.reType == 1 || ent->e.reType == 2 || ent->e.reType == 0 )
+	if ( ent->e.reType == RT_DOBJ || ent->e.reType == RT_STATICMODEL || ent->e.reType == RT_MODEL )
 		R_RotateForModelEntity( ent, viewParms, entOr );
 	else
 		*entOr = viewParms->world;
@@ -827,7 +827,7 @@ int R_GetPortalOrientations( drawSurf_t *drawSurf, int entityNum, orientation_t 
 	/* locate the portal entity closest to this plane */
 	for ( i = 0; i < tr.refdef.num_entities; i++ ) {
 		e = &tr.refdef.entities[i];
-		if ( e->e.reType != 11 )
+		if ( e->e.reType != RT_PORTALSURFACE )
 			continue;
 
 		d = DotProduct( e->e.origin, originalPlane.normal ) - originalPlane.dist;
@@ -912,7 +912,7 @@ int IsMirror( drawSurf_t *drawSurf, int entityNum ) {
 
 	for ( i = 0; i < tr.refdef.num_entities; ++i ) {
 		e = &tr.refdef.entities[i];
-		if ( e->e.reType != 11 )
+		if ( e->e.reType != RT_PORTALSURFACE )
 			continue;
 
 		d = DotProduct( e->e.origin, plane.normal ) - plane.dist;

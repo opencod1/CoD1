@@ -887,9 +887,8 @@ qboolean StuckInClient( gentity_t *ent ) {
 		if ( !other->inuse ) {
 			continue;
 		}
-		// note: this bails out of the whole scan instead of skipping the entity
 		if ( !( other->client->ps.pm_flags & PMF_INWORLD ) ) {
-			return qfalse;
+			continue;
 		}
 		if ( other->client->sess.sessionState != STATE_PLAYING ) {
 			continue;
@@ -994,13 +993,7 @@ gentity_t.controller for a player
 ==============
 */
 void G_PlayerController( gentity_t *self, unsigned int *partBits ) {
-	struct {
-		clientInfo_t *ci;
-		gentity_t *ent;
-	} player;
-	player.ci = &bgs.clientinfo[self->s.clientNum];
-	player.ent = self;
-	BG_Player_DoControllers( player.ent, player.ci, &player.ent->s, (int *)partBits );
+	BG_Player_DoControllers( self, &self->s, (int *)partBits, &bgs.clientinfo[self->s.clientNum] );
 }
 
 /*
@@ -1191,5 +1184,27 @@ void ClientEndFrame( gentity_t *ent ) {
 				trap_XModelDebugBoxes( ent );
 			}
 		}
+	}
+}
+
+/*
+==============
+G_PlayerEvent
+
+The server keeps the shooter's gun kick in step with the client
+==============
+*/
+void G_PlayerEvent( int clientNum, int event ) {
+	gclient_t *client;
+	vec3_t kickAVel;
+
+	client = g_entities[clientNum].client;
+	switch ( event ) {
+	case EV_FIRE_WEAPON:
+	case EV_FIRE_WEAPONB:
+	case EV_FIRE_WEAPON_LASTSHOT:
+	case EV_FIRE_WEAPON_MG42:
+		BG_WeaponFireRecoil( &client->ps, client->vGunSpeed, kickAVel );
+		break;
 	}
 }

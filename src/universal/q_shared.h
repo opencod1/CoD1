@@ -529,7 +529,6 @@ typedef struct playerState_s {
 #else
 	objective_t objective[16];
 	hudElemState_t hud;
-	int ping;                       // server to game info for scoreboard
 	int deltaTime;
 #endif
 } playerState_t;

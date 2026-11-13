@@ -392,9 +392,6 @@ qboolean ConsoleCommand( void ) {
 			trap_SendServerCommand( -1, 0, va( "e \"GAME_SERVER\x15: %s\"", ConcatArgs( 1 ) ) );
 			return qtrue;
 		}
-		// everything else will also be printed as a say command
-		trap_SendServerCommand( -1, 0, va( "e \"GAME_SERVER\x15: %s\"", ConcatArgs( 0 ) ) );
-		return qtrue;
 	}
 
 	return qfalse;

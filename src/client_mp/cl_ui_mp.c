@@ -24,30 +24,42 @@ void GetClientState( uiClientState_t *state ) {
 #define SERVERCACHE_SIZE \
 	( sizeof( cls.globalServers ) + sizeof( cls.favoriteServers ) + sizeof( cls.globalServerAddresses ) )
 
+static qboolean LAN_LoadCachedServersInternal( fileHandle_t f ) {
+	int size;
+
+	if ( FS_Read( &cls.numglobalservers, 4, f ) != 4 )
+		return qfalse;
+	else if ( FS_Read( &cls.numfavoriteservers, 4, f ) != 4 )
+		return qfalse;
+	else if ( FS_Read( &cls.numGlobalServerAddresses, 4, f ) != 4 )
+		return qfalse;
+	else if ( FS_Read( &size, 4, f ) != 4 )
+		return qfalse;
+	else if ( size != SERVERCACHE_SIZE )
+		return qfalse;
+	else if ( FS_Read( cls.globalServers, sizeof( cls.globalServers ), f ) != sizeof( cls.globalServers ) )
+		return qfalse;
+	else if ( FS_Read( cls.favoriteServers, sizeof( cls.favoriteServers ), f ) != sizeof( cls.favoriteServers ) )
+		return qfalse;
+	else
+		return FS_Read( cls.globalServerAddresses, sizeof( cls.globalServerAddresses ), f ) == sizeof( cls.globalServerAddresses );
+}
+
 void LAN_LoadCachedServers( void ) {
 	fileHandle_t f;
-	int          size;
+	qboolean     loaded;
 
+	if ( FS_SV_FOpenFileRead( "servercache.dat", &f ) ) {
+		loaded = LAN_LoadCachedServersInternal( f );
+		FS_FCloseFile( f );
+		if ( loaded ) {
+			qsort( cls.globalServers, cls.numglobalservers, sizeof( cls.globalServers[0] ), CL_CompareAdrSigned );
+			return;
+		}
+	}
 	cls.numglobalservers = 0;
 	cls.numfavoriteservers = 0;
 	cls.numGlobalServerAddresses = 0;
-
-	if ( FS_SV_FOpenFileRead( "servercache.dat", &f ) ) {
-		FS_Read( &cls.numglobalservers, 4, f );
-		FS_Read( &cls.numfavoriteservers, 4, f );
-		FS_Read( &cls.numGlobalServerAddresses, 4, f );
-		FS_Read( &size, 4, f );
-		if ( size == SERVERCACHE_SIZE ) {
-			FS_Read( cls.globalServers, sizeof( cls.globalServers ), f );
-			FS_Read( cls.favoriteServers, sizeof( cls.favoriteServers ), f );
-			FS_Read( cls.globalServerAddresses, sizeof( cls.globalServerAddresses ), f );
-		} else {
-			cls.numglobalservers = 0;
-			cls.numfavoriteservers = 0;
-			cls.numGlobalServerAddresses = 0;
-		}
-		FS_FCloseFile( f );
-	}
 }
 
 void LAN_SaveServersToCache( void ) {
@@ -78,7 +90,7 @@ void LAN_ResetPings( int source ) {
 			break;
 		case AS_GLOBAL:
 			servers = cls.globalServers;
-			count   = MAX_GLOBAL_SERVERS;
+			count   = cls.numglobalservers;
 			break;
 		case AS_FAVORITES:
 			servers = cls.favoriteServers;
@@ -129,6 +141,8 @@ int LAN_AddServer( int source, char *name, char *address ) {
 			Q_strncpyz( servers[*count].hostName, name, sizeof( servers[*count].hostName ) );
 			servers[*count].visible = qtrue;
 			( *count )++;
+			if ( source == AS_GLOBAL )
+				qsort( cls.globalServers, cls.numglobalservers, sizeof( cls.globalServers[0] ), CL_CompareAdrSigned );
 			return 1;
 		}
 		return 0;   /* already in the list */
@@ -192,7 +206,7 @@ void LAN_GetServerAddressString( int source, int n, char *buf, int buflen ) {
 			}
 			break;
 		case AS_GLOBAL:
-			if ( n >= 0 && n < MAX_GLOBAL_SERVERS ) {
+			if ( n >= 0 && n < cls.numglobalservers ) {
 				Q_strncpyz( buf, NET_AdrToString( cls.globalServers[n].adr ), buflen );
 				return;
 			}
@@ -219,7 +233,7 @@ void LAN_GetServerInfo( int source, int n, char *buf, int buflen ) {
 				server = &cls.localServers[n];
 			break;
 		case AS_GLOBAL:
-			if ( n >= 0 && n < MAX_GLOBAL_SERVERS )
+			if ( n >= 0 && n < cls.numglobalservers )
 				server = &cls.globalServers[n];
 			break;
 		case AS_FAVORITES:
@@ -265,7 +279,7 @@ static int LAN_GetServerPing( int source, int n ) {
 				server = &cls.localServers[n];
 			break;
 		case AS_GLOBAL:
-			if ( n >= 0 && n < MAX_GLOBAL_SERVERS )
+			if ( n >= 0 && n < cls.numglobalservers )
 				server = &cls.globalServers[n];
 			break;
 		case AS_FAVORITES:
@@ -278,102 +292,109 @@ static int LAN_GetServerPing( int source, int n ) {
 	return -1;
 }
 
-serverInfo_t *LAN_GetServerPtr( int n, int source ) {
+static serverInfo_t *LAN_GetServerPtr( int source, int n ) {
 	switch ( source ) {
 		case AS_LOCAL:
 			if ( n >= 0 && n < MAX_OTHER_SERVERS )
 				return &cls.localServers[n];
 			break;
 		case AS_GLOBAL:
-			if ( n >= 0 && n < MAX_GLOBAL_SERVERS )
+			if ( n >= 0 && n < cls.numglobalservers )
 				return &cls.globalServers[n];
 			break;
 		case AS_FAVORITES:
 			if ( n >= 0 && n < MAX_OTHER_SERVERS )
 				return &cls.favoriteServers[n];
 			break;
-		default:
-			break;
 	}
 	return NULL;
 }
 
-int LAN_CompareServers( int source, int sortKey, int reverse, unsigned int n1, unsigned int n2 ) {
-	serverInfo_t *s1;
-	serverInfo_t *s2;
-	int           result;
+int LAN_CompareServers( int source, int sortKey, int sortDir, int s1, int s2 ) {
+	int           res;
+	serverInfo_t *server1;
+	serverInfo_t *server2;
 
-	s1 = LAN_GetServerPtr( n1, source );
-	s2 = LAN_GetServerPtr( n2, source );
-	if ( !s1 || !s2 )
+	server1 = LAN_GetServerPtr( source, s1 );
+	server2 = LAN_GetServerPtr( source, s2 );
+	if ( !server1 || !server2 )
 		return 0;
 
-	result = 0;
+	res = 0;
 	switch ( sortKey ) {
 		case SORT_PASSWORD:
-			if ( s1->password == s2->password )
-				result = 0;
-			else
-				result = s1->password ? 1 : -1;
-			break;
+			if ( server1->password == server2->password )
+				break;
+			res = server1->password ? 1 : -1;
+			goto done;
 		case SORT_HARDWARE:
 			/* an unknown hardware type sorts last */
-			if ( s1->hardware < s2->hardware )
-				result = !s1->hardware ? 1 : -1;
-			else if ( s1->hardware > s2->hardware )
-				result = s2->hardware ? 1 : -1;
+			if ( server1->hardware < server2->hardware )
+				res = !server1->hardware ? 1 : -1;
+			else if ( server1->hardware > server2->hardware )
+				res = server2->hardware ? 1 : -1;
 			else
-				result = 0;
-			break;
+				break;
+			goto done;
 		case SORT_HOST:
-			result = Q_stricmp( s1->hostName, s2->hostName );
-			break;
+			res = Q_stricmp( server1->hostName, server2->hostName );
+			if ( !res )
+				break;
+			goto done;
 		case SORT_MAP:
-			result = Q_stricmp( s1->mapName, s2->mapName );
-			break;
+			res = Q_stricmp( server1->mapName, server2->mapName );
+			if ( !res )
+				break;
+			goto done;
 		case SORT_CLIENTS:
-			if ( s1->clients < s2->clients )
-				result = -1;
-			else if ( s1->clients > s2->clients )
-				result = 1;
+			if ( server1->clients < server2->clients )
+				res = -1;
+			else if ( server1->clients > server2->clients )
+				res = 1;
 			else
-				result = 0;
-			break;
+				res = 0;
+			if ( !res )
+				break;
+			goto done;
 		case SORT_GAME:
-		{
-			int cmp = Q_stricmp( s1->gameType, s2->gameType );
-			if ( cmp < 0 )
-				result = -1;
-			else if ( cmp > 0 )
-				result = 1;
+			res = Q_stricmp( server1->gameType, server2->gameType );
+			if ( res < 0 )
+				res = -1;
+			else if ( res > 0 )
+				res = 1;
 			else
-				result = 0;
-			break;
-		}
+				break;
+			goto done;
 		case SORT_MOD:
-			if ( s1->mod == s2->mod )
-				result = 0;
-			else
-				result = s1->mod ? 1 : -1;
-			break;
+			if ( server1->mod == server2->mod )
+				break;
+			res = server1->mod ? 1 : -1;
+			goto done;
 		case SORT_PING:
-			if ( s1->ping < s2->ping )
-				result = -1;
-			else if ( s1->ping > s2->ping )
-				result = 1;
-			else
-				result = 0;
-			break;
+			goto sortPing;
+		default:
+			goto done;
 	}
 
-	if ( reverse ) {
-		if ( result < 0 )
+	/* ties go by ping, always ascending */
+	sortDir = 0;
+sortPing:
+	if ( server1->ping < server2->ping )
+		res = -1;
+	else if ( server1->ping > server2->ping )
+		res = 1;
+	else
+		res = 0;
+
+done:
+	if ( sortDir ) {
+		if ( res < 0 )
 			return 1;
-		if ( result > 0 )
+		if ( res > 0 )
 			return -1;
 		return 0;
 	}
-	return result;
+	return res;
 }
 
 int LAN_GetPingQueueCount() {
@@ -392,7 +413,7 @@ void LAN_GetPingInfo( int n, char *buf, int buflen ) {
 	CL_GetPingInfo( n, buf, buflen );
 }
 
-void LAN_MarkServerVisible( int source, int n, int visible ) {
+void LAN_MarkServerVisible( int source, int n, qboolean visible ) {
 	Com_PumpMessageLoop();
 
 	if ( n == -1 ) {
@@ -405,7 +426,7 @@ void LAN_MarkServerVisible( int source, int n, int visible ) {
 				break;
 			case AS_GLOBAL:
 				server = &cls.globalServers[0];
-				count  = MAX_GLOBAL_SERVERS;
+				count  = cls.numglobalservers;
 				break;
 			case AS_FAVORITES:
 				server = &cls.favoriteServers[0];
@@ -422,7 +443,7 @@ void LAN_MarkServerVisible( int source, int n, int visible ) {
 					cls.localServers[n].visible = visible;
 				break;
 			case AS_GLOBAL:
-				if ( n >= 0 && n < MAX_GLOBAL_SERVERS )
+				if ( n >= 0 && n < cls.numglobalservers )
 					cls.globalServers[n].visible = visible;
 				break;
 			case AS_FAVORITES:
@@ -440,7 +461,7 @@ static int LAN_ServerIsVisible( int source, int n ) {
 				return cls.localServers[n].visible;
 			break;
 		case AS_GLOBAL:
-			if ( n >= 0 && n < MAX_GLOBAL_SERVERS )
+			if ( n >= 0 && n < cls.numglobalservers )
 				return cls.globalServers[n].visible;
 			break;
 		case AS_FAVORITES:

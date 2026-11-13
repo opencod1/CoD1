@@ -56,7 +56,7 @@ void DeathmatchScoreboardMessage( gentity_t *ent ) {
 		if ( cl->sess.connected == CON_CONNECTING ) {
 			ping = -1;
 		} else {
-			ping = cl->ps.ping < 999 ? cl->ps.ping : 999;
+			ping = trap_GetClientPing( level.sortedClients[i] );
 		}
 
 		Com_sprintf( entry, sizeof( entry ), " %i %i %i %i %i",
@@ -781,7 +781,8 @@ void G_Say( gentity_t *ent, gentity_t *target, int mode, const char *chatText ) 
 	switch ( mode ) {
 	default:
 	case SAY_ALL:
-		G_LogPrintf( "say: %s: %s\n", name, chatText );
+		G_LogPrintf( "say;%d;%d;%s;%s\n", trap_GetGuid( ent->s.number ), ent->s.number,
+					 name, chatText );
 		Com_sprintf( text2, sizeof( text2 ), "%s%s%s: ", prefix, name, "^7" );
 		color = COLOR_WHITE;
 		break;
@@ -792,7 +793,8 @@ void G_Say( gentity_t *ent, gentity_t *target, int mode, const char *chatText ) 
 		} else {
 			teamName = "GAME_ALLIES";
 		}
-		G_LogPrintf( "sayteam: %s: %s\n", name, chatText );
+		G_LogPrintf( "sayteam;%d;%d;%s;%s\n", trap_GetGuid( ent->s.number ), ent->s.number,
+					 name, chatText );
 		if ( Team_GetLocationMsg( ent, location, sizeof( location ) ) ) {
 			Com_sprintf( text2, sizeof( text2 ), "%s(\x14%s\x15)%s%s (\x14%s\x15): ",
 						 prefix, teamName, name, "^7", location );
@@ -865,6 +867,8 @@ static void Cmd_Tell_f( gentity_t *ent ) {
 	gentity_t   *target;
 	char        *p;
 	char arg[MAX_STRING_CHARS];
+	char name[64];
+	char targetName[64];
 
 	if ( trap_Argc() < 2 ) {
 		return;
@@ -883,8 +887,14 @@ static void Cmd_Tell_f( gentity_t *ent ) {
 
 	p = ConcatArgs( 2 );
 
-	G_LogPrintf( "tell: %s to %s: %s\n", ent->client->sess.cs.name,
-				 target->client->sess.cs.name, p );
+	Q_strncpyz( name, ent->client->sess.cs.name, sizeof( name ) );
+	Q_CleanStr( name );
+	Q_strncpyz( targetName, target->client->sess.cs.name, sizeof( targetName ) );
+	Q_CleanStr( targetName );
+
+	G_LogPrintf( "tell;%d;%d;%s;%d;%d;%s;%s\n",
+				 trap_GetGuid( ent->s.number ), ent->s.number, name,
+				 trap_GetGuid( target->s.number ), target->s.number, targetName, p );
 	G_Say( ent, target, SAY_TELL, p );
 	G_Say( ent, ent, SAY_TELL, p );
 }

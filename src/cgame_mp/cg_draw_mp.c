@@ -17,8 +17,6 @@ extern vec4_t colorWhite;
 #define COLOR_BLUE      '4'
 #define ColorIndex( c ) ( ( (c) - '0' ) & 7 )
 
-double      BG_GetMinSpreadForWeapon( int time, const playerState_t *ps, int weaponIndex );
-
 void        Menus_CloseByName( const char *p );
 void        Menu_PaintAll( void );
 void        Controls_GetConfig( void );
@@ -1207,7 +1205,7 @@ static void CG_DrawCrosshair( void ) {
 	}
 	trap_R_SetColor( color );
 
-	minSpread = BG_GetMinSpreadForWeapon( cg.snap->serverTime, &cg.predictedPlayerState, weapnum );
+	minSpread = BG_GetMinSpreadForWeapon( &cg.predictedPlayerState, weapnum, cg.snap->serverTime );
 	spread = ( cg.weaponInfo->hipSpreadMax - minSpread )
 			 * ( cg.predictedPlayerState.aimSpreadScale * ( 1.0f / 255.0f ) ) + minSpread;
 	spread *= scale;

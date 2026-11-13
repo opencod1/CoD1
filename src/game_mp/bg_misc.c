@@ -10,6 +10,9 @@
 
 #include "g_public.h"
 #include "bg_public.h"
+#ifndef CGAMEDLL
+#include "g_local.h"
+#endif
 
 void QDECL Com_Error( int level, const char *fmt, ... );
 int Q_stricmp( const char *s1, const char *s2 );
@@ -701,6 +704,9 @@ void BG_PlayerStateToEntityState( playerState_t *ps, entityState_t *s, qboolean 
 
 	for ( i = ps->oldEventSequence; i != ps->eventSequence; i++ ) {
 		event = ps->events[i & ( MAX_EVENTS - 1 )];
+#ifndef CGAMEDLL
+		G_PlayerEvent( s->number, event );
+#endif
 		for ( j = 0; pEventSingleClientList[j] > 0; j++ ) {
 			if ( pEventSingleClientList[j] == event ) {
 				break;
@@ -760,6 +766,9 @@ void BG_PlayerStateToEntityStateExtrapolate( playerState_t *ps, entityState_t *s
 	}
 	for ( i = ps->oldEventSequence; i != ps->eventSequence; i++ ) {
 		event = ps->events[i & ( MAX_EVENTS - 1 )];
+#ifndef CGAMEDLL
+		G_PlayerEvent( s->number, event );
+#endif
 		for ( j = 0; pEventSingleClientList[j] > 0; j++ ) {
 			if ( pEventSingleClientList[j] == event ) {
 				break;

@@ -275,7 +275,7 @@ const netField_t msg_playerStateFields[MSG_PLAYERSTATE_FIELDS] = {
 	{ "grenadeTimeLeft",        52, -16 },
 	{ "pm_time",                16, -16 },
 	{ "iFoliageSoundTime",      56, 32 },
-	{ "deltaTime",            8396, 32 },
+	{ "deltaTime",            8392, 32 },
 	{ "serverCursorHint",      900,  8 },
 	{ "serverCursorHintVal",   904,  8 },
 	{ "shellshockIndex",       988,  4 },
