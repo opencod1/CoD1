@@ -227,7 +227,7 @@ void G_setfog( const char *fogString ) {
 	if ( sscanf( fogString, "%f %f %f %f %f %f %f", &fogNear, &fogFar, &fogScalar,
 				 &fogColor[0], &fogColor[1], &fogColor[2], &fogTime ) == 7
 		 && fogScalar >= 1.0f ) {
-		level.fFogOpaqueDist = fogFar * 0.828f;
+		level.fFogOpaqueDist = fogNear + ( fogFar - fogNear );
 		level.fFogOpaqueDistSqrd = level.fFogOpaqueDist * level.fFogOpaqueDist;
 	}
 }
@@ -637,6 +637,7 @@ Cmd_FollowCycle_f
 qboolean Cmd_FollowCycle_f( gentity_t *ent, int dir ) {
 	int clientnum;
 	int original;
+	clientState_t cs;
 	playerState_t ps;
 
 	if ( dir != 1 && dir != -1 ) {
@@ -661,7 +662,11 @@ qboolean Cmd_FollowCycle_f( gentity_t *ent, int dir ) {
 			clientnum = level.maxclients - 1;
 		}
 
-		if ( !trap_GetArchivedPlayerState( clientnum, &ent->client->sess.archiveTime, &ps ) ) {
+		if ( !trap_GetArchivedClientInfo( clientnum, &ent->client->sess.archiveTime, &ps, &cs ) ) {
+			continue;
+		}
+
+		if ( !G_ClientCanSpectateTeam( ent->client, cs.team ) ) {
 			continue;
 		}
 
@@ -741,6 +746,7 @@ void G_Say( gentity_t *ent, gentity_t *target, int mode, const char *chatText ) 
 	// don't let text be too long for malicious reasons
 	char text[MAX_SAY_TEXT];
 	const char  *teamName;
+	const char  *teamColor;
 
 	if ( mode == SAY_TEAM ) {
 		if ( ent->client->sess.cs.team != TEAM_AXIS
@@ -752,12 +758,24 @@ void G_Say( gentity_t *ent, gentity_t *target, int mode, const char *chatText ) 
 	Q_strncpyz( name, ent->client->sess.cs.name, sizeof( name ) );
 	Q_CleanStr( name );
 
+	switch ( ent->client->sess.cs.team ) {
+	case TEAM_ALLIES:
+		teamColor = "^8";
+		break;
+	case TEAM_AXIS:
+		teamColor = "^9";
+		break;
+	default:
+		teamColor = "";
+		break;
+	}
+
 	if ( ent->client->sess.cs.team == TEAM_SPECTATOR ) {
 		Com_sprintf( prefix, sizeof( prefix ), "\x15(\x14GAME_SPECTATOR\x15)" );
-	} else if ( ent->health <= 0 ) {
-		Com_sprintf( prefix, sizeof( prefix ), "\x15(\x14GAME_DEAD\x15)" );
+	} else if ( ent->client->sess.sessionState != STATE_PLAYING ) {
+		Com_sprintf( prefix, sizeof( prefix ), "\x15%s(\x14GAME_DEAD\x15)", teamColor );
 	} else {
-		Com_sprintf( prefix, sizeof( prefix ), "\x15" );
+		Com_sprintf( prefix, sizeof( prefix ), "\x15%s", teamColor );
 	}
 
 	switch ( mode ) {
@@ -1014,8 +1032,7 @@ static void Cmd_GameCommand_f( gentity_t *ent ) {
 	if ( player < 0 || player >= MAX_CLIENTS ) {
 		return;
 	}
-	// off by one: order == the count passes
-	if ( order < 0 || order > sizeof( gc_orders ) / sizeof( char * ) ) {
+	if ( order < 0 || order >= sizeof( gc_orders ) / sizeof( char * ) ) {
 		return;
 	}
 	G_Say( ent, &g_entities[player], SAY_TELL, gc_orders[order] );
@@ -1040,12 +1057,12 @@ Cmd_CallVote_f
 void Cmd_CallVote_f( gentity_t *ent ) {
 	int i;
 	int clientNum;
+	qboolean allowed;
 	char arg1[256];
 	char arg2[256];
 	char arg3[256];
 	char cleanName[64];
 	vmCvar_t mapname;
-	qboolean allowed;
 
 	if ( !g_allowVote.integer ) {
 		trap_SendServerCommand( ent - g_entities, 0, "e \"GAME_VOTINGNOTENABLED\"" );
@@ -1090,12 +1107,17 @@ void Cmd_CallVote_f( gentity_t *ent ) {
 		allowed = qtrue;
 	} else if ( !Q_stricmp( arg1, "clientkick" ) ) {
 		allowed = qtrue;
+	} else if ( !Q_stricmp( arg1, "tempBanUser" ) ) {
+		allowed = qtrue;
+	} else if ( !Q_stricmp( arg1, "tempBanClient" ) ) {
+		allowed = qtrue;
 	} else {
 		trap_SendServerCommand( ent - g_entities, 0, "e \"GAME_INVALIDVOTESTRING\"" );
 		trap_SendServerCommand( ent - g_entities, 0,
 								"e \"GAME_VOTECOMMANDSARE\x15 map_restart, map_rotate, "
 								"map <mapname>, g_gametype <typename>, typemap <typename> "
-								"<mapname>, kick <player>, clientkick <clientnum>\"" );
+								"<mapname>, kick <player>, clientkick <clientnum>, "
+								"tempBanUser <player>, tempBanClient <clientNum>\"" );
 		return;
 	}
 
@@ -1120,6 +1142,10 @@ void Cmd_CallVote_f( gentity_t *ent ) {
 		}
 
 		trap_Argv( 3, arg3, sizeof( arg3 ) );
+		if ( !trap_MapExists( arg3 ) ) {
+			trap_SendServerCommand( ent - g_entities, 0, "e \"\x15the server doesn't have that map\"" );
+			return;
+		}
 		trap_Cvar_Register( &mapname, "mapname", "", CVAR_SERVERINFO | CVAR_ROM );
 		if ( !Q_stricmp( arg3, mapname.string ) ) {
 			arg3[0] = 0;
@@ -1169,13 +1195,18 @@ void Cmd_CallVote_f( gentity_t *ent ) {
 		Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ),
 					 "GAME_VOTE_NEXTMAP" );
 	} else if ( !Q_stricmp( arg1, "map" ) ) {
+		if ( !trap_MapExists( arg2 ) ) {
+			trap_SendServerCommand( ent - g_entities, 0, "e \"\x15the server doesn't have that map\"" );
+			return;
+		}
 		Com_sprintf( level.voteString, sizeof( level.voteString ), "%s %s", arg1, arg2 );
 		Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ),
 					 "GAME_VOTE_MAP\x15%s", arg2 );
-	} else if ( !Q_stricmp( arg1, "kick" ) || !Q_stricmp( arg1, "clientkick" ) ) {
+	} else if ( !Q_stricmp( arg1, "kick" ) || !Q_stricmp( arg1, "clientkick" )
+				|| !Q_stricmp( arg1, "tempBanUser" ) || !Q_stricmp( arg1, "tempBanClient" ) ) {
 		clientNum = MAX_CLIENTS;
 
-		if ( !Q_stricmp( arg1, "kick" ) ) {
+		if ( !Q_stricmp( arg1, "kick" ) || !Q_stricmp( arg1, "tempBanUser" ) ) {
 			// check for a name match
 			for ( i = 0 ; i < MAX_CLIENTS ; i++ ) {
 				if ( level.clients[i].sess.connected != CON_CONNECTED ) {
@@ -1203,15 +1234,14 @@ void Cmd_CallVote_f( gentity_t *ent ) {
 			return;
 		}
 
-		Com_sprintf( level.voteString, sizeof( level.voteString ),
-					 "clientkick \"%d\"", clientNum );
+		// both temp ban votes ban by client number
+		Com_sprintf( level.voteString, sizeof( level.voteString ), "%s \"%d\"",
+					 ( arg1[0] == 't' || arg1[0] == 'T' ) ? "tempBanClient" : "clientkick", clientNum );
 		Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ),
 					 "GAME_VOTE_KICK\x15(%i)%s", clientNum,
 					 level.clients[clientNum].sess.cs.name );
 	} else {
-		Com_sprintf( level.voteString, sizeof( level.voteString ), "%s \"%s\"", arg1, arg2 );
-		Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ),
-					 "\x15%s", level.voteString );
+		return;
 	}
 
 	trap_SendServerCommand( -1, 0,

@@ -828,16 +828,17 @@ void BG_PlayerStateToEntityStateExtrapolate( playerState_t *ps, entityState_t *s
 ========================
 BG_CheckProneValid
 
-Is there room for a 60 unit long prone body at origin, lying along yaw?
+Is there room for a prone body proneFeetDist long at origin, lying along yaw?
 Also returns the pose the ground gives it.
 
 The body is sampled at three points: the rear (the origin), the middle (24
 units forward) and the front.  Each one is dropped onto the ground; the three
 hits must be connected, must not fold too sharply, and the front of the body
 must have room.  On success groundOffset/pitchDown/pitchUp describe the pose.
+Ground too steep to walk on under any of the samples is never valid.
 
 allowFallback is set while standing on something.  Without it only the forward
-body trace has to pass, and the pose is flat.
+body trace has to pass, and the pose is flat when the ground isn't usable.
 ========================
 */
 int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float height,

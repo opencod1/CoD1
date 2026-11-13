@@ -725,7 +725,10 @@ void R_CreateStaticModel( world_t *unused, char *name, float *origin, float *ang
 	dobjModel.negativeModelIndex = modelHandle;
 	dobjModel.model = tr.models[modelHandle]->xmodel;
 	dobjModel.tagName = 0;
-	DObjCreate( &dobjModel, 1u, 0, &dobj, 0 );
+#ifndef SINGLEPLAYER
+	dobjModel.ignoreCollision = 0;
+#endif
+	DObjCreate( &dobjModel, 1, 0, &dobj, 0 );
 	evalStorage = alloca( 96 * dobj.numBones + 64 );
 	DObjCreateSkel( (void *)(((unsigned int)evalStorage + 15) & ~15), &dobj );
 	Com_Memset( partBits, 255, sizeof( partBits ) );
@@ -789,19 +792,33 @@ void R_AddStaticModelToWorld( worldStaticModel_t *source ) {
 	} else {
 		/* no shared template: build a DObj so the surfaces can be enumerated later */
 		short  modelHandle;
+#ifdef SINGLEPLAYER
 		int    dobjModel[3];   /* a DObjModel */
+#else
+		DObjModel  dobjModel;
+#endif
 		int    partBits[4];
 		void  *evalStorage;
 		int    skelSize;
 		DObj  *obj;
 
 		reType = 1;
+#ifdef SINGLEPLAYER
 		obj = (DObj *)ri.Hunk_Alloc( 88 );
 		modelHandle = RE_RegisterModel( va( "xmodel/%s", source->name ), 7 );
 		((DObjModel *)dobjModel)->negativeModelIndex = modelHandle;
 		dobjModel[0] = (int)tr.models[modelHandle]->xmodel;
 		dobjModel[1] = 0;
-		DObjCreate( (DObjModel *)dobjModel, 1u, 0, obj, 0 );
+		DObjCreate( (DObjModel *)dobjModel, 1, 0, obj, 0 );
+#else
+		obj = (DObj *)ri.Hunk_Alloc( sizeof( DObj ) );
+		modelHandle = RE_RegisterModel( va( "xmodel/%s", source->name ), 7 );
+		dobjModel.negativeModelIndex = modelHandle;
+		dobjModel.model = tr.models[modelHandle]->xmodel;
+		dobjModel.tagName = 0;
+		dobjModel.ignoreCollision = 0;
+		DObjCreate( &dobjModel, 1, 0, obj, 0 );
+#endif
 		dobj = obj;
 		skelSize = 96 * obj->numBones + 48;
 		evalStorage = (void *)ri.Hunk_Alloc( skelSize );
@@ -884,7 +901,10 @@ void R_FinishLoadingStaticModels( void ) {
 			dobjModel.negativeModelIndex = modelHandle;
 			dobjModel.model = tr.models[modelHandle]->xmodel;
 			dobjModel.tagName = 0;
-			DObjCreate( &dobjModel, 1u, 0, &dobj, 0 );
+#ifndef SINGLEPLAYER
+			dobjModel.ignoreCollision = 0;
+#endif
+			DObjCreate( &dobjModel, 1, 0, &dobj, 0 );
 			skelSize=96*dobj.numBones+48;evalStorage=(void *)ri.Hunk_AllocateTempMemory( skelSize );
 			DObjCreateSkel( evalStorage, &dobj );
 			Com_Memset( partBits, 255, sizeof( partBits ) );

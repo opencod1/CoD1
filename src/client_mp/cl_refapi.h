@@ -26,5 +26,6 @@ extern refexport_t  re;
 #define re_Text_ConsolePaint         re.Text_ConsolePaint
 
 refexport_t *GetRefAPI( int apiVersion, const refimport_t *rimp );   /* renderer/tr_init.c */
+void RB_UpdateColor( const float *color_allies, const float *color_axis );   /* renderer/tr_backend.c */
 
 #endif

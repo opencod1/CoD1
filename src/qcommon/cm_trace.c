@@ -999,14 +999,20 @@ void CM_TraceThroughTree( traceWork_t *tw, int num, float p1f, float p2f,
 
 void CM_Trace( trace_t *results, const vec3_t start, const vec3_t end,
 			   const vec3_t mins, const vec3_t maxs, clipHandle_t model,
+#ifdef SINGLEPLAYER
 			   const vec3_t origin, int brushmask, qboolean capsule,
-			   const sphere_t *sphere ) {
+			   const sphere_t *sphere )
+#else
+			   int brushmask, qboolean capsule, const sphere_t *sphere )
+#endif
+{
 	cmodel_t *cmod;
 	traceWork_t tw;
 	vec3_t offset;
 	int i;
-
+#ifdef SINGLEPLAYER
 	( void )origin;
+#endif
 
 	cmod = CM_ClipHandleToModel( model );
 
@@ -1140,8 +1146,12 @@ void CM_BoxTrace( trace_t *results, const vec3_t start, const vec3_t end,
 				  const vec3_t mins, const vec3_t maxs, clipHandle_t model,
 				  int brushmask, qboolean capsule ) {
 	results->fraction = 1.0f;
+#ifdef SINGLEPLAYER
 	CM_Trace( results, start, end, mins, maxs, model, vec3_origin,
 			  brushmask, capsule, NULL );
+#else
+	CM_Trace( results, start, end, mins, maxs, model, brushmask, capsule, NULL );
+#endif
 }
 
 void CM_TransformedBoxTrace( trace_t *results, const vec3_t start,
@@ -1208,7 +1218,11 @@ void CM_TransformedBoxTrace( trace_t *results, const vec3_t start,
 
 	trace.fraction = results->fraction;
 	CM_Trace( &trace, start_l, end_l, symetricSize[0], symetricSize[1], model,
+#ifdef SINGLEPLAYER
 			  origin, brushmask, capsule, &sphere );
+#else
+			  brushmask, capsule, &sphere );
+#endif
 
 	if ( rotated && trace.fraction < results->fraction ) {
 		TransposeMatrix( matrix, transpose );

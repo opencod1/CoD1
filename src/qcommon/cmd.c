@@ -1,10 +1,10 @@
 #ifdef SINGLEPLAYER
 #include "server.h"
+
+#define MAX_CMD_BUFFER  16384
 #else
 #include "../server_mp/server.h"
 #endif
-
-#define MAX_CMD_BUFFER  16384
 
 static int cmd_wait;
 cmd_t cmd_text;
@@ -343,12 +343,22 @@ void    Cmd_ArgvBuffer( int arg, char *buffer, int bufferLength ) {
 	Q_strncpyz( buffer, Cmd_Argv( arg ), bufferLength );
 }
 
-char    *Cmd_Args( void ) {
+#ifdef SINGLEPLAYER
+char    *Cmd_Args( void )
+#else
+char    *Cmd_Args( int start )
+#endif
+{
 	static char cmd_args[MAX_STRING_CHARS];
 	int i;
 
 	cmd_args[0] = 0;
-	for ( i = 1 ; i < cmd_argc ; i++ ) {
+#ifdef SINGLEPLAYER
+	for ( i = 1 ; i < cmd_argc ; i++ )
+#else
+	for ( i = start ; i < cmd_argc ; i++ )
+#endif
+	{
 		strcat( cmd_args, cmd_argv[i] );
 		if ( i != cmd_argc - 1 ) {
 			strcat( cmd_args, " " );
@@ -359,7 +369,11 @@ char    *Cmd_Args( void ) {
 }
 
 void    Cmd_ArgsBuffer( char *buffer, int bufferLength ) {
+#ifdef SINGLEPLAYER
 	Q_strncpyz( buffer, Cmd_Args(), bufferLength );
+#else
+	Q_strncpyz( buffer, Cmd_Args( 1 ), bufferLength );
+#endif
 }
 
 void Cmd_TokenizeString2( const char *text_in, int max_tokens ) {

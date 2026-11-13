@@ -13,13 +13,16 @@ vec3_t playerMaxs = { 15, 15, 72 };
 float AngleDelta( float angle1, float angle2 );
 
 #define Q_COLOR_ESCAPE              '^'
-#define ColorIndex( c )             ( ( (c) - '0' ) & 7 )
+
+unsigned char ColorIndex( unsigned char c );
 
 char        *Info_ValueForKey( const char *s, const char *key );
+qboolean    Info_Validate( const char *s );
 float       AngleNormalize180( float angle );
 float       AngleNormalize360( float angle );
 
 extern vmCvar_t g_password;
+extern vmCvar_t g_speed;
 extern vmCvar_t g_inactivity;
 extern vmCvar_t g_bounds_width;
 extern vmCvar_t g_bounds_height_standing;
@@ -137,7 +140,7 @@ static void ClientCleanName( const char *in, char *out, int outSize ) {
 				break;
 			}
 
-			*out++ = ch;
+			*out++ = Q_COLOR_ESCAPE;
 			*out++ = *in++;
 			len += 2;
 			continue;
@@ -194,15 +197,12 @@ void ClientUserinfoChanged( int clientNum ) {
 	trap_GetUserinfo( clientNum, userinfo, sizeof( userinfo ) );
 
 	// check for malformed or illegal info strings
-	if ( strchr( userinfo, '"' ) || strchr( userinfo, ';' ) ) {
+	if ( !Info_Validate( userinfo ) ) {
 		strcpy( userinfo, "\\name\\badinfo" );
 	}
 
 	// check for local client
-	s = Info_ValueForKey( userinfo, "ip" );
-	if ( s && !strcmp( s, "localhost" ) ) {
-		client->sess.localClient = qtrue;
-	}
+	client->sess.localClient = trap_IsLocalClient( clientNum );
 
 	// check the item prediction
 	s = Info_ValueForKey( userinfo, "cg_predictItems" );
@@ -275,9 +275,9 @@ const char *ClientConnect( int clientNum, unsigned int scriptId ) {
 	client->sess.forceSpectatorClient = -1;
 
 	G_InitGentity( ent );
-	ent->client = client;
 	ent->touch = NULL;
 	ent->pain = NULL;
+	ent->client = client;
 
 	client->sess.cs.clientNum = clientNum;
 	client->ps.clientNum = clientNum;
@@ -292,8 +292,7 @@ const char *ClientConnect( int clientNum, unsigned int scriptId ) {
 	trap_GetUserinfo( clientNum, userinfo, sizeof( userinfo ) );
 
 	// check for a password
-	value = Info_ValueForKey( userinfo, "ip" );
-	if ( strcmp( value, "localhost" ) ) {
+	if ( !client->sess.localClient ) {
 		value = Info_ValueForKey( userinfo, "password" );
 		if ( g_password.string[0]
 			 && Q_stricmp( g_password.string, "none" )
@@ -348,7 +347,6 @@ void ClientSpawn( gentity_t *ent, const vec3_t origin, const vec3_t angles ) {
 	clientSession_t saved;
 	int savedSpawnCount;
 	int eFlags;
-	usercmd_t ucmd;
 
 	index = ent - g_entities;
 	client = ent->client;
@@ -439,16 +437,11 @@ void ClientSpawn( gentity_t *ent, const vec3_t origin, const vec3_t angles ) {
 
 	// run a client frame to drop exactly to the floor,
 	// initialize animations and other things
-	memset( &ucmd, 0, sizeof( ucmd ) );
-	ucmd.serverTime = level.time;
-	ucmd.angles[PITCH] = -client->ps.delta_angles[PITCH];
-	ucmd.angles[YAW] = -client->ps.delta_angles[YAW];
-	ucmd.angles[ROLL] = -client->ps.delta_angles[ROLL];
-
+	client->sess.cmd.serverTime = level.time;
 	client->ps.commandTime = level.time - 100;
 
 	ClientEndFrame( ent );
-	ClientThink_real( ent, &ucmd );
+	ClientThink_real( ent, &client->sess.cmd );
 
 	// positively link the client, even if the command times are weird
 	BG_PlayerStateToEntityState( &client->ps, &ent->s, qtrue );
@@ -484,15 +477,14 @@ void ClientDisconnect( int clientNum ) {
 		if ( level.clients[i].sess.connected
 			 && level.clients[i].sess.sessionState == STATE_SPECTATOR
 			 && level.clients[i].spectatorClient == clientNum ) {
-			if ( !Cmd_FollowCycle_f( &g_entities[i], 1 ) ) {
-				StopFollowing( &g_entities[i] );
-			}
+			StopFollowing( &g_entities[i] );
 		}
 	}
 
 	// remove complaint client
 	for ( i = 0; i < level.maxclients; i++ ) {
-		if ( level.clients[i].sess.complaintClient == clientNum ) {
+		if ( level.clients[i].sess.connected
+			 && level.clients[i].sess.complaintClient == clientNum ) {
 			level.clients[i].sess.complaintClient = -1;
 			level.clients[i].sess.complaintEndTime = 0;
 			trap_SendServerCommand( i, 1, "m -2" );
@@ -571,13 +563,16 @@ int G_GetNonPVSFriendlyInfo( gentity_t *ent, const vec3_t origin, int lastEntNum
 		if ( !other->inuse ) {
 			continue;
 		}
-		if ( other->s.eType != ET_PLAYER ) {
+		if ( !other->client ) {
 			continue;
 		}
-		if ( other->s.eFlags & EF_DEAD ) {
+		if ( other->client->sess.sessionState != STATE_PLAYING ) {
 			continue;
 		}
-		if ( !other->client || other->client->sess.cs.team != team ) {
+		if ( other->client->sess.cs.team != team ) {
+			continue;
+		}
+		if ( ent == other ) {
 			continue;
 		}
 		if ( trap_InSnapshot( origin, other->s.number ) ) {

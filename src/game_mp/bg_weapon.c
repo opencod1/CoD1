@@ -7,6 +7,25 @@
 #include <string.h>
 
 #include "bg_local.h"
+#ifdef CGAMEDLL
+#include "../cgame_mp/cg_local.h"
+
+// the client's SinCos (com_math.c has the game's): x87 fsincos, no argument reduction
+__inline void SinCos( float radians, float *sinOut, float *cosOut ) {
+	__asm {
+		push    eax
+		push    ecx
+		fld     radians
+		fsincos
+		mov     ecx, cosOut
+		mov     eax, sinOut
+		fstp    dword ptr [ecx]
+		fstp    dword ptr [eax]
+		pop     ecx
+		pop     eax
+	}
+}
+#endif
 
 // weapon file field types; 0..7 are handled by ParseConfigStringToStruct itself,
 // the rest by BG_ParseWeaponInfoSpecificFieldType
@@ -46,9 +65,10 @@ typedef enum weaponAnimNumber_t {
 	WEAP_RELOAD_START,
 	WEAP_RELOAD_END,
 	WEAP_ALTSWITCHFROM,
-	WEAP_ALTSWITCHTO,
-	WEAP_HOLD_FIRE
+	WEAP_ALTSWITCHTO
 } weaponAnimNumber_t;
+
+#define WEAP_HOLD_FIRE              17      // a grenade pulled back
 
 // usercmd_t wbuttons bits
 #define WBUTTON_RELOAD              0x08
@@ -76,6 +96,7 @@ const char *CG_ConfigString( int index );
 
 int Q_stricmp( const char *s1, const char *s2 );
 int Q_stricmpn( const char *s1, const char *s2, int n );
+qboolean Info_Validate( const char *s );
 void Com_BitSet( int array[], int bitNum );
 void Com_BitClear( int array[], int bitNum );
 char *Q_strlwr( char *s1 );
@@ -316,6 +337,9 @@ static cspField_t bg_weaponInfoFields[] = {
 	{ "semiAuto",               WFOFS( semiAuto ),               WFT_QBOOLEAN },
 	{ "boltAction",             WFOFS( boltAction ),             WFT_QBOOLEAN },
 	{ "aimDownSight",           WFOFS( aimDownSight ),           WFT_QBOOLEAN },
+	{ "rechamberWhileAds",      WFOFS( rechamberWhileAds ),      WFT_QBOOLEAN },
+	{ "adsViewErrorMin",        WFOFS( adsViewErrorMin ),        WFT_FLOAT },
+	{ "adsViewErrorMax",        WFOFS( adsViewErrorMax ),        WFT_FLOAT },
 	{ "clipOnly",               WFOFS( clipOnly ),               WFT_QBOOLEAN },
 	{ "cookOffHold",            WFOFS( cookOffHold ),            WFT_QBOOLEAN },
 	{ "wideListIcon",           WFOFS( wideListIcon ),           WFT_QBOOLEAN },
@@ -467,7 +491,7 @@ qboolean BG_ParseWeaponInfoSpecificFieldType( void *base, const char *value, int
 	switch ( fieldType ) {
 	case WFT_WEAPONTYPE:
 		for ( i = 0; i < WEAPTYPE_NUM; i++ ) {
-			if ( !_stricmp( value, bg_weaponTypeNames[i] ) ) {
+			if ( !stricmp( value, bg_weaponTypeNames[i] ) ) {
 				weaponInfo->weaponType = (weapType_t)i;
 				break;
 			}
@@ -479,7 +503,7 @@ qboolean BG_ParseWeaponInfoSpecificFieldType( void *base, const char *value, int
 
 	case WFT_WEAPONCLASS:
 		for ( i = 0; i < WEAPCLASS_NUM; i++ ) {
-			if ( !_stricmp( value, bg_weaponClassNames[i] ) ) {
+			if ( !stricmp( value, bg_weaponClassNames[i] ) ) {
 				weaponInfo->weaponClass = (weapClass_t)i;
 				break;
 			}
@@ -491,7 +515,7 @@ qboolean BG_ParseWeaponInfoSpecificFieldType( void *base, const char *value, int
 
 	case WFT_OVERLAYRETICLE:
 		for ( i = 0; i < WEAPOVERLAYRETICLE_NUM; i++ ) {
-			if ( !_stricmp( value, bg_weaponOverlayReticleNames[i] ) ) {
+			if ( !stricmp( value, bg_weaponOverlayReticleNames[i] ) ) {
 				weaponInfo->adsOverlayReticle = (weapOverlayReticle_t)i;
 				break;
 			}
@@ -503,7 +527,7 @@ qboolean BG_ParseWeaponInfoSpecificFieldType( void *base, const char *value, int
 
 	case WFT_WEAPONSLOT:
 		for ( i = 0; i < WEAPSLOT_NUM; i++ ) {
-			if ( !_stricmp( value, bg_weaponSlotNames[i] ) ) {
+			if ( !stricmp( value, bg_weaponSlotNames[i] ) ) {
 				weaponInfo->weaponSlot = (weapSlot_t)i;
 				break;
 			}
@@ -515,7 +539,7 @@ qboolean BG_ParseWeaponInfoSpecificFieldType( void *base, const char *value, int
 
 	case WFT_WEAPONSTANCE:
 		for ( i = 0; i < WEAPSTANCE_NUM; i++ ) {
-			if ( !_stricmp( value, bg_weaponStanceNames[i] ) ) {
+			if ( !stricmp( value, bg_weaponStanceNames[i] ) ) {
 				weaponInfo->stance = (weapStance_t)i;
 				break;
 			}
@@ -527,7 +551,7 @@ qboolean BG_ParseWeaponInfoSpecificFieldType( void *base, const char *value, int
 
 	case WFT_PROJEXPLOSION:
 		for ( i = 0; i < WEAPPROJEXP_NUM; i++ ) {
-			if ( !_stricmp( value, bg_weaponGrenadeTypeNames[i] ) ) {
+			if ( !stricmp( value, bg_weaponGrenadeTypeNames[i] ) ) {
 				weaponInfo->projExplosionType = (weapProjExposion_t)i;
 				break;
 			}
@@ -671,7 +695,7 @@ void BG_ParseWeaponInfoFiles( char **weaponFiles, int numWeaponFiles ) {
 		buffer[len] = 0;
 		trap_FS_FCloseFile( f );
 
-		if ( strchr( buffer, '"' ) || strchr( buffer, ';' ) ) {
+		if ( !Info_Validate( buffer ) ) {
 			Com_Error( ERR_DROP, "\x15" "\"%s\" is not a valid weapon file", filename );
 		}
 
@@ -929,7 +953,7 @@ void BG_SetupWeaponAlts( void ) {
 		while ( !cur->altWeaponIndex ) {
 			for ( j = 1; j <= bg_numWeapons; j++ ) {
 				alt = bg_weaponInfo[j];
-				if ( _stricmp( cur->altWeapon, alt->szInternalName ) ) {
+				if ( stricmp( cur->altWeapon, alt->szInternalName ) ) {
 					continue;
 				}
 				cur->altWeaponIndex = j;
@@ -1195,7 +1219,7 @@ int BG_GetWeaponSlotForName( const char *name ) {
 	int i;
 
 	for ( i = 0; i < WEAPSLOT_NUM; i++ ) {
-		if ( !_stricmp( name, bg_weaponSlotNames[i] ) ) {
+		if ( !stricmp( name, bg_weaponSlotNames[i] ) ) {
 			return i;
 		}
 	}
@@ -1707,7 +1731,7 @@ void PM_UpdateAimDownSightFlag( void ) {
 		 || ps->weaponstate == WEAPON_RAISING
 		 || ps->weaponstate == WEAPON_MELEE_INIT
 		 || ps->weaponstate == WEAPON_MELEE_FIRE
-		 || ( !pml.groundPlane && ps->pm_type != PM_NORMAL_LINKED ) ) {
+		 || ( !pml.almostGroundPlane && ps->pm_type != PM_NORMAL_LINKED ) ) {
 		ps->pm_flags &= ~PMF_ADS;
 	} else if ( ps->pm_flags & PMF_PRONE ) {
 		if ( !( pm->oldcmd.buttons & BUTTON_ADS ) || ( !pm->cmd.forwardmove && !pm->cmd.rightmove ) ) {
@@ -1743,13 +1767,21 @@ void PM_UpdateAimDownSightLerp( void ) {
 	const weaponFileInfo_t *weaponInfo;
 	playerState_t *ps;
 	qboolean bAds;
+#ifdef CGAMEDLL
+	qboolean wasZoomed;
+	float zoom;
+	float error;
+	float angle;
+	float s, c;
+#endif
 
 	weaponInfo = pml.weaponInfo;
-	bAds = qfalse;
 	if ( !weaponInfo->aimDownSight ) {
 		pm->ps->fWeaponPosFrac = 0.0f;
 		return;
 	}
+
+	bAds = qfalse;
 
 	if ( ( !weaponInfo->segmentedReload && pm->ps->weaponstate == WEAPON_RELOADING
 		   && pm->ps->weaponTime - weaponInfo->adsReloadTransTime > 0 )
@@ -1759,7 +1791,8 @@ void PM_UpdateAimDownSightLerp( void ) {
 				   || pm->ps->weaponstate == WEAPON_RELOAD_START
 				   || pm->ps->weaponstate == WEAPON_RELOAD_START_INTERUPT
 				   || ( pm->ps->weaponstate == WEAPON_RELOAD_END
-						&& pm->ps->weaponTime - weaponInfo->adsReloadTransTime > 0 ) ) ) ) {
+						&& pm->ps->weaponTime - weaponInfo->adsReloadTransTime > 0 ) ) )
+		 || ( !weaponInfo->rechamberWhileAds && pm->ps->weaponstate == WEAPON_RECHAMBERING ) ) {
 		bAds = qfalse;
 	} else if ( pm->ps->pm_flags & PMF_ADS ) {
 		bAds = qtrue;
@@ -1771,6 +1804,9 @@ void PM_UpdateAimDownSightLerp( void ) {
 	}
 
 	if ( ( bAds && ps->fWeaponPosFrac != 1.0f ) || ( !bAds && ps->fWeaponPosFrac != 0.0f ) ) {
+#ifdef CGAMEDLL
+		wasZoomed = CG_GetWeapReticleZoom( &zoom );
+#endif
 		if ( bAds ) {
 			ps->fWeaponPosFrac = ps->fWeaponPosFrac + pml.msec * weaponInfo->fOOPosAnimLength[0];
 		} else {
@@ -1783,6 +1819,17 @@ void PM_UpdateAimDownSightLerp( void ) {
 		} else if ( ps->fWeaponPosFrac <= 0.0f ) {
 			ps->fWeaponPosFrac = 0.0f;
 		}
+
+#ifdef CGAMEDLL
+		// throw the view off by a random amount when the sights come up
+		if ( pml.weaponInfo->adsViewErrorMax != 0 && !wasZoomed && CG_GetWeapReticleZoom( &zoom ) ) {
+			error = flrand( pml.weaponInfo->adsViewErrorMin, pml.weaponInfo->adsViewErrorMax );
+			angle = random() * ( 2 * M_PI );
+			SinCos( angle, &s, &c );
+			cg.offsetAngles[PITCH] = AngleNormalize360( cg.offsetAngles[PITCH] + s * error );
+			cg.offsetAngles[YAW] = AngleNormalize360( cg.offsetAngles[YAW] + c * error );
+		}
+#endif
 	}
 }
 
@@ -2193,14 +2240,17 @@ qboolean PM_Weapon_FinishWeaponChange( void ) {
 
 	ps = pm->ps;
 	if ( ps->weaponstate == WEAPON_DROPPING ) {
-		if ( ps->pm_flags & PMF_LADDER ) {
-			newWeapon = 0;
-		} else {
-			newWeapon = pm->cmd.weapon;
-			if ( !Com_BitCheck( ps->weapons, newWeapon )
-				 || newWeapon < 0 || newWeapon > BG_GetNumWeapons() ) {
+		if ( !( ps->pm_flags & PMF_LADDER ) && Com_BitCheck( ps->weapons, pm->cmd.weapon ) ) {
+			if ( !( ps->pm_flags & PMF_DISABLEWEAPON ) && Com_BitCheck( ps->weapons, pm->cmd.weapon ) ) {
+				newWeapon = pm->cmd.weapon;
+				if ( newWeapon < 0 || newWeapon > BG_GetNumWeapons() ) {
+					newWeapon = 0;
+				}
+			} else {
 				newWeapon = 0;
 			}
+		} else {
+			newWeapon = 0;
 		}
 		if ( !Com_BitCheck( ps->weapons, newWeapon ) ) {
 			newWeapon = 0;
@@ -2644,6 +2694,13 @@ void PM_Weapon_CheckForChangeWeapon( void ) {
 	}
 
 	if ( ps->pm_flags & PMF_LADDER ) {
+		if ( ps->weapon ) {
+			PM_BeginWeaponChange( ps->weapon, 0 );
+		}
+		return;
+	}
+
+	if ( ps->pm_flags & PMF_DISABLEWEAPON ) {
 		if ( ps->weapon ) {
 			PM_BeginWeaponChange( ps->weapon, 0 );
 		}

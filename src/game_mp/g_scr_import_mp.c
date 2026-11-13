@@ -185,8 +185,8 @@ void Scr_Import_CopyEntityNum( int sourceEntnum, int destEntnum, int classnum ) 
 	Scr_CopyEntityNum( sourceEntnum, destEntnum, classnum );
 }
 
-void Scr_Import_Init( int developer, int developerScript ) {
-	((void ( * )( int developer, int developerScript ))Scr_Init)( developer, developerScript );
+void Scr_Import_Init( int developer, int developerScript, int developerLevel ) {
+	((void ( * )( int developer, int developerScript, int developerLevel ))Scr_Init)( developer, developerScript, developerLevel );
 }
 
 void Scr_Import_Shutdown( void ) {

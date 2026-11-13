@@ -347,6 +347,7 @@ optimization to prevent disk rescanning if they are
 asked for again.
 ==================
 */
+#ifdef SINGLEPLAYER
 qhandle_t RE_RegisterModel( const char *name, int imageTrack ) {
 	model_t *model;
 	int      handle;
@@ -386,6 +387,59 @@ qhandle_t RE_RegisterModel( const char *name, int imageTrack ) {
 	model->type = MOD_BAD;
 	return 0;
 }
+#else
+qhandle_t RE_RegisterModel( const char *name, int imageTrack ) {
+	model_t    *model;
+	int         handle;
+	char        localName[MAX_QPATH];
+	const char *src;
+	char       *dst;
+	char        c;
+
+	if ( !name || !*name )
+		return 0;
+	if ( strlen( name ) >= 0x40 ) {
+		Com_Printf( "Model name exceeds MAX_QPATH\n" );
+		return 0;
+	}
+
+	/* the cache key uses forward slashes */
+	src = name;
+	dst = localName;
+	do {
+		c = *src;
+		if ( c == '\\' )
+			c = '/';
+		*dst = c;
+		src++;
+		dst++;
+	} while ( c );
+
+	for ( handle = 1; handle < tr.numModels; ++handle ) {
+		model = tr.models[handle];
+		if ( !Q_stricmp( model->name, localName ) ) {
+			if ( model->type == MOD_BAD )
+				return 0;
+			return handle;
+		}
+	}
+
+	model = R_AllocModel();
+	if ( !model ) {
+		ri.Printf( PRINT_WARNING, "RE_RegisterModel: R_AllocModel() failed for '%s'\n", localName );
+		return 0;
+	}
+	Q_strncpyz( model->name, localName, 64 );
+	R_SyncRenderThread();
+	model->numLods = 0;
+	if ( !_strnicmp( localName, "xmodel/", 7 ) ) {
+		R_LoadXModel( model, localName + 7, imageTrack );
+		return model->index;
+	}
+	model->type = MOD_BAD;
+	return 0;
+}
+#endif
 
 
 /*

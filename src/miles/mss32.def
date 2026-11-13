@@ -39,6 +39,7 @@ EXPORTS
     _AIL_sample_volume_pan@12
     _AIL_set_3D_distance_factor@8
     _AIL_set_3D_position@16
+    _AIL_set_3D_provider_preference@12
     _AIL_set_3D_room_type@8
     _AIL_set_3D_sample_distances@12
     _AIL_set_3D_sample_effects_level@8
@@ -46,6 +47,7 @@ EXPORTS
     _AIL_set_3D_sample_loop_count@8
     _AIL_set_3D_sample_offset@8
     _AIL_set_3D_sample_playback_rate@8
+    _AIL_set_3D_sample_preference@12
     _AIL_set_3D_sample_volume@8
     _AIL_set_DirectSound_HWND@8
     _AIL_set_digital_master_room_type@8

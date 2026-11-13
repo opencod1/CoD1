@@ -112,7 +112,11 @@ void Cvar_Toggle_f( void ) {
 	Cvar_Set2( Cmd_Argv( 1 ), Cmd_Argv( 2 ), qfalse );
 }
 
+#ifdef SINGLEPLAYER
 #define CVAR_SET_F_BUFFER   30000
+#else
+#define CVAR_SET_F_BUFFER   4096
+#endif
 
 void Cvar_Set_f( void ) {
 	int i, c, l, len;
@@ -155,8 +159,8 @@ void Cvar_SetU_f( void ) {
 	}
 	v->flags |= CVAR_USERINFO;
 }
-
 #endif
+
 void Cvar_SetS_f( void ) {
 	cvar_t  *v;
 
@@ -256,7 +260,12 @@ void Cvar_List_f( void ) {
 			continue;
 		}
 
-		if ( var->flags & CVAR_SERVERINFO ) {
+#ifdef SINGLEPLAYER
+		if ( var->flags & CVAR_SERVERINFO )
+#else
+		if ( var->flags & ( CVAR_SERVERINFO | CVAR_SERVERINFO_NOUPDATE ) )
+#endif
+		{
 			Com_Printf( "S" );
 		} else {
 			Com_Printf( " " );

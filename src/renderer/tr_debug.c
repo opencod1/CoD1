@@ -585,7 +585,3 @@ void RB_glLineWidth( float width ) {
 		qglLineWidth( width );
 	}
 }
-
-#ifndef SINGLEPLAYER
-const float colorDebugPortal[4] = { 0.0f, 1.0f, 1.0f, 0.25f };
-#endif

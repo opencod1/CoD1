@@ -94,7 +94,7 @@ static void CG_Obituary( entityState_t *ent ) {
 
 	Q_strncpyz( targetName, targetInfo->name, 32 );
 	strcat( targetName, "^7" );
-	CG_DrawScoreboard_GetTeamColor( targetColor, targetInfo->team );
+	CG_DrawScoreboard_GetTeamColor( targetColor, targetInfo->oldteam );
 
 	if ( !bgs.clientinfo[ cg.clientNum ].infoValid ) {
 		return;
@@ -111,7 +111,7 @@ static void CG_Obituary( entityState_t *ent ) {
 		}
 		Q_strncpyz( attackerName, attackerInfo->name, 32 );
 		strcat( attackerName, "^7" );
-		CG_DrawScoreboard_GetTeamColor( attackerColor, attackerInfo->team );
+		CG_DrawScoreboard_GetTeamColor( attackerColor, attackerInfo->oldteam );
 
 		if ( target == cg.snap->ps.clientNum ) {
 			Q_strncpyz( cg.killerName, attackerName, sizeof( cg.killerName ) );
@@ -121,7 +121,7 @@ static void CG_Obituary( entityState_t *ent ) {
 	if ( attacker == target ) {
 		attackerName[0] = 0;
 	} else if ( attacker == cg.snap->ps.clientNum ) {
-		if ( attackerInfo->team && targetInfo->team == attackerInfo->team ) {
+		if ( attackerInfo->oldteam && targetInfo->oldteam == attackerInfo->oldteam ) {
 			s = va( "CGAME_YOUKILLED\x15^1%%s^7 %s\x14%s", targetName, "CGAME_TEAMMATE" );
 		} else {
 			s = va( "CGAME_YOUKILLED\x15%s", targetName );

@@ -391,7 +391,7 @@ void CG_AddToTeamChat( const char *str ) {
 			ls = NULL;
 		}
 
-		if ( str && *str == '^' && str[1] && str[1] != '^' && str[1] >= '0' && str[1] <= '7' ) {
+		if ( str && *str == '^' && str[1] && str[1] != '^' && str[1] >= '0' && str[1] <= '9' ) {
 			*p++ = *str++;
 			lastcolor = *str;
 			*p++ = *str++;
@@ -421,7 +421,7 @@ The server has issued a map_restart, so the next snapshot is completely new and
 should not be interpolated to.
 ===============
 */
-static void CG_MapRestart( void ) {
+static void CG_MapRestart( qboolean keepMenus ) {
 	if ( cg_showmiss.integer ) {
 		CG_Printf( "CG_MapRestart\n" );
 	}
@@ -461,12 +461,14 @@ static void CG_MapRestart( void ) {
 	trap_Cvar_Set( "cl_stance", "0" );
 	trap_Cvar_Set( "cl_run", "1" );
 
-	trap_Cvar_Set( "ui_scriptMenuAllowResponse", "0" );
-	CG_CloseScriptMenu();
-	CG_CloseScriptMenu();
-	trap_Cvar_Set( "ui_scriptMenuAllowResponse", "1" );
+	if ( !keepMenus ) {
+		trap_Cvar_Set( "ui_scriptMenuAllowResponse", "0" );
+		CG_CloseScriptMenu();
+		CG_CloseScriptMenu();
+		trap_Cvar_Set( "ui_scriptMenuAllowResponse", "1" );
 
-	trap_UI_CloseAllMenus();
+		trap_UI_CloseAllMenus();
+	}
 
 	if ( cg.showScores ) {
 		cg.showScores = qfalse;
@@ -1166,7 +1168,7 @@ static void CG_ServerCommand( void ) {
 		return;
 
 	case 'n':
-		CG_MapRestart();
+		CG_MapRestart( qtrue );
 		return;
 
 	case 'o':
@@ -1200,6 +1202,10 @@ static void CG_ServerCommand( void ) {
 	case 'v':
 		strcpy( text, CG_Argv( 1 ) );
 		trap_Cvar_Set( text, CG_Argv( 2 ) );
+		return;
+
+	case 'B':
+		CG_MapRestart( qfalse );
 		return;
 
 	default:

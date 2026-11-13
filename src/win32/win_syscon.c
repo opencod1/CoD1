@@ -8,7 +8,11 @@
 
 #define CVAR_INTEGER( p )   ( (p) ? (p)->integer : 0 )
 
+#ifdef SINGLEPLAYER
 #define SYSCON_DEFAULT_WIDTH    540
+#else
+#define SYSCON_WIDTH            620     /* also the layout ConWndProc scales from */
+#endif
 #define SYSCON_DEFAULT_HEIGHT   450
 
 #define COPY_ID                 1
@@ -86,7 +90,11 @@ static LRESULT CALLBACK ConWndProc( HWND hWnd, UINT uMsg, WPARAM wParam, LPARAM 
 		SetWindowPos( s_wcd.hwndInputLine, NULL, x, y, w, h, 0 );
 
 		y = y + h + 4;
+#ifdef SINGLEPLAYER
 		sx = (float) cx / SYSCON_DEFAULT_WIDTH;
+#else
+		sx = (float) cx / SYSCON_WIDTH;
+#endif
 		w = (int) ( 72 * sx );
 		h = 24;
 		SetWindowPos( s_wcd.hwndButtonCopy, NULL, x, y, w, h, 0 );
@@ -255,7 +263,11 @@ void Sys_CreateConsole( void ) {
 	}
 
 	rect.left   = 0;
+#ifdef SINGLEPLAYER
 	rect.right  = SYSCON_DEFAULT_WIDTH;
+#else
+	rect.right  = SYSCON_WIDTH;
+#endif
 	rect.top    = 0;
 	rect.bottom = SYSCON_DEFAULT_HEIGHT;
 	AdjustWindowRect( &rect, CONSOLE_WINDOW_STYLE, FALSE );
@@ -293,7 +305,11 @@ void Sys_CreateConsole( void ) {
 	s_wcd.hwndInputLine = CreateWindowEx( 0, "edit", NULL,
 	                                      WS_CHILD | WS_VISIBLE | WS_BORDER |
 	                                      ES_LEFT | ES_AUTOHSCROLL,
+#ifdef SINGLEPLAYER
 	                                      6, 400, 528, 20,
+#else
+	                                      6, 400, 608, 20,
+#endif
 	                                      s_wcd.hWnd, (HMENU) INPUT_ID,
 	                                      (HINSTANCE) g_wv.hInstance, NULL );
 
@@ -313,7 +329,11 @@ void Sys_CreateConsole( void ) {
 
 	s_wcd.hwndButtonQuit = CreateWindowEx( 0, "button", NULL,
 	                                       WS_CHILD | WS_VISIBLE | BS_DEFPUSHBUTTON,
+#ifdef SINGLEPLAYER
 	                                       462, 425, 72, 24,
+#else
+	                                       542, 425, 72, 24,
+#endif
 	                                       s_wcd.hWnd, (HMENU) QUIT_ID,
 	                                       (HINSTANCE) g_wv.hInstance, NULL );
 	SendMessage( s_wcd.hwndButtonQuit, WM_SETTEXT, 0, (LPARAM) "quit" );
@@ -322,7 +342,11 @@ void Sys_CreateConsole( void ) {
 	                                   WS_CHILD | WS_VISIBLE | WS_BORDER |
 	                                   WS_VSCROLL | ES_MULTILINE |
 	                                   ES_AUTOVSCROLL | ES_READONLY,
+#ifdef SINGLEPLAYER
 	                                   6, 70, 526, 324,
+#else
+	                                   6, 70, 606, 324,
+#endif
 	                                   s_wcd.hWnd, (HMENU) EDIT_ID,
 	                                   (HINSTANCE) g_wv.hInstance, NULL );
 	SendMessage( s_wcd.hwndBuffer, WM_SETFONT, (WPARAM) s_wcd.hfBufferFont, 0 );
@@ -399,6 +423,7 @@ void Conbuf_AppendText( const char *msg ) {
 	}
 
 	while ( p[i] && (unsigned int) ( b - buffer ) < sizeof( buffer ) - 1 ) {
+#ifdef SINGLEPLAYER
 		if ( p[i] == '\n' && p[i + 1] == '\r' ) {
 			b[0] = '\r';
 			b[1] = '\n';
@@ -419,6 +444,28 @@ void Conbuf_AppendText( const char *msg ) {
 			*b = p[i];
 			b++;
 		}
+#else
+		if ( p[i] == '\n' && p[i + 1] == '\r' ) {
+			b[0] = '\r';
+			b[1] = '\n';
+			b += 2;
+			i++;
+		} else if ( p[i] == '\r' ) {
+			b[0] = '\r';
+			b[1] = '\n';
+			b += 2;
+		} else if ( p[i] == '\n' ) {
+			b[0] = '\r';
+			b[1] = '\n';
+			b += 2;
+		} else if ( &p[i] && p[i] == '^' && p[i + 1] && p[i + 1] != '^' &&
+		            p[i + 1] >= '0' && p[i + 1] <= '9' ) {
+			i++;
+		} else {
+			*b = p[i];
+			b++;
+		}
+#endif
 		i++;
 	}
 	*b = 0;
@@ -448,7 +495,11 @@ void Sys_SetErrorText( const char *text ) {
 
 	s_wcd.hwndErrorBox = CreateWindowEx( 0, "static", NULL,
 	                                     WS_CHILD | WS_VISIBLE | SS_SUNKEN,
+#ifdef SINGLEPLAYER
 	                                     6, 5, 526, 60,
+#else
+	                                     6, 5, 606, 60,
+#endif
 	                                     s_wcd.hWnd, (HMENU) ERRORBOX_ID,
 	                                     (HINSTANCE) g_wv.hInstance, NULL );
 	SendMessage( s_wcd.hwndErrorBox, WM_SETFONT, (WPARAM) s_wcd.hfBufferFont, 0 );

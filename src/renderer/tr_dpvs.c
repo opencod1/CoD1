@@ -691,10 +691,8 @@ vec3_t *R_ChopPortalWinding( const dpvsPlane_t *plane, vec3_t *inVertices, int *
 	return outVertices;
 }
 
-#ifdef SINGLEPLAYER
 const float colorDebugPortal[4] = { 0.0f, 1.0f, 1.0f, 0.25f };
 
-#endif
 /*
 ====================
 R_PortalClipPlanes
@@ -1381,8 +1379,8 @@ void R_AddWorldSurfacesDPVS( void ) {
 			for ( i = 0; i < tr.world->cellCount; ++i ) {
 				dpvsCellEntityLink_t *link;
 				for ( link = tr.world->cells[i].entityLinks; link; link = link->next ) {
-					if ( (link->entity->e.reType != 1 || r_showCullXModels->integer == 2)
-						&& (link->entity->e.reType != 0 || r_showCullBModels->integer == 2) )
+					if ( (link->entity->e.reType != RT_DOBJ || r_showCullXModels->integer == 2)
+						&& (link->entity->e.reType != RT_MODEL || r_showCullBModels->integer == 2) )
 						R_AddDebugBox( link->mins, link->maxs, link->entity->cullState == CULL_IN ? colorGreen : colorRed );
 				}
 			}

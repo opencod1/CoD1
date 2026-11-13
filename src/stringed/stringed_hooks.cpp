@@ -380,11 +380,21 @@ char *SEH_LocalizeTextMessage( const char *text, const char *type, int flag ) {
 	return out;
 }
 
-int Korean_ValidKSC5601HangulCode( unsigned char hi, unsigned char lo ) {
+#ifdef SINGLEPLAYER
+int Korean_ValidKSC5601HangulCode( unsigned char hi, unsigned char lo )
+#else
+bool Korean_ValidKSC5601HangulCode( unsigned char hi, unsigned char lo )
+#endif
+{
 	return hi >= 0xB0u && hi <= 0xC8u && lo > 0xA0u && lo < 0xFFu;
 }
 
-int Korean_ValidKSC5601HangulCodeWord( unsigned int uiCode ) {
+#ifdef SINGLEPLAYER
+int Korean_ValidKSC5601HangulCodeWord( unsigned int uiCode )
+#else
+bool Korean_ValidKSC5601HangulCodeWord( unsigned int uiCode )
+#endif
+{
 	return Korean_ValidKSC5601HangulCode( (unsigned char)(uiCode >> 8), (unsigned char)(uiCode & 0xFF) );
 }
 
@@ -443,6 +453,28 @@ unsigned int Japanese_CollapseShiftJISCode( int uiCode ) {
 	return 0;
 }
 
+#ifndef SINGLEPLAYER
+bool Chinese_ValidGBCode( unsigned char hi, unsigned char lo ) {
+	return hi >= 0xA1u && hi <= 0xF7u && lo > 0xA0u && lo < 0xFFu;
+}
+
+bool Chinese_ValidGBCodeWord( unsigned int uiCode ) {
+	return Chinese_ValidGBCode( (unsigned char)(uiCode >> 8), (unsigned char)(uiCode & 0xFF) );
+}
+
+unsigned char Chinese_IsTrailingPunctuation( unsigned int uiCode ) {
+	return (unsigned char)(uiCode > 0xA1A0 && uiCode < 0xA1AE);
+}
+
+unsigned int Chinese_CollapseGBCode( int uiCode ) {
+	if ( Chinese_ValidGBCodeWord( uiCode ) ) {
+		uiCode -= 0xA1A0;                              /* sneakily removes the hi-byte too */
+		return (((unsigned int)uiCode >> 8) * 95) + (uiCode & 0xFF);
+	}
+	return 0;
+}
+
+#endif
 int SEH_ReadCharFromString( unsigned char **pCursor, int *pIsPunct ) {
 	unsigned char *s;
 	int              c;
@@ -478,6 +510,17 @@ int SEH_ReadCharFromString( unsigned char **pCursor, int *pIsPunct ) {
 					return c;
 				}
 				break;
+#ifndef SINGLEPLAYER
+			case 11:                                 /* Chinese (GB2312) */
+				if ( Chinese_ValidGBCodeWord( (s[0] * 256) + s[1] ) ) {
+					c = (s[0] * 256) + s[1];
+					*pCursor = s + 2;
+					if ( pIsPunct )
+						*pIsPunct = Chinese_IsTrailingPunctuation( c ) != 0;
+					return c;
+				}
+				break;
+#endif
 		}
 	}
 
@@ -497,7 +540,11 @@ int Language_UsesSpaces() {
 	int lang;
 
 	lang = cl_language->integer;
+#ifdef SINGLEPLAYER
 	return lang < 9 || lang > 10;
+#else
+	return lang < 9 || lang > 11;
+#endif
 }
 
 int SEH_PrintStrlen( char *string ) {
@@ -511,7 +558,11 @@ int SEH_PrintStrlen( char *string ) {
 	p = string;
 	while ( *p ) {
 		int code = SEH_ReadCharFromString( (unsigned char **)&p, NULL );
+#ifdef SINGLEPLAYER
 		if ( code == '^' && p && *p != '^' && *p >= '0' && *p <= '7' )
+#else
+		if ( code == '^' && p && *p != '^' && *p >= '0' && *p <= '9' )
+#endif
 			++p;
 		else if ( code != '\n' && code != '\r' )
 			++len;

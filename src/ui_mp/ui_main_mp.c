@@ -165,6 +165,11 @@ vmCvar_t ui_browserShowFull;
 vmCvar_t ui_browserShowEmpty;
 vmCvar_t ui_browserShowPassword;
 vmCvar_t ui_browserShowNoPassword;
+vmCvar_t ui_browserShowPure;
+vmCvar_t ui_browserShowDedicated;
+vmCvar_t ui_browserMod;
+vmCvar_t ui_browserFriendlyfire;
+vmCvar_t ui_browserKillcam;
 
 vmCvar_t ui_serverStatusTimeOut;
 
@@ -244,6 +249,11 @@ cvarTable_t cvarTable[] = {
 	{ &ui_browserShowEmpty, "ui_browserShowEmpty", "1", CVAR_ARCHIVE },
 	{ &ui_browserShowPassword, "ui_browserShowPassword", "1", CVAR_ARCHIVE },
 	{ &ui_browserShowNoPassword, "ui_browserShowNoPassword", "1", CVAR_ARCHIVE },
+	{ &ui_browserShowPure, "ui_browserShowPure", "1", CVAR_ARCHIVE },
+	{ &ui_browserShowDedicated, "ui_browserShowDedicated", "0", CVAR_ARCHIVE },
+	{ &ui_browserMod, "ui_browserMod", "-1", CVAR_ARCHIVE },
+	{ &ui_browserFriendlyfire, "ui_browserFriendlyfire", "-1", CVAR_ARCHIVE },
+	{ &ui_browserKillcam, "ui_browserKillcam", "-1", CVAR_ARCHIVE },
 
 	{ &ui_serverStatusTimeOut, "ui_serverStatusTimeOut", "7000", CVAR_ARCHIVE},
 
@@ -333,7 +343,7 @@ int vmMain( int command, int arg0, int arg1, int arg2, int arg3, int arg4, int a
 		UI_DrawConnectScreen( arg0 );
 		return 0;
 	case UI_HASUNIQUECDKEY:             // mod authors need to observe this
-		return qtrue;
+		return qfalse;
 		// NERVE - SMF
 	case UI_CHECKEXECKEY:
 		return UI_CheckExecKey( arg0 );
@@ -2115,6 +2125,10 @@ static void UI_RunMenuScript( char **args ) {
 			if ( uiInfo.playerIndex >= 0 && uiInfo.playerIndex < uiInfo.playerCount ) {
 				trap_Cmd_ExecuteText( EXEC_APPEND, va( "callvote kick \"%s\"\n", uiInfo.playerNames[uiInfo.playerIndex] ) );
 			}
+		} else if ( Q_stricmp( name, "voteTempBan" ) == 0 ) {
+			if ( uiInfo.playerIndex >= 0 && uiInfo.playerIndex < uiInfo.playerCount ) {
+				trap_Cmd_ExecuteText( EXEC_APPEND, va( "callvote tempBanUser \"%s\"\n", uiInfo.playerNames[uiInfo.playerIndex] ) );
+			}
 		} else if ( Q_stricmp( name, "voteGame" ) == 0 ) {
 			trap_Cmd_ExecuteText( EXEC_APPEND, va( "callvote g_gametype %s\n", uiInfo.gameTypes[ui_netGameType.integer].gameType ) );
 		} else if ( Q_stricmp( name, "addFavorite" ) == 0 ) {
@@ -2396,7 +2410,7 @@ UI_BuildServerDisplayList
 ==================
 */
 static void UI_BuildServerDisplayList( qboolean force ) {
-	int i, count, clients, maxClients, ping, len;
+	int i, count, clients, maxClients, ping, len, hardware;
 	char info[MAX_STRING_CHARS];
 	//qboolean startRefresh = qtrue; // TTimo: unused
 	static int numinvisible;
@@ -2413,7 +2427,7 @@ static void UI_BuildServerDisplayList( qboolean force ) {
 	trap_Cvar_VariableStringBuffer( "cl_motdString", uiInfo.serverStatus.motd, sizeof( uiInfo.serverStatus.motd ) );
 	len = strlen( uiInfo.serverStatus.motd );
 	if ( len == 0 ) {
-		strcpy( uiInfo.serverStatus.motd, va( "%s - %s", UI_SafeTranslateString( "EXE_COD_MULTIPLAYER" ), "1.1" ) );
+		strcpy( uiInfo.serverStatus.motd, va( "%s - %s", UI_SafeTranslateString( "EXE_COD_MULTIPLAYER" ), "1.2" ) );
 		len = strlen( uiInfo.serverStatus.motd );
 	}
 	if ( len != uiInfo.serverStatus.motdLen ) {
@@ -2429,7 +2443,7 @@ static void UI_BuildServerDisplayList( qboolean force ) {
 		// set list box index to zero
 		Menu_SetFeederSelection( NULL, FEEDER_SERVERS, 0, NULL );
 		// mark all servers as visible so we store ping updates for them
-		trap_ClearDisplayedServers( ui_netSource.integer, -1, qtrue );
+		trap_LAN_MarkServerDirty( ui_netSource.integer, -1, qtrue );
 	}
 
 	// get the server count (comes from the master)
@@ -2456,13 +2470,13 @@ static void UI_BuildServerDisplayList( qboolean force ) {
 			uiInfo.serverStatus.numPlayersOnServers += clients;
 
 			if ( !Q_stricmpn( Info_ValueForKey( info, "addr" ), "000.000.000.000", 15 ) ) {
-				trap_ClearDisplayedServers( ui_netSource.integer, i, qfalse );
+				trap_LAN_MarkServerDirty( ui_netSource.integer, i, qfalse );
 				continue;
 			}
 
 			if ( ui_browserShowEmpty.integer == 0 ) {
 				if ( clients == 0 ) {
-					trap_ClearDisplayedServers( ui_netSource.integer, i, qfalse );
+					trap_LAN_MarkServerDirty( ui_netSource.integer, i, qfalse );
 					continue;
 				}
 			}
@@ -2470,35 +2484,72 @@ static void UI_BuildServerDisplayList( qboolean force ) {
 			if ( ui_browserShowFull.integer == 0 ) {
 				maxClients = atoi( Info_ValueForKey( info, "sv_maxclients" ) );
 				if ( clients == maxClients ) {
-					trap_ClearDisplayedServers( ui_netSource.integer, i, qfalse );
+					trap_LAN_MarkServerDirty( ui_netSource.integer, i, qfalse );
 					continue;
 				}
 			}
 
 			if ( ui_browserShowPassword.integer == 0 ) {
 				if ( atoi( Info_ValueForKey( info, "pswrd" ) ) ) {
-					trap_ClearDisplayedServers( ui_netSource.integer, i, qfalse );
+					trap_LAN_MarkServerDirty( ui_netSource.integer, i, qfalse );
 					continue;
 				}
 			}
 
 			if ( ui_browserShowNoPassword.integer == 0 ) {
 				if ( !atoi( Info_ValueForKey( info, "pswrd" ) ) ) {
-					trap_ClearDisplayedServers( ui_netSource.integer, i, qfalse );
+					trap_LAN_MarkServerDirty( ui_netSource.integer, i, qfalse );
+					continue;
+				}
+			}
+
+			if ( ui_browserShowPure.integer ) {
+				if ( !atoi( Info_ValueForKey( info, "pure" ) ) ) {
+					trap_LAN_MarkServerDirty( ui_netSource.integer, i, qfalse );
+					continue;
+				}
+			}
+
+			if ( ui_browserShowDedicated.integer ) {
+				hardware = atoi( Info_ValueForKey( info, "hw" ) );
+				if ( hardware != SERVER_HARDWARE_LINUX_DEDICATED && hardware != SERVER_HARDWARE_WIN_DEDICATED
+					 && hardware != SERVER_HARDWARE_MAC_DEDICATED ) {
+					trap_LAN_MarkServerDirty( ui_netSource.integer, i, qfalse );
+					continue;
+				}
+			}
+
+			if ( ui_browserMod.integer >= 0 ) {
+				if ( atoi( Info_ValueForKey( info, "mod" ) ) != ui_browserMod.integer ) {
+					trap_LAN_MarkServerDirty( ui_netSource.integer, i, qfalse );
+					continue;
+				}
+			}
+
+			if ( ui_browserFriendlyfire.integer >= 0 ) {
+				if ( atoi( Info_ValueForKey( info, "ff" ) ) != ui_browserFriendlyfire.integer ) {
+					trap_LAN_MarkServerDirty( ui_netSource.integer, i, qfalse );
+					continue;
+				}
+			}
+
+			if ( ui_browserKillcam.integer >= 0 ) {
+				if ( atoi( Info_ValueForKey( info, "kc" ) ) != ui_browserKillcam.integer ) {
+					trap_LAN_MarkServerDirty( ui_netSource.integer, i, qfalse );
 					continue;
 				}
 			}
 
 			if ( uiInfo.joinGameTypes[ui_joinGameType.integer].gtEnum[0] ) {
 				if ( Q_stricmp( Info_ValueForKey( info, "gametype" ), uiInfo.joinGameTypes[ui_joinGameType.integer].gameType ) != 0 ) {
-					trap_ClearDisplayedServers( ui_netSource.integer, i, qfalse );
+					trap_LAN_MarkServerDirty( ui_netSource.integer, i, qfalse );
 					continue;
 				}
 			}
 
 			if ( ui_serverFilterType.integer > 0 ) {
 				if ( Q_stricmp( Info_ValueForKey( info, "game" ), serverFilters[ui_serverFilterType.integer].basedir ) != 0 ) {
-					trap_ClearDisplayedServers( ui_netSource.integer, i, qfalse );
+					trap_LAN_MarkServerDirty( ui_netSource.integer, i, qfalse );
 					continue;
 				}
 			}
@@ -2510,7 +2561,7 @@ static void UI_BuildServerDisplayList( qboolean force ) {
 			UI_BinaryServerInsertion( i );
 			// done with this server
 			if ( ping > 0 ) {
-				trap_ClearDisplayedServers( ui_netSource.integer, i, qfalse );
+				trap_LAN_MarkServerDirty( ui_netSource.integer, i, qfalse );
 				numinvisible++;
 			}
 		}
@@ -2538,10 +2589,14 @@ serverStatusCvar_t serverStatusCvars[] = {
 	{"sv_maxping", "@EXE_SV_INFO_MAXPING", 0},
 	{"sv_minping", "@EXE_SV_INFO_MINPING", 0},
 	{"sv_maxrate", "@EXE_SV_INFO_MAXRATE", 0},
-	{"sv_floodprotect", "@EXE_SV_INFO_FLOODPROTECT", 0},
+	{"sv_floodprotect", "@EXE_SV_INFO_FLOODPROTECT", 1},
 	{"sv_allowanonymous", "@EXE_SV_INFO_ALLOWANON", 0},
 	{"sv_maxclients", "@EXE_SV_INFO_MAXCLIENTS", 0},
 	{"sv_privateclients", "@EXE_SV_INFO_PRIVATECLIENTS", 0},
+	{"scr_friendlyFire", "@EXE_SV_INFO_FRIENDLY_FIRE", 0},
+	{"fs_game", "@EXE_SV_INFO_MOD", 0},
+	{"mod", "@MENU_MODS", 1},
+	{"scr_killcam", "@EXE_SV_INFO_KILLCAM", 1},
 	{NULL, NULL, 0}
 };
 
@@ -2992,6 +3047,14 @@ static const char *UI_FeederItemText( float feederID, int index, int column, qha
 				} else {
 					return "";
 				}
+			case SORT_HARDWARE:
+				{
+					int hardware = atoi( Info_ValueForKey( info, "hw" ) );
+					if ( hardware >= 0 && hardware < SERVER_HARDWARE_COUNT ) {
+						*handle = uiInfo.serverHardwareIconList[hardware];
+					}
+					return "";
+				}
 			case SORT_HOST:
 				if ( ping <= 0 ) {
 					return Info_ValueForKey( info, "addr" );
@@ -3007,6 +3070,12 @@ static const char *UI_FeederItemText( float feederID, int index, int column, qha
 					return Info_ValueForKey( info, "gametype" );
 				} else {
 					return "?";
+				}
+			case SORT_MOD:
+				if ( atoi( Info_ValueForKey( info, "mod" ) ) ) {
+					return "X";
+				} else {
+					return "";
 				}
 			case SORT_PING:
 				if ( ping <= 0 ) {
@@ -3353,8 +3422,8 @@ void _UI_Init( void ) {
 	uiInfo.uiDC.stopCinematic = &UI_StopCinematic;
 	uiInfo.uiDC.drawCinematic = &UI_DrawCinematic;
 	uiInfo.uiDC.runCinematicFrame = &UI_RunCinematicFrame;
-	uiInfo.uiDC.getAutoUpdate = &trap_CheckAutoUpdate;            // DHM - Nerve
-	uiInfo.uiDC.runningGame = &trap_GetAutoUpdate;                // DHM - Nerve
+	uiInfo.uiDC.getAutoUpdate = &trap_GetAutoUpdate;              // DHM - Nerve
+	uiInfo.uiDC.runningGame = &trap_ClientIsInGame;               // DHM - Nerve
 
 	Init_Display( &uiInfo.uiDC );
 
@@ -3382,9 +3451,16 @@ void _UI_Init( void ) {
 
 	Menus_CloseAll();
 
+	uiInfo.serverHardwareIconList[SERVER_HARDWARE_UNKNOWN] = trap_R_RegisterShaderNoMip( "ui_mp/assets/server_hardware_unknown", 2 );
+	uiInfo.serverHardwareIconList[SERVER_HARDWARE_LINUX_DEDICATED] = trap_R_RegisterShaderNoMip( "ui_mp/assets/server_hardware_linux_dedicated", 2 );
+	uiInfo.serverHardwareIconList[SERVER_HARDWARE_WIN_DEDICATED] = trap_R_RegisterShaderNoMip( "ui_mp/assets/server_hardware_win_dedicated", 2 );
+	uiInfo.serverHardwareIconList[SERVER_HARDWARE_MAC_DEDICATED] = trap_R_RegisterShaderNoMip( "ui_mp/assets/server_hardware_mac_dedicated", 2 );
+	uiInfo.serverHardwareIconList[SERVER_HARDWARE_WIN_LISTEN] = trap_R_RegisterShaderNoMip( "ui_mp/assets/server_hardware_win_listen", 2 );
+	uiInfo.serverHardwareIconList[SERVER_HARDWARE_MAC_LISTEN] = trap_R_RegisterShaderNoMip( "ui_mp/assets/server_hardware_mac_listen", 2 );
+
 	trap_LAN_LoadCachedServers();
 
-	UI_ServersSort( SORT_HOST, qfalse );
+	UI_ServersSort( SORT_PING, qfalse );
 
 	// sets defaults for ui temp cvars
 	trap_Cvar_Set( "ui_mousePitch", ( trap_Cvar_VariableValue( "m_pitch" ) >= 0 ) ? "0" : "1" );
@@ -3533,7 +3609,9 @@ qboolean _UI_SetActiveMenu( uiMenuCommand_t menu ) {
 			trap_Key_SetCatcher( KEYCATCH_UI );
 			Menus_CloseAll();
 			trap_Cvar_VariableStringBuffer( "g_scriptMainMenu", buf, sizeof( buf ) );
-			Menus_OpenByName( buf );
+			if ( !Menus_OpenByName( buf ) ) {
+				Menus_OpenByName( "main" );
+			}
 			return qtrue;
 
 			// NERVE - SMF
@@ -3675,11 +3753,10 @@ static void UI_DisplayDownloadInfo( const char *downloadName, float centerPoint,
 	trap_R_Text_Paint( 24, yStart + 235, font, scale, colorLtGrey, UI_SafeTranslateString( etaText ), 0, 64, ITEM_TEXTSTYLE_SHADOWED );
 	trap_R_Text_Paint( 24, yStart + 260, font, scale, colorLtGrey, UI_SafeTranslateString( xferText ), 0, 64, ITEM_TEXTSTYLE_SHADOWED );
 
-	// the name is shown past its first eight characters
 	if ( downloadSize > 0 ) {
-		s = va( "%s (%d%%)", downloadName + 8, downloadCount * 100 / downloadSize );
+		s = va( "%s (%d%%)", downloadName, downloadCount * 100 / downloadSize );
 	} else {
-		s = downloadName + 8;
+		s = downloadName;
 	}
 
 	trap_R_Text_Paint( 192, yStart + 210, font, scale, colorLtGrey, s, 0, 0, ITEM_TEXTSTYLE_SHADOWED );
@@ -3770,7 +3847,7 @@ void UI_DrawConnectScreen( qboolean overlay ) {
 
 	if ( cstate.connState < CA_LOADING ) {
 		if ( !Q_stricmp( cstate.servername, "localhost" ) ) {
-			Text_PaintCenter( 320, 55, UI_FONT_DEFAULT, 0.5, colorWhite, va( "%s - %s", UI_SafeTranslateString( "EXE_COD_MULTIPLAYER" ), "1.1" ), 0 );
+			Text_PaintCenter( 320, 55, UI_FONT_DEFAULT, 0.5, colorWhite, va( "%s - %s", UI_SafeTranslateString( "EXE_COD_MULTIPLAYER" ), "1.2" ), 0 );
 		} else {
 			if ( !Q_stricmp( cstate.servername, "Auto-Updater" ) ) {
 				trap_Cvar_VariableStringBuffer( "cl_downloadName", downloadName, sizeof( downloadName ) );
@@ -3948,7 +4025,7 @@ static void UI_DoServerRefresh( void ) {
 	}
 
 	// if still trying to retrieve pings
-	if ( trap_LAN_UpdateVisiblePings( ui_netSource.integer ) ) {
+	if ( trap_LAN_UpdateDirtyPings( ui_netSource.integer ) ) {
 		uiInfo.serverStatus.refreshtime = uiInfo.uiDC.realTime + 1000;
 	} else if ( !wait ) {
 		// get the last servers in the list
@@ -3983,7 +4060,7 @@ static void UI_StartServerRefresh( qboolean full ) {
 	uiInfo.serverStatus.numDisplayServers = 0;
 	uiInfo.serverStatus.numPlayersOnServers = 0;
 	// mark all servers as visible so we store ping updates for them
-	trap_ClearDisplayedServers( ui_netSource.integer, -1, qtrue );
+	trap_LAN_MarkServerDirty( ui_netSource.integer, -1, qtrue );
 	// reset all the pings
 	trap_LAN_ResetPings( ui_netSource.integer );
 	//

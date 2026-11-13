@@ -11,6 +11,21 @@ void ProjectPointOnPlane( vec3_t dst, const vec3_t p, const vec3_t normal );
 void VectorRotateAngles( const vec3_t in, const vec3_t angles, vec3_t out );
 
 const vec3_t vec3_origin = { 0.0f, 0.0f, 0.0f };
+#ifndef SINGLEPLAYER
+// the game modules have no use for the color escape table
+#if !defined( UIDLL ) && !defined( GAMEDLL ) && !defined( CGAMEDLL )
+const vec4_t g_color_table[8] = {
+	{ 0.00f, 0.00f, 0.00f, 1.0f },      // COLOR_BLACK   '0'
+	{ 1.00f, 0.00f, 0.00f, 1.0f },      // COLOR_RED     '1'
+	{ 0.00f, 1.00f, 0.00f, 1.0f },      // COLOR_GREEN   '2'
+	{ 1.00f, 1.00f, 0.00f, 1.0f },      // COLOR_YELLOW  '3'
+	{ 0.00f, 0.00f, 1.00f, 1.0f },      // COLOR_BLUE    '4'
+	{ 0.00f, 1.00f, 1.00f, 1.0f },      // COLOR_CYAN    '5'
+	{ 1.00f, 0.00f, 1.00f, 1.0f },      // COLOR_MAGENTA '6'
+	{ 1.00f, 1.00f, 1.00f, 1.0f },      // COLOR_WHITE   '7'
+};
+#endif
+#endif
 
 unsigned ColorBytes3( float r, float g, float b ) {
 	unsigned i;
@@ -1491,6 +1506,39 @@ void ProjectPointOnPlane( vec3_t dst, const vec3_t p, const vec3_t normal ) {
 	dst[1] = p[1] - d * n[1];
 	dst[2] = p[2] - d * n[2];
 }
+
+#ifndef SINGLEPLAYER
+/*
+==================
+BoxDistSqrdExceeds
+
+Returns true if the point is farther than sqrt( distSqrd ) from the box
+==================
+*/
+qboolean BoxDistSqrdExceeds( const vec3_t absmin, const vec3_t absmax, const vec3_t point, float distSqrd ) {
+	vec3_t	deltaMin;
+	vec3_t	deltaMax;
+	float	totalDistSqrd;
+	float	minSqrd;
+	float	maxSqrd;
+	int		i;
+
+	VectorSubtract( absmin, point, deltaMin );
+	VectorSubtract( absmax, point, deltaMax );
+
+	totalDistSqrd = 0.0f;
+	for ( i = 0; i < 3; i++ ) {
+		if ( deltaMin[i] * deltaMax[i] <= 0.0f ) {
+			continue;
+		}
+		minSqrd = deltaMin[i] * deltaMin[i];
+		maxSqrd = deltaMax[i] * deltaMax[i];
+		totalDistSqrd += maxSqrd < minSqrd ? maxSqrd : minSqrd;
+	}
+
+	return totalDistSqrd > distSqrd;
+}
+#endif
 
 /*
 ==================

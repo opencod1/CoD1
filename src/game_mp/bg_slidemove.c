@@ -121,7 +121,7 @@ qboolean PM_SlideMove( qboolean gravity ) {
 		VectorMA( pm->ps->origin, time_left, pm->ps->velocity, end );
 
 		// see if we can make it there
-		pm->trace( &trace, pm->ps->origin, pm->mins, pm->maxs, end,
+		PM_trace( &trace, pm->ps->origin, pm->mins, pm->maxs, end,
 				   pm->ps->clientNum, pm->tracemask );
 
 		if ( trace.allsolid ) {
@@ -285,11 +285,21 @@ void PM_StepSlideMove( qboolean gravity ) {
 	float stepDelta;
 
 	stepUp = 0;
-	stepDown = qfalse;
 	jumpStep = qfalse;
 
-	if ( pml.groundPlane && !( pm->ps->pm_flags & PMF_LADDER ) ) {
+	if ( pm->ps->pm_flags & PMF_LADDER ) {
+		// climbing ends any jump
+		pm->ps->pm_flags &= ~PMF_TIME_HARDLAND;
+		stepDown = qfalse;
+		pm->ps->fJumpPeak = 0;
+	} else if ( pml.groundPlane ) {
 		stepDown = qtrue;
+	} else {
+		stepDown = qfalse;
+		if ( ( pm->ps->pm_flags & PMF_TIME_HARDLAND ) && pm->ps->pm_time ) {
+			pm->ps->pm_flags &= ~PMF_TIME_HARDLAND;
+			pm->ps->fJumpPeak = 0;
+		}
 	}
 
 	VectorCopy( pm->ps->origin, start_o );
@@ -303,23 +313,26 @@ void PM_StepSlideMove( qboolean gravity ) {
 		stepSize = STEPSIZE;
 	}
 
-	if ( slid
-		 && ( pm->ps->fJumpPeak < -0.001f || pm->ps->fJumpPeak > 0.001f )
-		 && pm->ps->groundEntityNum == ENTITYNUM_NONE
-		 && start_o[2] < pm->ps->fJumpPeak ) {
-		// a jump that got stopped by a ledge: step up onto it, but never
-		// higher than the jump would have carried us anyway
-		stepSize = STEPSIZE;
-		if ( start_o[2] + STEPSIZE > pm->ps->fJumpPeak ) {
-			if ( ( stepSize = pm->ps->fJumpPeak - start_o[2] ) < 1.0f ) {
-				return;
-			}
+	if ( pm->ps->groundEntityNum == ENTITYNUM_NONE ) {
+		if ( ( pm->ps->pm_flags & PMF_TIME_HARDLAND ) && pm->ps->pm_time ) {
+			pm->ps->pm_flags &= ~PMF_TIME_HARDLAND;
+			pm->ps->fJumpPeak = 0;
 		}
-		jumpStep = qtrue;
-	} else if ( pm->ps->groundEntityNum == ENTITYNUM_NONE
-				&& ( !( pm->ps->pm_flags & PMF_LADDER ) || !( pm->ps->velocity[2] > 0 ) ) ) {
-		// !( > 0 ), not <= 0: NaN returns too
-		return;
+
+		if ( slid && ( pm->ps->pm_flags & PMF_TIME_HARDLAND )
+			 && start_o[2] < pm->ps->fJumpPeak + JUMP_HEIGHT ) {
+			// a jump that got stopped by a ledge: step up onto it, but never
+			// higher than the jump would have carried us anyway
+			stepSize = STEPSIZE;
+			if ( start_o[2] + STEPSIZE > pm->ps->fJumpPeak + JUMP_HEIGHT ) {
+				if ( ( stepSize = pm->ps->fJumpPeak + JUMP_HEIGHT - start_o[2] ) < 1.0f ) {
+					return;
+				}
+			}
+			jumpStep = qtrue;
+		} else if ( !( pm->ps->pm_flags & PMF_LADDER ) || !( pm->ps->velocity[2] > 0 ) ) {
+			return;
+		}
 	}
 
 	VectorCopy( pm->ps->origin, down_o );
@@ -333,7 +346,7 @@ void PM_StepSlideMove( qboolean gravity ) {
 		up[0] = start_o[0];
 		up[1] = start_o[1];
 		up[2] = stepSize + start_o[2] + 1.0f;
-		pm->trace( &trace, start_o, pm->mins, pm->maxs, up,
+		PM_trace( &trace, start_o, pm->mins, pm->maxs, up,
 				   pm->ps->clientNum, pm->tracemask );
 		if ( ( stepUp = ( stepSize + 1.0f ) * trace.fraction - 1.0f ) < 1.0f ) {
 			if ( pm->debugLevel ) {
@@ -346,11 +359,6 @@ void PM_StepSlideMove( qboolean gravity ) {
 			pm->ps->origin[2] = ( start_o[2] + stepUp );
 			VectorCopy( start_v, pm->ps->velocity );
 
-			if ( pm->debugLevel && jumpStep ) {
-				Com_Printf( "%i:jump step to:%.2f jump peak at:%.2f\n", c_pmove,
-							pm->ps->origin[2], pm->ps->fJumpPeak );
-			}
-
 			PM_SlideMove( gravity );
 		}
 	}
@@ -362,7 +370,7 @@ void PM_StepSlideMove( qboolean gravity ) {
 		if ( stepDown ) {
 			down[2] -= stepSize * 0.5f;
 		}
-		pm->trace( &trace, pm->ps->origin, pm->mins, pm->maxs, down,
+		PM_trace( &trace, pm->ps->origin, pm->mins, pm->maxs, down,
 				   pm->ps->clientNum, pm->tracemask );
 		if ( trace.entityNum < MAX_CLIENTS ) {
 			// never step onto another player
@@ -384,7 +392,7 @@ void PM_StepSlideMove( qboolean gravity ) {
 	moved[1] = pm->ps->origin[1] - start_o[1];
 	if ( moved[0] * pm->ps->velocity[0] + moved[1] * pm->ps->velocity[1]
 		 <= delta[0] * pm->ps->velocity[0] + delta[1] * pm->ps->velocity[1] + 0.001f
-		 || ( jumpStep && pm->ps->origin[2] >= pm->ps->fJumpPeak ) ) {
+		 || ( jumpStep && pm->ps->origin[2] >= pm->ps->fJumpPeak + JUMP_HEIGHT ) ) {
 		VectorCopy( down_o, pm->ps->origin );
 		VectorCopy( down_v, pm->ps->velocity );
 
@@ -400,7 +408,7 @@ void PM_StepSlideMove( qboolean gravity ) {
 		if ( stepDown ) {
 			VectorCopy( pm->ps->origin, down );
 			down[2] -= stepSize * 0.5f;
-			pm->trace( &trace, pm->ps->origin, pm->mins, pm->maxs, down,
+			PM_trace( &trace, pm->ps->origin, pm->mins, pm->maxs, down,
 					   pm->ps->clientNum, pm->tracemask );
 			if ( trace.fraction < 1.0f ) {
 				VectorCopy( trace.endpos, pm->ps->origin );
@@ -416,7 +424,7 @@ void PM_StepSlideMove( qboolean gravity ) {
 		// the step ate part of the jump: take the same amount off the upward
 		// velocity so the peak stays where it was
 		if ( pm->ps->origin[2] - down_o[2] > 0 ) {
-			remaining = pm->ps->fJumpPeak - pm->ps->origin[2];
+			remaining = pm->ps->fJumpPeak + JUMP_HEIGHT - pm->ps->origin[2];
 			if ( remaining < 0.1f ) {
 				pm->ps->velocity[2] = 0;
 			} else {
@@ -430,6 +438,10 @@ void PM_StepSlideMove( qboolean gravity ) {
 				}
 			}
 		}
+	}
+
+	if ( !stepDown ) {
+		return;
 	}
 
 	if ( pm->ps->pm_type >= PM_DEAD ) {

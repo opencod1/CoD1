@@ -587,11 +587,16 @@ CG_CalcTurretViewValues
 The eye rides the turret's tag_player bone.
 ===============
 */
+#pragma optimize( "p", on )
 static void CG_CalcTurretViewValues( void ) {
 	centity_t   *cent;
 	float       matrix[16];     // CG_DObjGetWorldTagMatrix writes a full 4x4
-	float       angles[2];
+	float       maxAngles[2];
+	float       minAngles[2];
+	float       delta[2];
+	vec3_t      viewAngles;
 	DObj        *obj;
+	int         i;
 
 	if ( !( cg.predictedPlayerState.eFlags & EF_TURRET_ACTIVE ) ) {
 		return;
@@ -603,9 +608,6 @@ static void CG_CalcTurretViewValues( void ) {
 		return;
 	}
 
-	BG_EvaluateTrajectory( &cg_entities[ cg.predictedPlayerState.viewlocked_entNum ].currentState.apos,
-						   cg.time, cg.refdefViewAngles );
-
 	cent = &cg_entities[ cg.predictedPlayerState.viewlocked_entNum ];
 
 	obj = trap_GetDObj( cent->currentState.number );
@@ -613,30 +615,51 @@ static void CG_CalcTurretViewValues( void ) {
 		return;
 	}
 
-	CG_CalcEntityLerpPositions( cent );
-
 	if ( !CG_DObjGetWorldTagMatrix( obj, "tag_player", cent, matrix ) ) {
 		Com_Error( ERR_DROP, "\x15" "Turret has no bone: tag_player\n" );
 	}
 
-	angles[PITCH] = LerpAngle( cent->currentState.angles2[0], cent->nextState.angles2[0],
-							   cg.frameInterpolation );
-	angles[YAW] = LerpAngle( cent->currentState.angles2[1], cent->nextState.angles2[1],
-							 cg.frameInterpolation );
+	CG_CalcEntityLerpPositions( cent );
 
-	cg.refdefViewAngles[PITCH] += angles[PITCH];
-	cg.refdefViewAngles[YAW] += angles[YAW];
+	// keep the view inside the turret's arcs
+	maxAngles[PITCH] = LerpAngle( cent->currentState.leanf, cent->nextState.leanf,
+								  cg.frameInterpolation );
+	maxAngles[YAW] = LerpAngle( cent->currentState.origin2[0], cent->nextState.origin2[0],
+								cg.frameInterpolation );
+	minAngles[PITCH] = LerpAngle( cent->currentState.origin2[1], cent->nextState.origin2[1],
+								  cg.frameInterpolation );
+	minAngles[YAW] = LerpAngle( cent->currentState.origin2[2], cent->nextState.origin2[2],
+								cg.frameInterpolation );
 
-	if ( !cg.renderingThirdPerson && cg.predictedPlayerState.viewlocked == 2 ) {
-		cg.refdefViewAngles[PITCH] += crandom();
-		cg.refdefViewAngles[YAW] += crandom();
+	for ( i = 0; i < 2; i++ ) {
+		delta[i] = AngleSubtract( cg.refdefViewAngles[i], cent->lerpAngles[i] );
+		if ( delta[i] > maxAngles[i] ) {
+			cg.refdefViewAngles[i] = cent->lerpAngles[i] + ( ( maxAngles[i] ) );
+		} else if ( delta[i] < minAngles[i] ) {
+			cg.refdefViewAngles[i] = cent->lerpAngles[i] + minAngles[i];
+		}
 	}
 
+	if ( !cg.renderingThirdPerson && cg.predictedPlayerState.viewlocked == 2 ) {
+		cg.refdefViewAngles[PITCH] += ( rand() / 32768.0f * 2.0f - 1.0f ) * 0.5f;
+		cg.refdefViewAngles[YAW] += ( rand() / 32768.0f * 2.0f - 1.0f ) * 0.5f;
+	}
+
+	// hand the clamped angles back to the client
+	viewAngles[0] = SHORT2ANGLE( cg.predictedPlayerState.delta_angles[0] );
+	viewAngles[1] = SHORT2ANGLE( cg.predictedPlayerState.delta_angles[1] );
+	viewAngles[2] = SHORT2ANGLE( cg.predictedPlayerState.delta_angles[2] );
+	VectorSubtract( cg.refdefViewAngles, viewAngles, viewAngles );
+	viewAngles[PITCH] = AngleSubtract( viewAngles[PITCH], cg.offsetAngles[PITCH] );
+	viewAngles[YAW] = AngleSubtract( viewAngles[YAW], cg.offsetAngles[YAW] );
+	viewAngles[ROLL] = AngleSubtract( viewAngles[ROLL], cg.offsetAngles[ROLL] );
+	trap_SetViewAngles( viewAngles );
+
 	// the eye origin is row 3 of the 4x4
-	cg.refdef.vieworg[0] = matrix[12];
-	cg.refdef.vieworg[1] = matrix[13];
-	cg.refdef.vieworg[2] = matrix[14] - cg.predictedPlayerState.viewHeightCurrent;
+	matrix[14] -= cg.predictedPlayerState.viewHeightCurrent;
+	VectorCopy( &matrix[12], cg.refdef.vieworg );
 }
+#pragma optimize( "p", off )
 
 #pragma optimize( "p", on )
 
@@ -858,10 +881,11 @@ Generates and draws a game scene and status information at the given time.
 =================
 */
 void CG_DrawActiveFrame( int serverTime, int stereoView, int demoPlayback,
-						 int cubemapShot, int cubemapSize ) {
+						 int cubemapShot, int cubemapSize, qboolean draw ) {
 	int         i;
 	int         inwater;
 	float       sensitivityScale;
+	vec3_t      aimAngles;
 
 	if ( stereoView != 2 ) {
 		cg.oldTime = cg.time;
@@ -890,7 +914,9 @@ void CG_DrawActiveFrame( int serverTime, int stereoView, int demoPlayback,
 	// if we are only updating the screen as a loading
 	// pacifier, don't even try to read snapshots
 	if ( cg.infoScreenText[0] ) {
-		CG_DrawInformation( 0 );
+		if ( draw ) {
+			CG_DrawInformation( 0 );
+		}
 		return;
 	}
 
@@ -899,6 +925,10 @@ void CG_DrawActiveFrame( int serverTime, int stereoView, int demoPlayback,
 
 	// set up cg.snap and possibly cg.nextSnap
 	CG_ProcessSnapshots();
+
+	if ( !draw ) {
+		return;
+	}
 
 	// if we haven't received any snapshots yet, all
 	// we can draw is the information screen
@@ -1004,7 +1034,8 @@ void CG_DrawActiveFrame( int serverTime, int stereoView, int demoPlayback,
 	if ( cg.shellshock.sensitivity != 0.0f ) {
 		sensitivityScale *= cg.shellshock.sensitivity;
 	}
-	trap_SetUserCmdAimValues( cg.kick_origin );
+	VectorAdd( cg.offsetAngles, cg.kick_origin, aimAngles );
+	trap_SetUserCmdAimValues( aimAngles );
 	trap_SetUserCmdValue( cg_weaponSelect.integer, sensitivityScale );
 
 	// let client system know our predicted origin

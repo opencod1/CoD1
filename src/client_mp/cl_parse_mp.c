@@ -419,6 +419,7 @@ void CL_ParseSnapshot( msg_t *msg ) {
 		cl.snapshots[ oldMessageNum & 31 ].valid = qfalse;
 	}
 
+	cl.oldSnapServerTime = cl.snap.serverTime;
 	cl.snap = newSnap;
 	cl.snap.ping = 999;
 
@@ -545,6 +546,10 @@ void CL_ParseGamestate( msg_t *msg ) {
 	if ( !com_sv_running->integer
 	  && ( fs_gamedirvar->modified || clc.checksumFeed != fs_checksumFeed ) ) {
 		FS_Restart( clc.checksumFeed );
+	}
+
+	if ( net_lanauthorize->integer || !Sys_IsLANAddress( *(netadr_t *) clc.serverAddress ) ) {
+		CL_RequestAuthorization();
 	}
 
 	CL_InitDownloads();

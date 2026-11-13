@@ -43,6 +43,9 @@ typedef struct XAnim_s {
 
 typedef struct XAnimTree_s {
 	XAnim         *anims;
+#ifndef SINGLEPLAYER
+	int            info_usage;       /* XAnimInfo nodes allocated for this tree */
+#endif
 	int            partRemapTableSelector; /* DObjCreate toggles 0<->1 */
 	unsigned short infoArray[1];     /* [nodeCount] */
 } XAnimTree;
@@ -144,11 +147,15 @@ typedef struct DObj_s {
 	unsigned short    duplicateParts;
 	unsigned char     numModels;
 	unsigned char     numBones;                 /* total bones, < 128 */
+#ifndef SINGLEPLAYER
+	unsigned int      ignoreCollision;          /* bit per model: DObjModel.ignoreCollision */
+#endif
 	struct XModel_s  *models[8];
 	short             childModelIndices[8];
 	unsigned char     modelParents[8]; /* 0xFF == unparented */
 	unsigned char     matOffset[8];
 } DObj;
+
 
 typedef struct XBoneHierarchy {
 	XModelPartNameTable *names;
@@ -291,6 +298,7 @@ void DObjCalcAnim( DObj *dobj, unsigned int *requestBits );
 void DObjCalcSkel( const unsigned int *partBits, DObj *dobj );
 void DObjCreate( const DObjModel *models, unsigned short modelCount, XAnimTree *tree, DObj *dobj, unsigned short scrNotifyId );
 void DObjDumpInfo( DObj *dobj );
+int DObjIgnoreCollision( DObj *dobj, int modelIndex );
 void DObjFree( DObj *dobj, unsigned int releaseTree );
 void XAnimCreate( const char *animName, XAnim *tree, unsigned short index );
 void XAnimPrecache( const char *animName, void *( *alloc )( int ) );
@@ -476,7 +484,11 @@ int DObjGetBoneIndexInternal( DObj *dobj, unsigned short nameHandle );
 void XAnimUpdateOldServerTime( unsigned int nodeIndex );
 int XAnimGetNextNotifyTime( XAnimEntry *entry, XAnimInfo *info, float time );
 void XAnimCalcRelDeltaParts( XAnimParts *parts, float weight, float *result, float time0, float time1 );
+#ifdef SINGLEPLAYER
 int XAnimFreeInfo( unsigned short infoIndex );
+#else
+void XAnimFreeInfo( XAnimTree *tree, unsigned short infoIndex );
+#endif
 void XAnimCalcAbsDeltaParts( XAnimParts *parts, float weight, float *result_acc, float time );
 void XAnimClearServerNotify( XAnimInfo *node );
 void XAnimSetupSyncNodes_r( XAnim *source, unsigned int node );

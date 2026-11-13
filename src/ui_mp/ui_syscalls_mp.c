@@ -292,8 +292,8 @@ void trap_LAN_GetPingInfo( int n, char *buf, int buflen ) {
 	syscall( UI_LAN_GETPINGINFO, n, buf, buflen );
 }
 
-qboolean trap_LAN_UpdateVisiblePings( int source ) {
-	return syscall( UI_LAN_UPDATEVISIBLEPINGS, source );
+qboolean trap_LAN_UpdateDirtyPings( int source ) {
+	return syscall( UI_LAN_UPDATEDIRTYPINGS, source );
 }
 
 int trap_LAN_GetServerCount( int source ) {
@@ -325,7 +325,6 @@ int trap_LAN_GetServerPing( int source, int n ) {
 	return syscall( UI_LAN_GETSERVERPING, source, n );
 }
 
-// returns the server's visible flag
 int trap_LAN_ServerIsDirty( int source, int n ) {
 	return syscall( UI_LAN_SERVERISDIRTY, source, n );
 }
@@ -334,17 +333,17 @@ int trap_LAN_ServerStatus( const char *serverAddress, char *serverStatus, int ma
 	return syscall( UI_LAN_SERVERSTATUS, serverAddress, serverStatus, maxLen );
 }
 
-void trap_LAN_LoadCachedServers( void ) {
-	syscall( UI_LAN_LOADCACHEDSERVERS );
-}
-
 void trap_LAN_SaveCachedServers( void ) {
 	syscall( UI_LAN_SAVECACHEDSERVERS );
 }
 
-// marks server n visible or not
-void trap_ClearDisplayedServers( int source, int n, qboolean visible ) {
-	syscall( UI_CLEARDISPLAYEDSERVERS, source, n, visible );
+void trap_LAN_LoadCachedServers( void ) {
+	syscall( UI_LAN_LOADCACHEDSERVERS );
+}
+
+// marks server n dirty or not, n -1 marks them all
+void trap_LAN_MarkServerDirty( int source, int n, qboolean dirty ) {
+	syscall( UI_LAN_MARKSERVERDIRTY, source, n, dirty );
 }
 
 void trap_SetPbClStatus( int status ) {
@@ -429,11 +428,11 @@ qboolean trap_VerifyCDKey( const char *key, const char *chksum ) {
 	return syscall( UI_VERIFYCDKEY, key, chksum );
 }
 
-// trap_GetAutoUpdate is installed as DC->runningGame: qtrue while a game is active
-void trap_CheckAutoUpdate( void ) {
-	syscall( UI_CHECKAUTOUPDATE );
+void trap_GetAutoUpdate( void ) {
+	syscall( UI_GETAUTOUPDATE );
 }
 
-qboolean trap_GetAutoUpdate( void ) {
-	return syscall( UI_GETAUTOUPDATE );
+// qtrue while a game is active
+qboolean trap_ClientIsInGame( void ) {
+	return syscall( UI_CLIENTISINGAME );
 }

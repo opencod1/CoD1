@@ -7,7 +7,7 @@
 #define QDECL   __cdecl
 #endif
 
-#define UI_API_VERSION  7
+#define UI_API_VERSION  8
 
 typedef struct {
 	connstate_t connState;
@@ -31,11 +31,13 @@ typedef enum {
 
 // server browser sort keys
 #define SORT_PASSWORD       0
-#define SORT_HOST           1
-#define SORT_MAP            2
-#define SORT_CLIENTS        3
-#define SORT_GAME           4
-#define SORT_PING           5
+#define SORT_HARDWARE       1
+#define SORT_HOST           2
+#define SORT_MAP            3
+#define SORT_CLIENTS        4
+#define SORT_GAME           5
+#define SORT_MOD            6
+#define SORT_PING           7
 
 typedef enum {
 	UI_ERROR,
@@ -121,8 +123,8 @@ typedef enum {
 	UI_LAN_GETSERVERCOUNT,
 	UI_LAN_GETSERVERADDRESSSTRING,
 	UI_LAN_GETSERVERINFO,
-	UI_CLEARDISPLAYEDSERVERS,
-	UI_LAN_UPDATEVISIBLEPINGS,
+	UI_LAN_MARKSERVERDIRTY,
+	UI_LAN_UPDATEDIRTYPINGS,
 	UI_LAN_RESETPINGS,
 	UI_LAN_LOADCACHEDSERVERS,
 	UI_LAN_SAVECACHEDSERVERS,
@@ -139,8 +141,8 @@ typedef enum {
 	UI_LAN_SERVERISDIRTY,
 	UI_LAN_COMPARESERVERS,
 	UI_SET_PBCLSTATUS,
-	UI_CHECKAUTOUPDATE,
 	UI_GETAUTOUPDATE,
+	UI_CLIENTISINGAME,
 	UI_MEMSET,
 	UI_MEMCPY,
 	UI_STRNCPY,

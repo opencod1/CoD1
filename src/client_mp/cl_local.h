@@ -14,7 +14,7 @@
 #define YAW                     1
 #define ROLL                    2
 
-#define CMD_BACKUP              64
+#define CMD_BACKUP              128
 #define CMD_MASK                ( CMD_BACKUP - 1 )
 
 #define CS_SYSTEMINFO           1
@@ -73,6 +73,7 @@ typedef struct {
 	int            oldServerTime;
 	int            oldFrameServerTime;
 	int            serverTimeDelta;
+	int            oldSnapServerTime;     /* cl.snap.serverTime before the latest snapshot */
 	qboolean       extrapolatedSnapshot;
 	qboolean       newSnapshots;
 
@@ -97,6 +98,9 @@ typedef struct {
 
 	vec3_t         viewangles;
 	int            serverId;
+
+	vec4_t         color_allies;          /* g_TeamColor_Allies, color code 8 */
+	vec4_t         color_axis;            /* g_TeamColor_Axis, color code 9 */
 
 	usercmd_t      cmds[CMD_BACKUP];
 	int            cmdNumber;
@@ -131,7 +135,6 @@ extern cvar_t *cl_freelook;
 extern cvar_t *cl_freezeDemo;
 extern cvar_t *cl_goStandJumpTime;
 extern cvar_t *cl_ingame;
-extern cvar_t *cl_motd;
 extern cvar_t *cl_mouseAccel;
 extern cvar_t *cl_noprint;
 extern cvar_t *cl_sensitivity;
@@ -140,7 +143,6 @@ extern cvar_t *cl_showServerCommands;
 extern cvar_t *cl_showTimeDelta;
 extern cvar_t *cl_showMouseRate;
 extern cvar_t *cl_shownuments;
-extern cvar_t *cl_timeNudge;
 extern cvar_t *cl_timeout;
 extern cvar_t *cl_updateavailable;
 extern cvar_t *cl_updatefiles;
@@ -306,6 +308,8 @@ typedef struct {
 extern console_t con;
 extern int chat_playerNum;
 
+void CL_RequestAuthorization( void );
+
 extern cvar_t *con_conspeed;
 extern cvar_t *con_debug;
 extern cvar_t *con_miniconlines;
@@ -353,7 +357,9 @@ extern char bigConfigString[8192];
 int CL_RestoreCgameState( void *buffer, int size );
 void CL_InitCGame( void );
 void CL_UpdateLevelHunkUsage( void );
-void CL_CGameRendering( int stereoFrame );
+void CL_CGameRendering( int stereoFrame, qboolean draw );
+void CL_LookupColor( byte c, vec4_t color );
+void CL_UpdateColor( void );
 
 /* cl_cin_mp.c */
 int CIN_PlayCinematic( const char *arg, int x, int y, int w, int h, int systemBits );

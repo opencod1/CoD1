@@ -554,7 +554,7 @@ itemDef_t   *Menu_SetNextCursorItem( menuDef_t *menu );
 void        Menu_CloseCinematics( menuDef_t *menu );
 void        Display_CloseCinematics( void );
 void        Menus_Open( menuDef_t *menu );
-void        Menus_OpenByName( const char *p );
+qboolean    Menus_OpenByName( const char *p );
 int         Display_VisibleMenuCount( void );
 rectDef_t   *Item_CorrectedTextRect( itemDef_t *item );
 void        Menu_HandleKey( menuDef_t *menu, int key, qboolean down );

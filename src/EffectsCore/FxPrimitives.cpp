@@ -245,7 +245,8 @@ DObj *CFxModel::Register( const char *name )
 	DObjModel       dobjModel;
 	int             partBits[4];
 
-	if ( _strnicmp( name, "xmodel/", 7u ) )
+#ifdef SINGLEPLAYER
+	if ( _strnicmp( name, "xmodel/", 7 ) )
 		return 0;
 
 	for ( rec = CFxModel::gmpFirstModel; rec; rec = rec->mNext )
@@ -293,6 +294,59 @@ DObj *CFxModel::Register( const char *name )
 	node->mNext = CFxModel::gmpFirstModel;
 	CFxModel::gmpFirstModel = node;
 	return dobj;
+#else
+	if ( !_strnicmp( name, "xmodel/", 7 ) )
+	{
+		for ( rec = CFxModel::gmpFirstModel; rec; rec = rec->mNext )
+		{
+			if ( !stricmp( name, rec->mName ) )
+				return &rec->mDObj;
+		}
+
+		node = new CFxModel;
+		if ( node )
+		{
+			model = XModelPrecache( name + 7, 2, (XModelAllocFn)FxModelAlloc, (XModelAllocFn)FxModelAlloc );
+			if ( !model )
+			{
+				delete node;
+				return 0;
+			}
+			dobjModel.model = model;
+			dobjModel.tagName = 0;
+			handle = (unsigned short)re_RegisterModel( name, 9 );
+			dobjModel.negativeModelIndex = handle;
+			if ( !handle )
+			{
+				delete node;
+				return 0;
+			}
+			dobjModel.ignoreCollision = qfalse;
+			dobj = &node->mDObj;
+			DObjCreate( &dobjModel, 1, 0, dobj, 0 );
+
+			storage = (DSkel *)Hunk_AllocInternal( 96 * dobj->numBones + 48 );
+			dobj->skel = storage;
+			for ( i = 0; i < 4; ++i )
+			{
+				storage->animPartBits[i] = 0;
+				storage->controlPartBits[i] = 0;
+				storage->skelPartBits[i] = 0;
+			}
+
+			memset( partBits, 0xFF, sizeof( partBits ) );
+			DObjCalcAnim( dobj, (unsigned int *)partBits );
+			DObjCalcSkel( (const unsigned int *)partBits, dobj );
+
+			strcpy( node->mName, name );
+			node->mNext = CFxModel::gmpFirstModel;
+			CFxModel::gmpFirstModel = node;
+			return dobj;
+		}
+	}
+
+	return 0;
+#endif
 }
 
 void CFxModel::DObjForHandle()
@@ -521,10 +575,18 @@ bool CParticle::UpdateOrigin()
 	if ( mFlags & FX_USE_BBOX )
 		CM_Trace( &trace, startWorld, endWorld,
 		          mMin, mMax,
+#ifdef SINGLEPLAYER
 		          0, vec3_origin, 1, 0, 0 );
+#else
+		          0, 1, 0, 0 );
+#endif
 	else
 		CM_Trace( &trace, startWorld, endWorld, 0, 0,
+#ifdef SINGLEPLAYER
 		          0, vec3_origin, 1, 0, 0 );
+#else
+		          0, 1, 0, 0 );
+#endif
 
 	trace.entityNum = ENTITYNUM_WORLD;
 	if ( trace.fraction == 1.0 )

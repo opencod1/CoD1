@@ -34,6 +34,11 @@ typedef struct {
 	int multitextureEnv;
 	int multitextureBlend;
 } collapse_t;
+#ifndef SINGLEPLAYER
+int IsPowerOfTwo( int x ) {
+	return ( x & ( x - 1 ) ) == 0;
+}
+#endif
 
 static int generateHashValue( char *fname ) {
 	int   hash;

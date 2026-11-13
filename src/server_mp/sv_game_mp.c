@@ -3,6 +3,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <math.h>
+#include <float.h>
 
 #include "../xanim/xanim_local.h"
 #include "../script/scr_local.h"
@@ -15,8 +16,8 @@
 #define SV_XANIM_POOL_SERVER    1
 
 
-extern qboolean SV_GetArchivedClientInfo( int *frameTime, void *clientInfo,
-										  int clientNum );
+extern qboolean SV_GetArchivedClientInfo( int clientNum, int *pArchiveTime, playerState_t *ps,
+										  clientState_t *cs );
 
 
 int SV_NumForGentity( sharedEntity_t *gent ) {
@@ -110,11 +111,11 @@ qboolean SV_inSnapshot( const vec3_t origin, int entityNum ) {
 	int leafnum;
 	int cluster;
 	int area;
-	int numClusters;
 	int lastCluster;
 	int i;
 	int testCluster;
 	byte        *mask;
+	float fogOpaqueDistSqrd;
 
 	gent = SV_GentityNum( entityNum );
 
@@ -126,52 +127,56 @@ qboolean SV_inSnapshot( const vec3_t origin, int entityNum ) {
 	if ( svFlags & SVF_NOCLIENT ) {
 		return qfalse;
 	}
-	if ( svFlags & SVF_VISIBILITY_BYPASS ) {
+	if ( ( svFlags & SVF_VISIBILITY_BYPASS ) || gent->r.broadcastTime ) {
 		return qtrue;
 	}
 
 	svEnt = SV_SvEntityForGentity( gent );
 
-	numClusters = svEnt->numClusters;
-	if ( !numClusters ) {
-		return qtrue;
-	}
-
 	leafnum = CM_PointLeafnum( origin );
 	area = CM_LeafArea( leafnum );
-	cluster = CM_LeafCluster( leafnum );
-	mask = CM_ClusterPVS( cluster );
 
 	if ( !CM_AreasConnected( area, svEnt->areanum )
 		 && !CM_AreasConnected( area, svEnt->areanum2 ) ) {
 		return qfalse;
 	}
 
+	if ( !svEnt->numClusters ) {
+		return qfalse;
+	}
+
+	cluster = CM_LeafCluster( leafnum );
+	mask = CM_ClusterPVS( cluster );
+
 	testCluster = 0;
-	for ( i = 0 ; i < numClusters ; i++ ) {
+	for ( i = 0 ; i < svEnt->numClusters ; i++ ) {
 		testCluster = svEnt->clusternums[i];
 		if ( mask[testCluster >> 3] & ( 1 << ( testCluster & 7 ) ) ) {
 			break;
 		}
 	}
 
-	if ( i == numClusters ) {
+	if ( i == svEnt->numClusters ) {
 		lastCluster = svEnt->lastCluster;
-		if ( lastCluster ) {
-			for ( ; testCluster <= lastCluster ; testCluster++ ) {
-				if ( mask[testCluster >> 3] & ( 1 << ( testCluster & 7 ) ) ) {
-					break;
-				}
+		if ( !lastCluster ) {
+			return qfalse;
+		}
+		for ( ; testCluster <= lastCluster ; testCluster++ ) {
+			if ( mask[testCluster >> 3] & ( 1 << ( testCluster & 7 ) ) ) {
+				break;
 			}
-			if ( testCluster == lastCluster ) {
-				return qfalse;
-			}
-		} else {
+		}
+		if ( testCluster == lastCluster ) {
 			return qfalse;
 		}
 	}
 
-	return qtrue;
+	// entities beyond the fog are not seen
+	*(int *)&fogOpaqueDistSqrd = VM_Call( vm, GAME_GET_FOG_OPAQUE_DISTSQRD );
+	if ( fogOpaqueDistSqrd == FLT_MAX ) {
+		return qtrue;
+	}
+	return !BoxDistSqrdExceeds( gent->r.absmin, gent->r.absmax, origin, fogOpaqueDistSqrd );
 }
 
 qboolean SV_inPVSIgnorePortals( const vec3_t p1, const vec3_t p2 ) {
@@ -223,7 +228,7 @@ void SV_GetServerinfo( char *buffer, int bufferSize ) {
 	if ( bufferSize < 1 ) {
 		Com_Error( ERR_DROP, "\x15SV_GetServerinfo: bufferSize == %i", bufferSize );
 	}
-	Q_strncpyz( buffer, Cvar_InfoString( CVAR_SERVERINFO ), bufferSize );
+	Q_strncpyz( buffer, Cvar_InfoString( CVAR_SERVERINFO | CVAR_SERVERINFO_NOUPDATE ), bufferSize );
 }
 
 void *SV_Hunk_AllocInternal( int size ) {
@@ -507,11 +512,11 @@ void SV_XModelDebugBoxes( int entityNum ) {
 	vec3_t      axis[3];
 	vec3_t      corner, pt;
 	vec3_t      start, end;
-	int         n, p, e;
+	int         numModels;
+	int         i, n, p, e;
 
 	obj = Com_GetServerDObj( entityNum );
-	n = DObjNumBones( obj );
-	table = (XBoneInfo **)_alloca( n * sizeof( *table ) );
+	table = (XBoneInfo **)_alloca( DObjNumBones( obj ) * sizeof( *table ) );
 	DObjGetBoneInfo( table, obj );
 	mats = (const float *)&obj->skel->mat[obj->matOffset[0]];
 
@@ -523,31 +528,47 @@ void SV_XModelDebugBoxes( int entityNum ) {
 	ent = SV_GentityNum( entityNum );
 	AnglesToAxis( ent->r.currentAngles, axis );
 
-	for ( p = 0 ; p < n ; p++, table++ ) {
-		bounds = (const float *)*table;
-		edge = sv_dobjBoundsEdges;
+	i = 0;
+	numModels = obj->numModels;
+	for ( i = 0 ; i < numModels ; i++ ) {
+		if ( DObjIgnoreCollision( obj, i ) ) {
+			continue;
+		}
 
-		for ( e = 0 ; e < 12 ; e++ ) {
-			corner[0] = bounds[edge[0] * 3 + 0];
-			corner[1] = bounds[edge[1] * 3 + 1];
-			corner[2] = bounds[edge[2] * 3 + 2];
-			LocalMatrixTransformVector43( corner, &mats[16 * p], pt );
-			MatrixTransformVector( pt, axis[0], start );
-			_VectorAdd( start, ent->r.currentOrigin, start );
-			edge += 3;
+		n = obj->models[i]->info->parts->data->hierarchy->names->count;
+		for ( p = 0 ; p < n ; p++, mats += 16, table++ ) {
+			bounds = (const float *)*table;
+			edge = sv_dobjBoundsEdges;
 
-			corner[0] = bounds[edge[0] * 3 + 0];
-			corner[1] = bounds[edge[1] * 3 + 1];
-			corner[2] = bounds[edge[2] * 3 + 2];
-			LocalMatrixTransformVector43( corner, &mats[16 * p], pt );
-			MatrixTransformVector( pt, axis[0], end );
-			_VectorAdd( end, ent->r.currentOrigin, end );
+			for ( e = 0 ; e < 12 ; e++ ) {
+				corner[0] = bounds[edge[0] * 3 + 0];
+				corner[1] = bounds[edge[1] * 3 + 1];
+				corner[2] = bounds[edge[2] * 3 + 2];
+				LocalMatrixTransformVector43( corner, mats, pt );
+				MatrixTransformVector( pt, axis[0], start );
+				VectorAdd( start, ent->r.currentOrigin, start );
+				edge += 3;
 
-			edge += 3;
+				corner[0] = bounds[edge[0] * 3 + 0];
+				corner[1] = bounds[edge[1] * 3 + 1];
+				corner[2] = bounds[edge[2] * 3 + 2];
+				LocalMatrixTransformVector43( corner, mats, pt );
+				MatrixTransformVector( pt, axis[0], end );
+				VectorAdd( end, ent->r.currentOrigin, end );
 
-			CL_AddDebugLine( start, end, color, 0, 0, 1 );
+				edge += 3;
+
+				CL_AddDebugLine( start, end, color, 0, 0, 1 );
+			}
 		}
 	}
+}
+
+qboolean SV_MapExists( const char *name ) {
+	const char *filename;
+
+	filename = va( "maps/mp/%s.bsp", SV_GetMapBaseName( name ) );
+	return FS_ReadFile( filename, NULL ) >= 0;
 }
 
 void SV_ResetEntityParsePoint( void ) {
@@ -647,6 +668,9 @@ int SV_GameSystemCalls( int *args ) {
 		return FS_GetFileList( (const char *)args[1], (const char *)args[2],
 							   (char *)args[3], args[4] );
 
+	case G_MAP_EXISTS:
+		return SV_MapExists( (const char *)args[1] );
+
 	case G_SEND_CONSOLE_COMMAND:
 		Cbuf_ExecuteText( args[1], (const char *)args[2] );
 		return 0;
@@ -654,6 +678,9 @@ int SV_GameSystemCalls( int *args ) {
 	case G_LOCATE_GAME_DATA:
 		SV_LocateGameData( (sharedEntity_t *)args[1], args[2], args[3],
 						   (playerState_t *)args[4], args[5] );
+		return 0;
+
+	case G_GET_GUID:
 		return 0;
 
 	case G_DROP_CLIENT:
@@ -773,6 +800,9 @@ int SV_GameSystemCalls( int *args ) {
 	case G_GET_CONFIGSTRING_CONST:
 		return (int)SV_GetConfigstringConstPtr( args[1] );
 
+	case G_IS_LOCAL_CLIENT:
+		return NET_IsLocalAddress( svs.clients[args[1]].netchan.remoteAddress );
+
 	case G_SET_USERINFO:
 		SV_SetUserinfo( args[1], (const char *)args[2] );
 		return 0;
@@ -843,8 +873,8 @@ int SV_GameSystemCalls( int *args ) {
 		return SV_AddTestClient();
 
 	case G_GET_ARCHIVED_CLIENT_INFO:
-		return SV_GetArchivedClientInfo( (int *)args[2], (void *)args[3],
-										 args[1] );
+		return SV_GetArchivedClientInfo( args[1], (int *)args[2], (playerState_t *)args[3],
+										 (clientState_t *)args[4] );
 
 	case G_MEMSET:
 		memset( (void *)args[1], args[2], args[3] );
@@ -1154,6 +1184,8 @@ int SV_GameSystemCalls( int *args ) {
 }
 
 void SV_ShutdownGameProgs( void ) {
+	Com_UnloadSoundAliases( SND_LOCALE_LOCALIZED );
+
 	if ( !vm ) {
 		return;
 	}
@@ -1164,8 +1196,6 @@ void SV_ShutdownGameProgs( void ) {
 
 	VM_Free( vm );
 	vm = NULL;
-
-	Com_UnloadSoundAliases( SND_LOCALE_LOCALIZED );
 }
 
 void SV_InitGameVM( qboolean restart, int matchState ) {
@@ -1200,9 +1230,16 @@ void SV_RestartGameProgs( int matchState ) {
 }
 
 void SV_InitGameProgs( int matchState ) {
+	int apiVersion;
+
 	vm = VM_Create( "game", SV_GameSystemCalls );
 	if ( !vm ) {
 		Com_Error( ERR_FATAL, "\x15VM_Create on game failed" );
+	}
+
+	apiVersion = VM_Call( vm, GAME_GETAPIVERSION );
+	if ( apiVersion != GAME_API_VERSION ) {
+		Com_Error( ERR_FATAL, "\x15game is version %d, expected %d", apiVersion, GAME_API_VERSION );
 	}
 
 	Hunk_SetMarkLow();

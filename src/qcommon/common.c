@@ -94,6 +94,9 @@ static void ( *rd_flush )( char *buffer );
 
 static fileHandle_t logfile;
 static qboolean opening_qconsole;
+#ifndef SINGLEPLAYER
+static qboolean opening_etconsole;
+#endif
 
 static int lastErrorTime;
 static int errorCount;
@@ -607,6 +610,26 @@ void Com_PushEvent( sysEvent_t *event ) {
 	com_pushedEventsHead++;
 }
 
+#ifndef SINGLEPLAYER
+/*
+=================
+Com_FreeEvents
+
+Drops the pushed events, freeing their data, when quitting
+=================
+*/
+void Com_FreeEvents( void ) {
+	sysEvent_t ev;
+
+	while ( com_pushedEventsHead > com_pushedEventsTail ) {
+		ev = com_pushedEvents[com_pushedEventsTail & ( MAX_PUSHED_EVENTS - 1 )];
+		com_pushedEventsTail++;
+		if ( ev.evPtr ) {
+			Z_FreeInternal( ev.evPtr );
+		}
+	}
+}
+#endif
 sysEvent_t Com_GetEvent( void ) {
 	if ( com_pushedEventsHead > com_pushedEventsTail ) {
 		com_pushedEventsTail++;
@@ -713,6 +736,25 @@ int Com_Milliseconds( void ) {
 	return ev.evTime;
 }
 
+#ifndef SINGLEPLAYER
+/*
+================
+Com_PumpMessageLoop
+
+Queues the pending system events so a long operation keeps the window responsive
+================
+*/
+void Com_PumpMessageLoop( void ) {
+	sysEvent_t ev;
+
+	ev = Com_GetRealEvent();
+	while ( ev.evType != SE_NONE ) {
+		Com_PushEvent( &ev );
+		ev = Com_GetRealEvent();
+	}
+}
+
+#endif
 void Com_Error_f( void ) {
 	if ( Cmd_Argc() > 1 ) {
 		Com_Error( ERR_DROP, "\x15" "Testing drop error" );
@@ -796,8 +838,7 @@ void Com_AppendCDKey( const char *filename ) {
 	}
 
 	Com_Memset( buffer, 0, sizeof( buffer ) );
-	/* only buffer is cleared: checksum stays uninitialised past the four
-	   bytes read */
+	Com_Memset( checksum, 0, sizeof( checksum ) );
 
 	FS_Read( buffer, 16, f );
 	FS_Read( checksum, 4, f );
@@ -1081,13 +1122,25 @@ gotRowVidMb:
 }
 
 
+#ifndef SINGLEPLAYER
+/*
+=================
+Script_Init
+
+The script system logs its errors whenever the console would show or log them
+=================
+*/
+void Script_Init( void ) {
+	Scr_Init( com_developer->integer || com_logfile->integer, com_developer_script->integer, com_developer->integer );
+}
+#endif
 void Com_Init( char *commandLine ) {
 	char    *s;
 
 #ifdef SINGLEPLAYER
 	Com_Printf( "%s %s build %s %s\n", "COD", "1.0", "win-x86", "Oct  5 2003" );
 #else
-	Com_Printf( "%s %s build %s %s\n", "COD MP", "1.1", "win-x86", "Oct  8 2003" );
+	Com_Printf( "%s %s build %s %s\n", "COD MP", "1.2", "win-x86", "Jan 20 2004" );
 #endif
 
 	if ( setjmp( abortframe ) ) {
@@ -1213,20 +1266,22 @@ void Com_Init( char *commandLine ) {
 	com_version = Cvar_Get( "version", s, CVAR_ROM );
 	com_shortversion = Cvar_Get( "shortversion", "1.0", CVAR_ROM | CVAR_SERVERINFO );
 #else
-	s = va( "%s %s build %s %s", "COD MP", "1.1", getBuildNumber(), "win-x86" );
+	s = va( "%s %s build %s %s", "COD MP", "1.2", getBuildNumber(), "win-x86" );
 	com_version = Cvar_Get( "version", s, CVAR_ROM );
-	com_shortversion = Cvar_Get( "shortversion", "1.1", CVAR_ROM | CVAR_SERVERINFO );
+	com_shortversion = Cvar_Get( "shortversion", "1.2", CVAR_ROM | CVAR_SERVERINFO );
 #endif
 
 	Sys_Init();
 
 #ifdef SINGLEPLAYER
 	Netchan_Init();
-#else
-	Netchan_Init( Com_Milliseconds() & 0xffff );
-#endif
 
 	Scr_Init( com_developer->integer, com_developer_script->integer );
+#else
+	Netchan_Init( Com_Milliseconds() & 0xffff );
+
+	Script_Init();
+#endif
 
 	{
 		XAnimInit();
@@ -1501,6 +1556,7 @@ void Com_Frame( void ) {
 				Cvar_Get( "dedicated", "1", 0 );
 				com_dedicated->modified = qfalse;
 			} else {
+				SV_RemoveDedicatedCommands();
 				CL_Init();
 				CL_StartHunkUsers();
 				Sys_ShowConsole( com_viewlog->integer, qfalse );
@@ -1509,6 +1565,7 @@ void Com_Frame( void ) {
 			CL_Shutdown();
 			Sys_ShowConsole( 1, qtrue );
 			Sys_DeleteInstanceMarker();
+			SV_AddDedicatedCommands();
 		}
 	}
 
@@ -1764,7 +1821,11 @@ void Com_Restart( void ) {
 	XAnimShutdown();
 	Scr_Shutdown();
 
+#ifdef SINGLEPLAYER
 	Scr_Init( com_developer->integer, com_developer_script->integer );
+#else
+	Script_Init();
+#endif
 
 	XAnimInit();
 
@@ -1886,13 +1947,21 @@ void Com_XAnimFreeSmallTree( void *tree ) {
 	XAnimTreeLayout layout;
 	int size;
 
+#ifdef SINGLEPLAYER
 	layout.headerSize = 2 * nodeCount + 8;
+#else
+	layout.headerSize = 2 * nodeCount + 12;
+#endif
 	layout.remapCount = 3 * nodeCount + 1;
 	size = layout.headerSize + 2 * layout.remapCount;
 
+#ifdef SINGLEPLAYER
 	MT_FreeIndex(
 		(unsigned short)( (MemoryNode *)tree - nodes ),
 		size );
+#else
+	MT_Free( tree, size );
+#endif
 }
 
 void *Com_GetWeaponInfoMemory( int size, int *pPrevOwner, int owner ) {

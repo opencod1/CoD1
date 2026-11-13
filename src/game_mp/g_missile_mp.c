@@ -113,10 +113,8 @@ qboolean G_BounceMissile( gentity_t *ent, trace_t *trace ) {
 		if ( inWater || ( trace->contents & CONTENTS_BODY ) ) {
 			VectorScale( ent->s.pos.trDelta, 0.125f, ent->s.pos.trDelta );
 		} else if ( ent->s.eFlags & EF_BOUNCE ) {
-			// undo the reflection, damp, then put a third of it back
-			VectorMA( ent->s.pos.trDelta, dot, trace->normal, ent->s.pos.trDelta );
-			VectorScale( ent->s.pos.trDelta, 0.75f, ent->s.pos.trDelta );
-			VectorMA( ent->s.pos.trDelta, -0.3f * dot, trace->normal, ent->s.pos.trDelta );
+			// both flags marked, do a third type of bounce
+			VectorScale( ent->s.pos.trDelta, 0.5f, ent->s.pos.trDelta );
 		} else {
 			VectorScale( ent->s.pos.trDelta, 0.5f, ent->s.pos.trDelta );
 		}
@@ -345,6 +343,26 @@ void G_MissileDie( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, i
 
 /*
 ================
+G_MissileTrace
+
+A trace that reports a start in solid as an immediate hit, with the normal
+pointing back along the path.
+================
+*/
+void G_MissileTrace( trace_t *results, const vec3_t start, const vec3_t end, int passEntityNum, int contentmask ) {
+	vec3_t dir;
+
+	trap_LocationalTrace( results, start, end, passEntityNum, contentmask, bulletPriorityMap );
+
+	if ( results->startsolid ) {
+		results->fraction = 0;
+		VectorSubtract( start, end, dir );
+		VectorNormalize2( dir, results->normal );
+	}
+}
+
+/*
+================
 G_RunMissile
 ================
 */
@@ -353,9 +371,25 @@ void G_RunMissile( gentity_t *ent ) {
 	vec3_t end;
 	vec3_t dir;
 	trace_t tr;
+	trace_t groundTrace;
 	gentity_t   *tent;
 	int hitNum;
 	int contents;
+
+	// a missile left resting on something other than the world falls again
+	// once its support is gone
+	if ( ent->s.pos.trType == TR_STATIONARY && ent->s.groundEntityNum != ENTITYNUM_WORLD ) {
+		VectorCopy( ent->r.currentOrigin, end );
+		end[2] -= 1.5f;
+		G_MissileTrace( &tr, ent->r.currentOrigin, end, ent->r.ownerNum, ent->clipmask );
+		if ( tr.fraction == 1.0f ) {
+			ent->s.pos.trType = TR_GRAVITY;
+			ent->s.pos.trTime = level.time;
+			ent->s.pos.trDuration = 0;
+			VectorCopy( ent->r.currentOrigin, ent->s.pos.trBase );
+			VectorClear( ent->s.pos.trDelta );
+		}
+	}
 
 	VectorCopy( ent->r.currentOrigin, origin );
 
@@ -372,11 +406,9 @@ void G_RunMissile( gentity_t *ent ) {
 	// raise a splash before it carries on underneath
 	if ( fabs( ent->s.pos.trDelta[2] ) > 30.0
 		 && !trap_PointContents( ent->r.currentOrigin, -1, CONTENTS_WATER ) ) {
-		trap_LocationalTrace( &tr, ent->r.currentOrigin, end, ent->r.ownerNum,
-							  ent->clipmask | CONTENTS_WATER, bulletPriorityMap );
+		G_MissileTrace( &tr, ent->r.currentOrigin, end, ent->r.ownerNum, ent->clipmask | CONTENTS_WATER );
 	} else {
-		trap_LocationalTrace( &tr, ent->r.currentOrigin, end, ent->r.ownerNum,
-							  ent->clipmask, bulletPriorityMap );
+		G_MissileTrace( &tr, ent->r.currentOrigin, end, ent->r.ownerNum, ent->clipmask );
 	}
 
 	if ( ( tr.surfaceFlags & ( SURF_TYPE_MASK << SURF_TYPE_SHIFT ) )
@@ -393,8 +425,7 @@ void G_RunMissile( gentity_t *ent ) {
 		tent->s.otherEntityNum = ent->s.number;
 
 		// and now for real
-		trap_LocationalTrace( &tr, ent->r.currentOrigin, end, ent->r.ownerNum,
-							  ent->clipmask, bulletPriorityMap );
+		G_MissileTrace( &tr, ent->r.currentOrigin, end, ent->r.ownerNum, ent->clipmask );
 	}
 
 	// a grenade is allowed through anything flagged for it
@@ -403,26 +434,22 @@ void G_RunMissile( gentity_t *ent ) {
 		if ( g_entities[hitNum].flags & FL_NO_GRENADE_BOUNCE ) {
 			contents = g_entities[hitNum].r.contents;
 			g_entities[hitNum].r.contents = 0;
-			trap_LocationalTrace( &tr, ent->r.currentOrigin, end, ent->r.ownerNum,
-								  ent->clipmask, bulletPriorityMap );
+			G_MissileTrace( &tr, ent->r.currentOrigin, end, ent->r.ownerNum, ent->clipmask );
 			g_entities[hitNum].r.contents = contents;
 		}
 	}
 
 	VectorCopy( tr.endpos, ent->r.currentOrigin );
-	if ( tr.startsolid ) {
-		tr.fraction = 0;
-	}
 
-	// a resting bouncer is dropped onto whatever is under it
+	// a resting bouncer is dropped onto the world under it
 	if ( ( ent->s.eFlags & ( EF_BOUNCE | EF_BOUNCE_HALF ) )
 		 && ( tr.fraction == 1.0f || ( tr.fraction < 1.0f && tr.normal[2] > 0.7f ) ) ) {
 		VectorCopy( ent->r.currentOrigin, end );
 		end[2] -= 1.5f;
-		trap_LocationalTrace( &tr, ent->r.currentOrigin, end, ent->r.ownerNum,
-							  ent->clipmask, bulletPriorityMap );
-		if ( tr.fraction != 1.0f ) {
-			ent->s.pos.trBase[2] += ( tr.endpos[2] + 1.5f ) - ent->r.currentOrigin[2];
+		G_MissileTrace( &groundTrace, ent->r.currentOrigin, end, ent->r.ownerNum, ent->clipmask );
+		if ( groundTrace.fraction != 1.0f && groundTrace.entityNum == ENTITYNUM_WORLD ) {
+			tr = groundTrace;
+			ent->s.pos.trBase[2] += ( ( tr.endpos[2] + 1.5f ) - ent->r.currentOrigin[2] );
 			VectorCopy( tr.endpos, ent->r.currentOrigin );
 			ent->r.currentOrigin[2] += 1.5f;
 		}

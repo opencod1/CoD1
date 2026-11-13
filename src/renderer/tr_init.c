@@ -1145,7 +1145,11 @@ void R_Register( void ) {
 
 	r_picmip          = ri.Cvar_Get( "r_picmip", "1", CVAR_ARCHIVE|CVAR_LATCH );
 	r_picmip2         = ri.Cvar_Get( "r_picmip2", "2", CVAR_ARCHIVE|CVAR_LATCH );
+#ifdef SINGLEPLAYER
 	r_colorMipLevels  = ri.Cvar_Get( "r_colorMipLevels", "0", CVAR_LATCH );
+#else
+	r_colorMipLevels  = ri.Cvar_Get( "r_colorMipLevels", "0", CVAR_LATCH|CVAR_CHEAT );
+#endif
 	AssertCvarRange( r_picmip, 0.0f, 3.0f, qtrue );
 	AssertCvarRange( r_picmip2, 0.0f, 3.0f, qtrue );
 
@@ -1213,7 +1217,11 @@ void R_Register( void ) {
 	r_showLeafLights        = ri.Cvar_Get( "r_showLeafLights", "0", CVAR_CHEAT );
 	r_debugEntLight         = ri.Cvar_Get( "r_debugEntLight", "0", CVAR_CHEAT );
 	r_maxEntLights          = ri.Cvar_Get( "r_maxEntLights", "8", CVAR_ARCHIVE );
+#ifdef SINGLEPLAYER
 	r_minEntLightIntensity  = ri.Cvar_Get( "r_minEntLightIntensity", "0.02", CVAR_ARCHIVE );
+#else
+	r_minEntLightIntensity  = ri.Cvar_Get( "r_minEntLightIntensity", "0.02", CVAR_ARCHIVE|CVAR_CHEAT );
+#endif
 	r_entLightCutoff        = ri.Cvar_Get( "r_entLightCutoff", "0.2", CVAR_ARCHIVE );
 	r_entFullbright         = ri.Cvar_Get( "r_entFullbright", "0", CVAR_CHEAT );
 	r_entMinLight           = ri.Cvar_Get( "r_entMinLight", ".15", CVAR_CHEAT );
@@ -1354,8 +1362,8 @@ void R_Init( void ) {
 
 	ri.Printf( PRINT_ALL, "----- R_Init -----\n" );
 	/* clear all our internal state */
-	memset( &tr, 0, 0x13BD4u );
-	memset( &backEnd, 0, 0x1A4Cu );
+	memset( &tr, 0, sizeof( tr ) );
+	memset( &backEnd, 0, sizeof( backEnd ) );
 	memset( &tess, 0, sizeof( tess ) );
 
 	Swap_Init();

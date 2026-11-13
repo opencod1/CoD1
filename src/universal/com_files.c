@@ -16,6 +16,13 @@
 searchpath_t        *fs_searchpaths;
 fileHandleData_t fsh[MAX_FILE_HANDLES];
 
+/* a handle on a file inside a pak */
+#ifdef SINGLEPLAYER
+#define FS_HandleInPak( f )     fsh[f].zipFile == qtrue
+#else
+#define FS_HandleInPak( f )     fsh[f].zipFile
+#endif
+
 fs_dirFileList_t    *fs_nonpackfilelist;
 searchpath_t        *fs_memorysearchpaths;
 fs_dirFileList_t    *fs_memorynonpackfilelist;
@@ -179,7 +186,7 @@ int FS_filelength( fileHandle_t f ) {
 	int pos;
 	int end;
 
-	if ( fsh[f].zipFile == qtrue ) {
+	if ( FS_HandleInPak( f ) ) {
 		/* cur_file_info.uncompressed_size */
 		return ( (int *) fsh[f].handleFiles.file.z )[17];
 	}
@@ -381,7 +388,7 @@ void FS_Rename( const char *from, const char *to ) {
 }
 
 void FS_FCloseFile( fileHandle_t f ) {
-	if ( fsh[f].zipFile == qtrue ) {
+	if ( FS_HandleInPak( f ) ) {
 		unzCloseCurrentFile( fsh[f].handleFiles.file.z );
 		if ( fsh[f].handleFiles.unique ) {
 			unzClose( fsh[f].handleFiles.file.z );
@@ -401,7 +408,11 @@ fileHandle_t FS_FOpenFileWrite( const char *filename ) {
 	char ospath[MAX_OSPATH];
 
 	f = FS_HandleForFile( 0 );
+#ifdef SINGLEPLAYER
 	fsh[f].zipFile = qfalse;
+#else
+	fsh[f].zipFile = NULL;
+#endif
 
 	FS_BuildOSPath( fs_homepath->string, fs_gamedir, filename, ospath );
 
@@ -428,7 +439,11 @@ fileHandle_t FS_FOpenTextFileWrite( const char *filename ) {
 	char ospath[MAX_OSPATH];
 
 	f = FS_HandleForFile( 0 );
+#ifdef SINGLEPLAYER
 	fsh[f].zipFile = qfalse;
+#else
+	fsh[f].zipFile = NULL;
+#endif
 
 	FS_BuildOSPath( fs_homepath->string, fs_gamedir, filename, ospath );
 
@@ -455,7 +470,11 @@ fileHandle_t FS_FOpenFileAppend( const char *filename ) {
 	char ospath[MAX_OSPATH];
 
 	f = FS_HandleForFile( 0 );
+#ifdef SINGLEPLAYER
 	fsh[f].zipFile = qfalse;
+#else
+	fsh[f].zipFile = NULL;
+#endif
 
 	Q_strncpyz( fsh[f].name, filename, sizeof( fsh[f].name ) );
 
@@ -575,6 +594,41 @@ char *FS_ShiftedStrStr( const char *string, const char *substring, int shift ) {
 	return strstr( string, buf );
 }
 
+#ifndef SINGLEPLAYER
+const char *FS_GetExtensionSubString( const char *filename ) {
+	const char *substr;
+
+	substr = "";
+	for ( ; *filename ; filename++ ) {
+		if ( *filename == '.' ) {
+			substr = filename + 1;
+		} else if ( *filename == '/' || *filename == '\\' ) {
+			substr = "";
+		}
+	}
+	return substr;
+}
+
+qboolean FS_PureIgnoresExtension( const char *extension ) {
+	if ( extension[0] == '.' ) {
+		extension++;
+	}
+	if ( !_stricmp( extension, "cfg" ) ) {
+		return qtrue;
+	}
+	if ( !Q_stricmp( extension, "menu" ) ) {
+		return qtrue;
+	}
+	if ( !Q_stricmp( extension, ".dm_PROTOCOL_VERSION" ) ) {
+		return qtrue;
+	}
+	if ( !Q_stricmp( extension, "dat" ) ) {
+		return qtrue;
+	}
+	return qfalse;
+}
+#endif
+
 int FS_FOpenFileRead_Internal( const char *qpath, fileHandle_t *file, qboolean uniqueFILE, int filter_flag ) {
 	searchpath_t *search;
 	pack_t *pak;
@@ -584,6 +638,9 @@ int FS_FOpenFileRead_Internal( const char *qpath, fileHandle_t *file, qboolean u
 	char netpath[MAX_OSPATH];
 	int len;
 	unzFile z;
+#ifndef SINGLEPLAYER
+	const char *extension;
+#endif
 
 	hash = 0;
 
@@ -639,6 +696,7 @@ int FS_FOpenFileRead_Internal( const char *qpath, fileHandle_t *file, qboolean u
 		}
 		if ( search->pack && search->pack->hashTable[hash] ) {
 			pak = search->pack;
+#ifdef SINGLEPLAYER
 			if ( FS_PakIsPure( pak ) ) {
 				pakFile = pak->hashTable[hash];
 				do {
@@ -662,18 +720,6 @@ int FS_FOpenFileRead_Internal( const char *qpath, fileHandle_t *file, qboolean u
 								 && Q_stricmp( &qpath[len - 5], ".menu" ) ) {
 								ref[0] = 1;
 							}
-#ifndef SINGLEPLAYER
-
-							if ( !ref[3] && FS_ShiftedStrStr( qpath, "wgmgskesve~><4jrr", -6 ) ) {
-								ref[3] = 1;
-							}
-							if ( !ref[2] && FS_ShiftedStrStr( qpath, "eicogaoraz:80fnn", -2 ) ) {
-								ref[2] = 1;
-							}
-							if ( !ref[1] && FS_ShiftedStrStr( qpath, "zndrud}=;3iqq", -5 ) ) {
-								ref[1] = 1;
-							}
-#endif
 						}
 
 						if ( uniqueFILE ) {
@@ -713,36 +759,127 @@ int FS_FOpenFileRead_Internal( const char *qpath, fileHandle_t *file, qboolean u
 					pakFile = pakFile->next;
 				} while ( pakFile );
 			}
+#else
+			/* an unpure pak is skipped unless it is a localized one */
+			if ( !search->localized && !FS_PakIsPure( pak ) ) {
+				continue;
+			}
+			pakFile = pak->hashTable[hash];
+			do {
+				if ( !FS_FilenameCompare( pakFile->name, qpath ) ) {
+					len = strlen( qpath );
+
+					/* mark the pak as having been referenced and mark specifics on game,
+					 * cgame and ui
+					 * shaders, txt, arena files by themselves do not count as a
+					 * reference as these are loaded from all pk3s */
+					{
+						byte *ref = (byte *) &pak->referenced;
+
+						if ( !ref[0]
+							 && Q_stricmp( &qpath[len - 7], ".shader" )
+							 && Q_stricmp( &qpath[len - 4], ".txt" )
+							 && Q_stricmp( &qpath[len - 4], ".cfg" )
+							 && Q_stricmp( &qpath[len - 7], ".config" )
+							 && !strstr( qpath, "levelshots" )
+							 && Q_stricmp( &qpath[len - 4], ".bot" )
+							 && Q_stricmp( &qpath[len - 6], ".arena" )
+							 && Q_stricmp( &qpath[len - 5], ".menu" ) ) {
+							ref[0] = 1;
+						}
+
+						if ( !ref[3] && FS_ShiftedStrStr( qpath, "wgmgskesve~><4jrr", -6 ) ) {
+							ref[3] = 1;
+						}
+						if ( !ref[2] && FS_ShiftedStrStr( qpath, "eicogaoraz:80fnn", -2 ) ) {
+							ref[2] = 1;
+						}
+						if ( !ref[1] && FS_ShiftedStrStr( qpath, "zndrud}=;3iqq", -5 ) ) {
+							ref[1] = 1;
+						}
+					}
+
+					if ( uniqueFILE ) {
+						fsh[*file].handleFiles.file.z = unzReOpen( pak->pakFilename, pak->handle );
+						if ( !fsh[*file].handleFiles.file.z ) {
+							if ( filter_flag ) {
+								FS_FCloseFile( *file );
+								*file = 0;
+								return -1;
+							}
+							Com_Error( ERR_FATAL, "\x15" "Couldn't reopen %s", pak->pakFilename );
+						}
+					} else {
+						fsh[*file].handleFiles.file.z = pak->handle;
+					}
+
+					Q_strncpyz( fsh[*file].name, qpath, sizeof( fsh[*file].name ) );
+					fsh[*file].zipFile = pak;
+
+					/* copy the file info into the unzip structure */
+					z = fsh[*file].handleFiles.file.z;
+					{
+						void *savedFile = *(void **) z;         /* in case the file was new */
+
+						unzSetCurrentFileInfoPosition( pak->handle, pakFile->pos );
+						Com_Memcpy( z, pak->handle, 128 );      /* sizeof(unz_s) */
+						*(void **) z = savedFile;
+						unzOpenCurrentFile( fsh[*file].handleFiles.file.z );
+					}
+					fsh[*file].zipFilePos = pakFile->pos;
+
+					if ( fs_debug->integer && !filter_flag ) {
+						Com_Printf( "FS_FOpenFileRead: %s (found in '%s')\n", qpath, pak->pakFilename );
+					}
+					return (int) ( (unsigned long *) z )[17];   /* cur_file_info.uncompressed_size */
+				}
+				pakFile = pakFile->next;
+			} while ( pakFile );
+#endif
 		} else if ( search->dir ) {
+#ifdef SINGLEPLAYER
 			dir = search->dir;
 			len = strlen( qpath );
+#else
+			extension = FS_GetExtensionSubString( qpath );
+#endif
 
 			/* if we are running restricted or pure, only config files and the
 			 * like are allowed to come from the directory */
-			if ( fs_restrict->integer || fs_numServerPaks ) {
+#ifdef SINGLEPLAYER
+			if ( fs_restrict->integer || fs_numServerPaks )
+#else
+			if ( ( fs_restrict->integer || fs_numServerPaks )
+				 && !search->localized && !FS_PureIgnoresExtension( extension ) )
+#endif
+			{
+#ifdef SINGLEPLAYER
 				if ( Q_stricmp( &qpath[len - 4], ".cfg" )
 					 && Q_stricmp( &qpath[len - 5], ".menu" )
 					 && Q_stricmp( &qpath[len - 4], ".svg" )
 					 && Q_stricmp( &qpath[len - 5], ".game" )
-#ifndef SINGLEPLAYER
-					 && Q_stricmp( &qpath[len - 20], ".dm_PROTOCOL_VERSION" )
-#endif
 					 && Q_stricmp( &qpath[len - 4], ".dat" ) ) {
 					continue;
 				}
+#else
+				continue;
+#endif
 			}
+#ifndef SINGLEPLAYER
+			dir = search->dir;
+#endif
 			FS_BuildOSPath_Internal( dir->path, dir->gamedir, qpath, netpath, filter_flag );
 			fsh[*file].handleFiles.file.o = fopen( netpath, "rb" );
 			if ( fsh[*file].handleFiles.file.o ) {
+#ifdef SINGLEPLAYER
 				/* any other file from the directory spoils the pure checksum */
 				if ( Q_stricmp( &qpath[len - 4], ".cfg" )
 					 && Q_stricmp( &qpath[len - 5], ".menu" )
 					 && Q_stricmp( &qpath[len - 5], ".game" )
-#ifdef SINGLEPLAYER
 					 && Q_stricmp( &qpath[len - 4], ".dat" ) )
 #else
-					 && Q_stricmp( &qpath[len - 20], ".dm_PROTOCOL_VERSION" )
-					 && Q_stricmp( &qpath[len - 4], ".dat" ) )
+				/* any other file from the directory spoils the pure checksum */
+				if ( !search->localized && !FS_PureIgnoresExtension( extension ) )
 #endif
 				{
 #ifdef SINGLEPLAYER
@@ -752,7 +889,11 @@ int FS_FOpenFileRead_Internal( const char *qpath, fileHandle_t *file, qboolean u
 #endif
 				}
 				Q_strncpyz( fsh[*file].name, qpath, sizeof( fsh[*file].name ) );
+#ifdef SINGLEPLAYER
 				fsh[*file].zipFile = qfalse;
+#else
+				fsh[*file].zipFile = NULL;
+#endif
 				if ( fs_debug->integer && !filter_flag ) {
 					Com_Printf( "FS_FOpenFileRead: %s (found in '%s/%s')\n",
 								qpath, dir->path, dir->gamedir );
@@ -966,7 +1107,7 @@ int FS_Seek( fileHandle_t f, int offset, int origin ) {
 		fsh[f].streamed = qtrue;
 	}
 
-	if ( fsh[f].zipFile == qtrue ) {
+	if ( FS_HandleInPak( f ) ) {
 		if ( offset == 0 && origin == FS_SEEK_SET ) {
 			unzSetCurrentFileInfoPosition( fsh[f].handleFiles.file.z, fsh[f].zipFilePos );
 			return unzOpenCurrentFile( fsh[f].handleFiles.file.z );
@@ -1369,7 +1510,12 @@ char **FS_ListFilteredFiles( const char *path, const char *extension, char *filt
 
 		if ( search->pack ) {
 			pak = search->pack;
-			if ( !FS_PakIsPure( pak ) ) {
+#ifdef SINGLEPLAYER
+			if ( !FS_PakIsPure( pak ) )
+#else
+			if ( !search->localized && !FS_PakIsPure( pak ) )
+#endif
+			{
 				continue;
 			}
 			buildBuffer = pak->buildBuffer;
@@ -1730,13 +1876,10 @@ void FS_AddPakFilesForGameDirectory( const char *path, const char *dir )
 	for ( i = 0 ; i < numfiles ; i++ ) {
 		sorted[i] = pakfiles[i];
 #ifdef SINGLEPLAYER
-		if ( !Q_strncmp( sorted[i], GAME_PAK_PREFIX, 3 ) )
-#else
-		if ( !Q_strncmp( sorted[i], "mp_", 3 ) )
-#endif
-		{
+		if ( !Q_strncmp( sorted[i], GAME_PAK_PREFIX, 3 ) ) {
 			memcpy( sorted[i], "zz", 2 );
 		}
+#endif
 		if ( !Q_strncmp( sorted[i], "localized_", 10 ) ) {
 			memcpy( sorted[i], "          ", 10 );
 		}
@@ -1748,25 +1891,17 @@ void FS_AddPakFilesForGameDirectory( const char *path, const char *dir )
 		int localized;
 		int language;
 		char        *lang;
-
 #ifdef SINGLEPLAYER
-		if ( !Q_strncmp( sorted[i], OTHER_PAK_PREFIX, 3 ) )
-#else
-		if ( !Q_strncmp( sorted[i], "sp_", 3 ) )
-#endif
-		{
+		if ( !Q_strncmp( sorted[i], OTHER_PAK_PREFIX, 3 ) ) {
 			continue;
 		}
 		if ( !Q_strncmp( sorted[i], "zz_", 3 ) ) {
 			char *s = sorted[i];
-#ifdef SINGLEPLAYER
 			strncpy( s, GAME_PAK_PREFIX, 1 );
-#else
-			strncpy( s, "mp_", 1 );
-#endif
 			s[1] = 0;
 			sorted[i][2] = '_';
 		}
+#endif
 
 		if ( !Q_strncmp( sorted[i], "          ", 10 ) ) {
 			memcpy( sorted[i], "localized_", 10 );
@@ -2171,9 +2306,6 @@ void FS_Shutdown( qboolean closemfp ) {
 
 	fs_searchpaths  = NULL;
 	fs_nonpackfilelist = NULL;
-#ifndef SINGLEPLAYER
-	fs_fakeChkSum   = 0;
-#endif
 
 	Cmd_RemoveCommand( "path" );
 	Cmd_RemoveCommand( "fullpath" );
@@ -2398,7 +2530,7 @@ int FS_FOpenFileByMode( const char *qpath, fileHandle_t *f, fsMode_t mode ) {
 	}
 
 	if ( *f ) {
-		if ( fsh[*f].zipFile == qtrue ) {
+		if ( FS_HandleInPak( *f ) ) {
 			fsh[*f].baseOffset = unztell( fsh[*f].handleFiles.file.z );
 		} else {
 			fsh[*f].baseOffset = ftell( fsh[*f].handleFiles.file.o );
@@ -2415,7 +2547,7 @@ int FS_FOpenFileByMode( const char *qpath, fileHandle_t *f, fsMode_t mode ) {
 int FS_FTell( fileHandle_t f ) {
 	int pos;
 
-	if ( fsh[f].zipFile == qtrue ) {
+	if ( FS_HandleInPak( f ) ) {
 		pos = unztell( fsh[f].handleFiles.file.z );
 	} else {
 		pos = ftell( fsh[f].handleFiles.file.o );

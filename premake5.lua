@@ -126,7 +126,7 @@ workspace "opencod1"
     -- of that /TP list is C-compatible and stays /TC here.  Every name these
     -- units share with the C units keeps C linkage (extern "C" blocks).
     filter { "files:"..SRC.."/EffectsCore/FxMemMgr.cpp or "
-                     ..SRC.."/stringed/stringed_unassigned.cpp or "
+                     ..SRC.."/pb/pbmd5.cpp or "
                      ..SRC.."/stringed/stringed_hooks.cpp or "..SRC.."/stringed/stringed_ingame.cpp or "
                      ..SRC.."/stringed/stringed_interface.cpp or "
                      ..SRC.."/script/scr_animtree.cpp or "
@@ -172,7 +172,7 @@ end
 
 local WIN_LIBS = { "kernel32","user32","gdi32","advapi32","winmm",
                    "wsock32","ole32","shell32" }
-local DLL_LIBS = { "kernel32","user32" }
+local DLL_LIBS = { "kernel32" }
 
 -- ============================ CodMP (client) ============================
 project "CodMP"
@@ -185,6 +185,7 @@ project "CodMP"
         SRC.."/Debug/**", SRC.."/Release/**",
     }
     removefiles (SP_ONLY)
+    -- pb/pbmd5.cpp is the one PunkBuster unit 1.2 links; nothing calls it yet.
     files { SRC.."/win32/cod.rc" }       -- app icon (cod.rc -> cod.ico)
     links (WIN_LIBS)
     exeLinkFlags()
@@ -210,6 +211,7 @@ project "CodSP"
         SRC.."/ui/**", SRC.."/game/**", SRC.."/cgame/**",
         -- no CD key hash; win32/win_net.c compiles to nothing (retail CoDSP.exe imports no WSOCK32)
         SRC.."/stringed/stringed_unassigned.cpp",
+        SRC.."/pb/**",                       -- PunkBuster (MP since 1.2)
     }
     removefiles (MP_ONLY)
     files { SRC.."/win32/cod.rc" }

@@ -31,7 +31,7 @@ extern const vec4_t colorWhite;
 #define TEAM_MEMBERS            5
 #define MAX_PINGREQUESTS        16
 #define MAX_ADDRESSLENGTH       64
-#define MAX_DISPLAY_SERVERS     2048
+#define MAX_DISPLAY_SERVERS     20000
 #define MAX_SERVERSTATUS_LINES  128
 #define MAX_SERVERSTATUS_TEXT   1024
 #define MAX_SERVERSTATUSREQUESTS 16
@@ -39,6 +39,17 @@ extern const vec4_t colorWhite;
 #define MAX_MODS                64
 #define MAX_DEMOS               256
 #define MAX_MOVIES              256
+
+// server "hw" info values
+enum {
+	SERVER_HARDWARE_UNKNOWN,
+	SERVER_HARDWARE_LINUX_DEDICATED,
+	SERVER_HARDWARE_WIN_DEDICATED,
+	SERVER_HARDWARE_MAC_DEDICATED,
+	SERVER_HARDWARE_WIN_LISTEN,
+	SERVER_HARDWARE_MAC_LISTEN,
+	SERVER_HARDWARE_COUNT
+};
 
 typedef struct {
 	const char  *name;
@@ -202,6 +213,8 @@ typedef struct {
 	int         movieIndex;
 	int         previewMovie;
 
+	qhandle_t   serverHardwareIconList[SERVER_HARDWARE_COUNT];
+
 	serverStatus_t serverStatus;
 
 	// for the showing the status of a server
@@ -275,6 +288,11 @@ extern vmCvar_t ui_browserShowFull;
 extern vmCvar_t ui_browserShowEmpty;
 extern vmCvar_t ui_browserShowPassword;
 extern vmCvar_t ui_browserShowNoPassword;
+extern vmCvar_t ui_browserShowPure;
+extern vmCvar_t ui_browserShowDedicated;
+extern vmCvar_t ui_browserMod;
+extern vmCvar_t ui_browserFriendlyfire;
+extern vmCvar_t ui_browserKillcam;
 extern vmCvar_t ui_serverStatusTimeOut;
 extern vmCvar_t ui_cmd;
 extern vmCvar_t ui_isSpectator;
@@ -454,7 +472,7 @@ int         trap_LAN_GetPingQueueCount( void );
 void        trap_LAN_ClearPing( int n );
 void        trap_LAN_GetPing( int n, char *buf, int buflen, int *pingtime );
 void        trap_LAN_GetPingInfo( int n, char *buf, int buflen );
-qboolean    trap_LAN_UpdateVisiblePings( int source );
+qboolean    trap_LAN_UpdateDirtyPings( int source );
 int         trap_LAN_GetServerCount( int source );
 int         trap_LAN_CompareServers( int source, int sortKey, int sortDir, int s1, int s2 );
 void        trap_LAN_GetServerAddressString( int source, int n, char *buf, int buflen );
@@ -464,9 +482,9 @@ void        trap_LAN_RemoveServer( int source, const char *addr );
 int         trap_LAN_GetServerPing( int source, int n );
 int         trap_LAN_ServerIsDirty( int source, int n );
 int         trap_LAN_ServerStatus( const char *serverAddress, char *serverStatus, int maxLen );
-void        trap_LAN_LoadCachedServers( void );
 void        trap_LAN_SaveCachedServers( void );
-void        trap_ClearDisplayedServers( int source, int n, qboolean visible );
+void        trap_LAN_LoadCachedServers( void );
+void        trap_LAN_MarkServerDirty( int source, int n, qboolean dirty );
 void        trap_SetPbClStatus( int status );
 void        trap_LAN_ResetPings( int n );
 int         trap_MemoryRemaining( void );
@@ -481,7 +499,7 @@ void        trap_CIN_SetExtents( int handle, int x, int y, int w, int h );
 void        *trap_Z_MallocInternal( int size );
 void        trap_Z_FreeInternal( void *ptr );
 qboolean    trap_VerifyCDKey( const char *key, const char *chksum );
-void        trap_CheckAutoUpdate( void );
-qboolean    trap_GetAutoUpdate( void );
+void        trap_GetAutoUpdate( void );
+qboolean    trap_ClientIsInGame( void );
 
 #endif  /* __UI_LOCAL_H__ */

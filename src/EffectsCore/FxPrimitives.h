@@ -198,26 +198,27 @@ class CCylinder;
 class CElectricity;
 class CTail;
 class CLine;
-class CEmitter;
-class CEffect;
 #else
-class CTail;
 class CFlash;
 class CTrail;
-class CEffect;
-class CLight;
-class CEmitter;
-class CElectricity;
 #endif
+class CEmitter;
+class CEffect;
+#ifdef SINGLEPLAYER
 class CParticle;
 class COrientedParticle;
-#ifdef SINGLEPLAYER
 class CLight;
-#else
-class CCylinder;
-class CLine;
-#endif
 class CPoly;
+#else
+class CLight;
+class CLine;
+class CTail;
+class CPoly;
+class CElectricity;
+class CParticle;
+class CCylinder;
+class COrientedParticle;
+#endif
 
 /* A bolt is the DObj and bone a primitive is attached to.  CFxBoltFrame
  * caches that bone's orientation and is shared by every primitive on the

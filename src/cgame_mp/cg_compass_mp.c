@@ -6,22 +6,6 @@
 
 #include "cg_local.h"
 
-
-__inline void SinCos( float radians, float *sinOut, float *cosOut ) {
-	__asm {
-		push    eax
-		push    ecx
-		fld     radians
-		fsincos
-		mov     ecx, cosOut
-		mov     eax, sinOut
-		fstp    dword ptr [ecx]
-		fstp    dword ptr [eax]
-		pop     ecx
-		pop     eax
-	}
-}
-
 // improve float consistency
 #pragma optimize( "p", on )
 

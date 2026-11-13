@@ -4,6 +4,9 @@
 
 #include "../qcommon/qcommon.h"
 #include "../qcommon/win_vars.h"
+#ifndef SINGLEPLAYER
+#include "../universal/files_local.h"
+#endif
 
 char sys_cdRootPath[MAX_OSPATH];
 unsigned char FileName[32];   /* the single-instance marker file name */
@@ -498,6 +501,9 @@ void Sys_Error( const char *error, ... ) {
 	}
 }
 
+#ifndef SINGLEPLAYER
+void Sys_ShutdownEvents( void );
+#endif
 void Sys_Quit( void ) {
 	timeEndPeriod( 1 );
 	IN_Shutdown();
@@ -506,6 +512,10 @@ void Sys_Quit( void ) {
 	Win_ShutdownLocalization();
 	Cvar_Shutdown();
 	Cmd_Shutdown();
+#ifndef SINGLEPLAYER
+	Com_FreeEvents();
+	Sys_ShutdownEvents();
+#endif
 	Key_Shutdown();
 	exit( 0 );
 }
@@ -644,6 +654,9 @@ void *Sys_LoadDll( const char *name, char *fqpath,
 	const char  *gamedir;
 	void        *libHandle;
 	void        ( *dllEntry )( int ( *syscallptr )( int, ... ) );
+	fileHandle_t dllFile;
+	pack_t      *pak;
+	qboolean    failed;
 
 	*fqpath = 0;
 
@@ -656,11 +669,23 @@ void *Sys_LoadDll( const char *name, char *fqpath,
 	FS_BuildOSPath( basepath, gamedir, dllName, ospath );
 
 	if ( Q_strncmp( name, "game", 4 ) ) {
-		if ( !FS_CL_ExtractFromPakFile( ospath, (int) gamedir, dllName, 0 ) ) {
+		/* the dll is extracted from the pak that holds it, into that
+		 * pak's game directory */
+		failed = qtrue;
+		if ( FS_FOpenFileRead( dllName, &dllFile, qfalse ) >= 0 ) {
+			pak = fsh[dllFile].zipFile;
+			FS_FCloseFile( dllFile );
+			if ( pak ) {
+				FS_BuildOSPath( basepath, pak->pakGamename, dllName, ospath );
+				failed = !FS_CL_ExtractFromPakFile( ospath, (int) pak->pakGamename, dllName, 0 );
+			}
+		}
+		if ( failed ) {
 			if ( cl_connectedToPureServer ) {
 				Com_Error( ERR_DROP,
 				           va( "EXE_ERR_GAME_FAILED_PURE_CHECK\x15%s", dllName ) );
 			}
+			FS_BuildOSPath( basepath, "main", dllName, ospath );
 		}
 	}
 
@@ -735,6 +760,20 @@ void Sys_QueEvent( int time, int type, int value, int value2,
 	ev->evPtr = ptr;
 }
 
+#ifndef SINGLEPLAYER
+/* frees the data of the events still queued */
+void Sys_ShutdownEvents( void ) {
+	sysEvent_t  *ev;
+
+	while ( eventHead > eventTail ) {
+		ev = &eventQue[eventTail & MASK_QUED_EVENTS];
+		eventTail++;
+		if ( ev->evPtr ) {
+			free( ev->evPtr );
+		}
+	}
+}
+#endif
 unsigned Sys_LoadingKeepAlive( void ) {
 	MSG msg;
 

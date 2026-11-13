@@ -1491,7 +1491,9 @@ yyreduce:
 		break;
 
 	case 35:
+#ifdef SINGLEPLAYER
 	case 56:
+#endif
 		yyval.val = node2( 14, yyval.val, node_pos( yyval.sourcePos ) );
 		break;
 
@@ -1534,6 +1536,11 @@ yyreduce:
 	case 55:
 		yyval.val = node2( 52, yyval.val, node_pos( yyval.sourcePos ) );
 		yyval.sourcePos = P( 0 );
+#ifndef SINGLEPLAYER
+		break;
+	case 56:
+		yyval.val = node2( 14, yyval.val, node_pos( yyval.sourcePos ) );
+#endif
 		break;
 	case 57:	yyval.val = node0( 64 ); break;
 	case 58:	yyval.val = node2( 65, V( 0 ), node_pos( P( 0 ) ) ); break;

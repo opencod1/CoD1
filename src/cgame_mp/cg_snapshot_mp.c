@@ -22,6 +22,7 @@ across the gap.
 */
 static void CG_ResetEntity( centity_t *cent ) {
 	clientInfo_t    *ci;
+	clientInfo_t    *corpse;
 	int num;
 	void            *corpseTree;
 
@@ -63,19 +64,25 @@ static void CG_ResetEntity( centity_t *cent ) {
 		// freeze a copy of the client's animation record on the corpse
 		num = cent->currentState.number - MAX_CLIENTS;
 		ci = &bgs.clientinfo[ cent->currentState.clientNum ];
-		corpseTree = cgs.corpseinfo[num].pXAnimTree;
-		cgs.corpseinfo[num] = *ci;
-		cgs.corpseinfo[num].pXAnimTree = corpseTree;
+		corpse = &cgs.corpseinfo[num];
+		corpseTree = corpse->pXAnimTree;
 
 		if ( cent->currentState.eFlags & EF_CORPSE_KEEPANIM ) {
+			*corpse = *ci;
+			corpse->pXAnimTree = corpseTree;
+			trap_XAnimCloneAnimTree( ci->pXAnimTree, corpseTree );
 			cent->previousEventSequence = 0;
 			cent->previousPreEventSequence = 0;
-			trap_XAnimCloneAnimTree( ci->pXAnimTree, corpseTree );
 		} else {
+			// keep the record of a corpse that already belongs to this client
+			if ( !corpse->model[0] || corpse->clientNum != ci->clientNum ) {
+				*corpse = *ci;
+				corpse->pXAnimTree = corpseTree;
+			}
 			cent->previousEventSequence = cent->nextState.eventSequence;
 			cent->previousPreEventSequence = cent->nextState.eventSequence;
-			trap_XAnimClearTreeGoalWeights( ci->pXAnimTree, *(int *)&bgs.rootAnim, 0 );
 		}
+		corpse->dobjDirty = qtrue;
 		break;
 
 	default:
@@ -220,6 +227,8 @@ static void CG_SetNextSnap( snapshot_t *snap ) {
 		cs = &snap->clients[ num ];
 		ci = &bgs.clientinfo[ cs->clientNum ];
 
+		// remember the team from before this snapshot, for the obituaries
+		ci->oldteam = ci->infoValid ? ci->team : cs->team;
 		ci->infoValid = qtrue;
 		ci->nextValid = qtrue;
 		ci->clientNum = cs->clientNum;

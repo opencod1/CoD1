@@ -1397,6 +1397,51 @@ static const unsigned int s_consoleColorTable[8] = {
 	0xFFFF0000u, 0xFFFFFF00u, 0xFFFF00FFu, 0xFFFFFFFFu
 };
 
+#ifndef SINGLEPLAYER
+/*
+===================
+RB_LookupColor
+
+The byte color of a color code: 0 to 7 from the table, 8 and 9 the team colors
+===================
+*/
+void RB_LookupColor( byte c, byte *color ) {
+	unsigned int index;
+
+	index = ColorIndex( c );
+	if ( index < 8 ) {
+		*(unsigned int *)color = s_consoleColorTable[index];
+		return;
+	}
+
+	switch ( c ) {
+		case COLOR_ALLIES:
+			*(int *)color = *(int *)backEnd.color_allies;
+			break;
+		case COLOR_AXIS:
+			*(int *)color = *(int *)backEnd.color_axis;
+			break;
+		default:
+			color[0] = 0xFF;
+			color[1] = 0xFF;
+			color[2] = 0xFF;
+			color[3] = 0xFF;
+			break;
+	}
+}
+
+static void RB_UpdateColorInternal( const float *from, byte *to ) {
+	int i;
+
+	for ( i = 0; i < 4; i++ )
+		to[i] = (byte)FastRound( from[i] * 255.0f );
+}
+
+void RB_UpdateColor( const float *color_allies, const float *color_axis ) {
+	RB_UpdateColorInternal( color_allies, backEnd.color_allies );
+	RB_UpdateColorInternal( color_axis, backEnd.color_axis );
+}
+#endif
 int RB_Text_PaintWithCursor(
 		float penX,
 		float penY,
@@ -1450,14 +1495,29 @@ int RB_Text_PaintWithCursor(
 		if ( !*str || charIndex >= len )
 			break;
 		charCode = SEH_ReadCharFromString( (unsigned char **)&str, NULL );
-		if ( charCode == '^' && str && *str != '^' && (unsigned char)*str >= '0' && (unsigned char)*str <= '7' ) {
+#ifdef SINGLEPLAYER
+		if ( charCode == '^' && str && *str != '^' && (unsigned char)*str >= '0' && (unsigned char)*str <= '7' )
+#else
+		if ( charCode == '^' && str && *str != '^' && (unsigned char)*str >= '0' && (unsigned char)*str <= '9' )
+#endif
+		{
 				colorCode = *str;
-				if ( (colorCode & 7) == 7 ) {
+#ifdef SINGLEPLAYER
+				if ( (colorCode & 7) == 7 )
+#else
+				if ( ColorIndex( colorCode ) == 7 )
+#endif
+				{
 					color = *(const int *)colorPtr;
 				} else {
+#ifdef SINGLEPLAYER
 					savedAlpha = colorPtr[3];
 					color = s_consoleColorTable[colorCode & 7];
 					((byte *)&color)[3] = savedAlpha;
+#else
+					RB_LookupColor( colorCode, (byte *)&color );
+					((byte *)&color)[3] = colorPtr[3];
+#endif
 				}
 				++str;
 		} else if ( charCode == '\n' ) {
@@ -1519,7 +1579,11 @@ int RB_Text_PaintWithCursor(
 			                   cursorGlyph->s, cursorGlyph->t, cursorGlyph->s2, cursorGlyph->t2, cursorGlyph->glyph, &color );
 		}
 	}
+#ifdef SINGLEPLAYER
 	RE_SetColor( 0 );
+#else
+	*(int *)backEnd.color2D = -1;
+#endif
 	return len;
 }
 

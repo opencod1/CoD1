@@ -11,12 +11,6 @@ static unsigned int cm_lastChecksum;
 
 static void *cm_lumpData;
 
-#ifndef SINGLEPLAYER
-// read in place
-#undef LittleFloat
-#define LittleFloat( l )    ( l )
-#endif
-
 static void CMod_LoadShaders( lump_t *l ) {
 	dshader_t *in;
 	int count;

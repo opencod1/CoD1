@@ -264,11 +264,14 @@ int FS_CL_ExtractFromPakFile( char *ospath, int game, char *qpath, int unused ) 
 	byte *diskData;
 	int i;
 	qboolean different;
+#ifdef SINGLEPLAYER
 	fileHandle_t out;
+#endif
 
 	(void) game;
-
+#ifdef SINGLEPLAYER
 	different = qtrue;
+#endif
 
 	fsLen = FS_ReadFile( qpath, &fsData );
 	if ( fsLen == -1 ) {
@@ -276,6 +279,9 @@ int FS_CL_ExtractFromPakFile( char *ospath, int game, char *qpath, int unused ) 
 	}
 
 	f = fopen( ospath, "rb" );
+#ifndef SINGLEPLAYER
+	different = qtrue;
+#endif
 	if ( f ) {
 		fseek( f, 0, SEEK_END );
 		diskLen = ftell( f );
@@ -301,6 +307,7 @@ int FS_CL_ExtractFromPakFile( char *ospath, int game, char *qpath, int unused ) 
 	}
 
 	if ( different ) {
+#ifdef SINGLEPLAYER
 		out = FS_FOpenFileWrite( qpath );
 		if ( !out ) {
 			Com_Printf( "Failed to open %s\n", qpath );
@@ -308,6 +315,10 @@ int FS_CL_ExtractFromPakFile( char *ospath, int game, char *qpath, int unused ) 
 		}
 		FS_Write( fsData, fsLen, out );
 		FS_FCloseFile( out );
+#else
+		FS_FreeFile( fsData );
+		return 0;
+#endif
 	}
 
 	FS_FreeFile( fsData );
@@ -338,7 +349,13 @@ int FS_FileIsInPAK( const char *filename, int *pChecksum ) {
 		}
 
 		if ( search->pack && search->pack->hashTable[hash] ) {
-			if ( !FS_PakIsPure( search->pack ) ) {
+#ifdef SINGLEPLAYER
+			if ( !FS_PakIsPure( search->pack ) )
+#else
+			// localized paks are not checked for purity
+			if ( !search->localized && !FS_PakIsPure( search->pack ) )
+#endif
+			{
 				continue;
 			}
 
@@ -457,9 +474,11 @@ int FS_GetModList( char *listbuf, int bufsize ) {
 			continue;
 		}
 
+#ifdef SINGLEPLAYER
 		if ( !Q_stricmp( name, "main" ) ) {
 			continue;
 		}
+#endif
 		if ( !Q_stricmpn( name, ".", 1 ) ) {
 			continue;
 		}
@@ -492,6 +511,7 @@ int FS_GetModList( char *listbuf, int bufsize ) {
 		strcat( descPath, "/description.txt" );
 
 		nDescLen = FS_SV_FOpenFileRead( descPath, &descHandle );
+#ifdef SINGLEPLAYER
 		if ( nDescLen > 0 && descHandle ) {
 			FILE *file = (FILE *) fsh[descHandle].handleFiles.file.o;
 
@@ -504,6 +524,22 @@ int FS_GetModList( char *listbuf, int bufsize ) {
 		} else {
 			strcpy( descPath, name );
 		}
+#else
+		if ( nDescLen > 0 && descHandle ) {
+			FILE *file = (FILE *) fsh[descHandle].handleFiles.file.o;
+
+			Com_Memset( descPath, 0, sizeof( descPath ) );
+			nDescLen = fread( descPath, 1, 48, file );
+			if ( nDescLen >= 0 ) {
+				descPath[nDescLen] = '\0';
+			}
+			FS_FCloseFile( descHandle );
+		} else if ( !Q_stricmp( name, "main" ) ) {
+			strcpy( descPath, "Call of Duty Multiplayer" );
+		} else {
+			strcpy( descPath, name );
+		}
+#endif
 		nDescLen = strlen( descPath ) + 1;
 
 		if ( nTotal + nLen + 1 + nDescLen + 1 < bufsize ) {
@@ -784,11 +820,17 @@ const char *FS_ReferencedPakChecksums( void ) {
 		if ( search->localized ) {
 			continue;
 		}
-#endif
 		if ( search->pack->referenced || Q_stricmpn( search->pack->pakGamename, "main", 4 ) ) {
 			Q_strcat( fs_referencedPakChecksums, sizeof( fs_referencedPakChecksums ),
 					  va( "%i ", search->pack->checksum ) );
 		}
+#else
+		// any of the reference flags
+		if ( *(int *)search->pack->referenced || Q_stricmpn( search->pack->pakGamename, "main", 4 ) ) {
+			Q_strcat( fs_referencedPakChecksums, sizeof( fs_referencedPakChecksums ),
+					  va( "%i ", search->pack->checksum ) );
+		}
+#endif
 	}
 
 	return fs_referencedPakChecksums;
@@ -807,7 +849,6 @@ const char *FS_ReferencedPakNames( void ) {
 		if ( search->localized ) {
 			continue;
 		}
-#endif
 		if ( search->pack->referenced || Q_stricmpn( search->pack->pakGamename, "main", 4 ) ) {
 			if ( fs_referencedPakNames[0] ) {
 				Q_strcat( fs_referencedPakNames, sizeof( fs_referencedPakNames ), " " );
@@ -818,6 +859,19 @@ const char *FS_ReferencedPakNames( void ) {
 			Q_strcat( fs_referencedPakNames, sizeof( fs_referencedPakNames ),
 					  search->pack->pakBasename );
 		}
+#else
+		// any of the reference flags
+		if ( *(int *)search->pack->referenced || Q_stricmpn( search->pack->pakGamename, "main", 4 ) ) {
+			if ( fs_referencedPakNames[0] ) {
+				Q_strcat( fs_referencedPakNames, sizeof( fs_referencedPakNames ), " " );
+			}
+			Q_strcat( fs_referencedPakNames, sizeof( fs_referencedPakNames ),
+					  search->pack->pakGamename );
+			Q_strcat( fs_referencedPakNames, sizeof( fs_referencedPakNames ), "/" );
+			Q_strcat( fs_referencedPakNames, sizeof( fs_referencedPakNames ),
+					  search->pack->pakBasename );
+		}
+#endif
 	}
 
 	return fs_referencedPakNames;
@@ -907,6 +961,7 @@ void FS_PureServerSetLoadedPaks( const char *pakSums, const char *pakNames ) {
 		for ( i = 0 ; i < c ; i++ ) {
 			for ( j = 0 ; ; j++ ) {
 				if ( j >= fs_numServerPaks ) {
+#ifdef SINGLEPLAYER
 					MSS_StopSounds( 8 );
 
 					for ( j = 0 ; j < fs_numServerPaks ; j++ ) {
@@ -923,17 +978,49 @@ void FS_PureServerSetLoadedPaks( const char *pakSums, const char *pakNames ) {
 						Com_Memcpy( fs_serverPakNames, newPakNames, fs_numServerPaks * sizeof( fs_serverPakNames[0] ) );
 					}
 					return;
+#else
+					goto changed;
+#endif
 				}
 				if ( newPaks[i] == fs_serverPaks[j] && !Q_stricmp( newPakNames[i], fs_serverPakNames[j] ) ) {
 					break;
 				}
 			}
 		}
+
+#ifndef SINGLEPLAYER
+		// the same paks: keep the current list
+		for ( j = 0 ; j < d ; j++ ) {
+			Z_FreeInternal( newPakNames[j] );
+		}
+		return;
+#endif
 	}
 
+#ifdef SINGLEPLAYER
 	for ( j = 0 ; j < d ; j++ ) {
 		Z_FreeInternal( newPakNames[j] );
 	}
+#else
+changed:
+	MSS_StopSounds( 8 );
+
+	for ( j = 0 ; j < fs_numServerPaks ; j++ ) {
+		if ( fs_serverPakNames[j] ) {
+			Z_FreeInternal( fs_serverPakNames[j] );
+		}
+		fs_serverPakNames[j] = NULL;
+	}
+
+	fs_numServerPaks = c;
+	if ( fs_numServerPaks ) {
+		Com_DPrintf( "Connected to a pure server.\n" );
+		Com_Memcpy( fs_serverPaks, newPaks, fs_numServerPaks * sizeof( fs_serverPaks[0] ) );
+		Com_Memcpy( fs_serverPakNames, newPakNames, fs_numServerPaks * sizeof( fs_serverPakNames[0] ) );
+		// a pure server sends the real checksums, so drop the fake one
+		fs_fakeChkSum = 0;
+	}
+#endif
 }
 
 void FS_PureServerSetReferencedPaks( const char *pakSums, const char *pakNames ) {

@@ -27,7 +27,9 @@
 int Q_ftol( float f );
 void AxisToAngles( vec3_t axis[3], vec3_t angles );
 void Axis4ToAngles( const float *axis, vec3_t angles );
-vec_t VectorDistance( const vec3_t p1, const vec3_t p2 );
+vec_t VectorDistanceSquared( const vec3_t p1, const vec3_t p2 );
+
+extern vmCvar_t g_maxDroppedWeapons;
 
 extern vmCvar_t g_weaponRespawn;
 extern vmCvar_t g_weaponAmmoPools;
@@ -665,32 +667,35 @@ int GetFreeCueSpot( void ) {
 	float dist;
 	float farthest;
 	int farthestSpot;
+	int maxCue;
 	int i;
 	int j;
 
 	farthestSpot = 0;
-	farthest = 0.0f;
+	farthest = -1.0f;
 
-	for ( i = 0 ; i < MAX_ITEM_CUE ; i++ ) {
-		if ( !level.droppedWeaponCue[i] ) {
+	maxCue = g_maxDroppedWeapons.integer;
+	if ( maxCue < 1 ) {
+		maxCue = 1;
+	} else if ( maxCue > MAX_ITEM_CUE ) {
+		maxCue = MAX_ITEM_CUE;
+	}
+
+	for ( i = 0 ; i < maxCue ; i++ ) {
+		ent = level.droppedWeaponCue[i];
+		if ( !ent ) {
 			return i;
 		}
 
-		ent = &g_entities[ level.droppedWeaponCue[i] ];
-		if ( !ent->inuse ) {
-			level.droppedWeaponCue[i] = 0;
-			return i;
-		}
-
-		dist = 99999.0f;
+		dist = 999999.0f * 999999.0f;
 		for ( j = 0 ; j < level.maxclients ; j++ ) {
 			if ( level.clients[j].sess.connected != CON_CONNECTED ) {
 				continue;
 			}
-			if ( level.clients[j].ps.pm_type != PM_INTERMISSION ) {
+			if ( level.clients[j].sess.sessionState != STATE_PLAYING ) {
 				continue;
 			}
-			len = ( VectorDistance( g_entities[j].r.currentOrigin, ent->r.currentOrigin ) );
+			len = VectorDistanceSquared( g_entities[j].r.currentOrigin, ent->r.currentOrigin );
 			if ( len < dist ) {
 				dist = len;
 			}
@@ -702,7 +707,7 @@ int GetFreeCueSpot( void ) {
 		}
 	}
 
-	ent = &g_entities[ level.droppedWeaponCue[farthestSpot] ];
+	ent = level.droppedWeaponCue[farthestSpot];
 	ent->think = G_FreeEntity;
 	ent->nextthink = level.time + 1;
 
@@ -734,7 +739,7 @@ gentity_t *LaunchItem( gitem_t *item, const vec3_t origin, const vec3_t velocity
 
 	dropped = G_Spawn();
 
-	level.droppedWeaponCue[ GetFreeCueSpot() ] = dropped - g_entities;
+	level.droppedWeaponCue[ GetFreeCueSpot() ] = dropped;
 
 	dropped->s.eType = ET_ITEM;
 	dropped->s.index = itemIndex;       // store item number in index

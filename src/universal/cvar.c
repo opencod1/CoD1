@@ -85,7 +85,17 @@ void Cvar_Shutdown( void ) {
 			free( var->name );
 			var->name = NULL;
 		}
+#ifndef SINGLEPLAYER
+		cvar_hashTable[i] = NULL;
+#endif
 	}
+
+#ifndef SINGLEPLAYER
+	cvar_numIndexes = 0;
+	cvar_vars = NULL;
+	cvar_cheats = NULL;
+	cvar_modifiedFlags = 0;
+#endif
 }
 
 cvar_t *Cvar_Get( const char *var_name, const char *var_value, int flags ) {
@@ -131,6 +141,12 @@ cvar_t *Cvar_Get( const char *var_name, const char *var_value, int flags ) {
 			Cvar_Set2( var_name, s, qtrue );
 			Z_FreeInternal( s );
 		}
+
+#ifndef SINGLEPLAYER
+		if ( ( var->flags & CVAR_CHEAT ) && cvar_cheats && !cvar_cheats->integer ) {
+			Cvar_Set2( var_name, var_value, qtrue );
+		}
+#endif
 
 		return var;
 	}
@@ -338,3 +354,12 @@ void Cvar_Init( void ) {
 	cvar_cheats = Cvar_Get( "sv_cheats", "0", CVAR_SYSTEMINFO | CVAR_ROM );
 	Cvar_AddCommands();
 }
+#ifndef SINGLEPLAYER
+void Cvar_ResetScriptInfo( void ) {
+	cvar_t  *var;
+
+	for ( var = cvar_vars ; var ; var = var->next ) {
+		var->flags &= ~CVAR_SERVERINFO_NOUPDATE;
+	}
+}
+#endif

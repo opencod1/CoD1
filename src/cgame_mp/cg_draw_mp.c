@@ -19,8 +19,6 @@ extern vec4_t colorWhite;
 
 double      BG_GetMinSpreadForWeapon( int time, const playerState_t *ps, int weaponIndex );
 
-void        CG_DrawScoreboard_GetTeamColor( vec4_t color, int team );
-
 void        Menus_CloseByName( const char *p );
 void        Menu_PaintAll( void );
 void        Controls_GetConfig( void );
@@ -387,9 +385,9 @@ static void CG_DrawChatMessages( void ) {
 	int chatHeight;
 	int i;
 	float alpha;
-	float x, y;
+	float y;
 	float w;
-	char *sep;
+	char *msg;
 	vec4_t hcolor;
 
 	if ( cg_chatHeight.integer < TEAMCHAT_HEIGHT ) {
@@ -410,10 +408,6 @@ static void CG_DrawChatMessages( void ) {
 	}
 
 	for ( i = cgs.teamChatPos - 1; i >= cgs.teamLastChatPos; i-- ) {
-		if ( !bgs.clientinfo[cg.snap->ps.clientNum].infoValid ) {
-			continue;
-		}
-
 		alpha = cg_chatTime.value - ( cg.time - cgs.teamChatMsgTimes[i % chatHeight] );
 		if ( alpha > 200.0f ) {
 			alpha = 1.0f;
@@ -424,34 +418,29 @@ static void CG_DrawChatMessages( void ) {
 			}
 		}
 
-		CG_DrawScoreboard_GetTeamColor( hcolor, bgs.clientinfo[cg.snap->ps.clientNum].team );
+		// the backdrop takes the color of the message's leading color escape
+		msg = cgs.teamChatMsgs[i % chatHeight];
+		if ( msg && *msg == '^' && msg[1] && msg[1] != '^' && msg[1] >= '0' && msg[1] <= '9' ) {
+			trap_CL_LookupColor( msg[1], hcolor );
+		} else {
+			hcolor[0] = 1.0f;
+			hcolor[1] = 1.0f;
+			hcolor[2] = 1.0f;
+		}
 		VectorScale( hcolor, 0.25f, hcolor );
 		hcolor[3] = alpha * 0.6f;
 
 		y = ( i - cgs.teamChatPos ) * 10 + 84;
-		w = trap_R_Text_Width( cgs.teamChatMsgs[i % chatHeight], 0, 10 / 48.0f, 0 ) + 24;
+		w = trap_R_Text_Width( msg, 0, 10 / 48.0f, 0 ) + 24;
 		trap_R_SetColor( hcolor );
 		CG_DrawPic( 0, y, w, 10, cgs.media.teamStatusBar );
 
-		hcolor[3] = alpha;
-		y = ( i - cgs.teamChatPos ) * 10 + 93;
-		x = 8;
-
-		sep = strstr( cgs.teamChatMsgs[i % chatHeight], "^7" );
-		if ( sep && sep != cgs.teamChatMsgs[i % chatHeight] ) {
-			// the name half, in the speaker's team color
-			CG_DrawScoreboard_GetTeamColor( hcolor, bgs.clientinfo[cg.snap->ps.clientNum].team );
-			trap_R_Text_Paint( x, y, 0, 10 / 48.0f, hcolor, cgs.teamChatMsgs[i % chatHeight], 0,
-							   sep - cgs.teamChatMsgs[i % chatHeight], 3 );
-			x += trap_R_Text_Width( cgs.teamChatMsgs[i % chatHeight], 0, 10 / 48.0f,
-									sep - cgs.teamChatMsgs[i % chatHeight] );
-		} else {
-			sep = cgs.teamChatMsgs[i % chatHeight];
-		}
 		hcolor[0] = 1.0f;
 		hcolor[1] = 1.0f;
 		hcolor[2] = 1.0f;
-		trap_R_Text_Paint( x, y, 0, 10 / 48.0f, hcolor, sep, 0, 0, 3 );
+		hcolor[3] = alpha;
+		y = ( i - cgs.teamChatPos ) * 10 + 93;
+		trap_R_Text_Paint( 8, y, 0, 10 / 48.0f, hcolor, msg, 0, 0, 3 );
 	}
 
 	trap_R_SetColor( NULL );
@@ -565,7 +554,8 @@ static void CG_DrawLagometer( void ) {
 	int a, i;
 	float v;
 	float ax, ay, aw, ah, mid, range;
-	int color;
+	int colorIndex;
+	vec4_t color;
 	float vscale;
 	float vd;
 
@@ -586,7 +576,7 @@ static void CG_DrawLagometer( void ) {
 	ah = 48;
 	CG_AdjustFrom640( &ax, &ay, &aw, &ah );
 
-	color = -1;
+	colorIndex = -1;
 	range = ah * ( 1.0f / 3.0f );
 	mid = ah * ( 1.0f / 3.0f ) + ay;
 
@@ -598,18 +588,20 @@ static void CG_DrawLagometer( void ) {
 		v = lagometer.frameSamples[i];
 		v *= vscale;
 		if ( v > 0 ) {
-			if ( color != 1 ) {
-				color = 1;
-				trap_R_SetColor( g_color_table[ColorIndex( COLOR_YELLOW )] );
+			if ( colorIndex != 1 ) {
+				colorIndex = 1;
+				trap_CL_LookupColor( COLOR_YELLOW, color );
+				trap_R_SetColor( color );
 			}
 			if ( v > range ) {
 				v = range;
 			}
 			trap_R_DrawStretchPic( ax + aw - a, mid - v, 1, v, 0, 0, 0, 0, cgs.media.whiteShader );
 		} else if ( v < 0 ) {
-			if ( color != 2 ) {
-				color = 2;
-				trap_R_SetColor( g_color_table[ColorIndex( COLOR_BLUE )] );
+			if ( colorIndex != 2 ) {
+				colorIndex = 2;
+				trap_CL_LookupColor( COLOR_BLUE, color );
+				trap_R_SetColor( color );
 			}
 			v = -v;
 			if ( v > range ) {
@@ -628,14 +620,16 @@ static void CG_DrawLagometer( void ) {
 		v = lagometer.snapshotSamples[i];
 		if ( v > 0 ) {
 			if ( lagometer.snapshotFlags[i] & SNAPFLAG_RATE_DELAYED ) {
-				if ( color != 5 ) {
-					color = 5;      // YELLOW for rate delay
-					trap_R_SetColor( g_color_table[ColorIndex( COLOR_YELLOW )] );
+				if ( colorIndex != 5 ) {
+					colorIndex = 5;      // YELLOW for rate delay
+					trap_CL_LookupColor( COLOR_YELLOW, color );
+					trap_R_SetColor( color );
 				}
 			} else {
-				if ( color != 3 ) {
-					color = 3;
-					trap_R_SetColor( g_color_table[ColorIndex( COLOR_GREEN )] );
+				if ( colorIndex != 3 ) {
+					colorIndex = 3;
+					trap_CL_LookupColor( COLOR_GREEN, color );
+					trap_R_SetColor( color );
 				}
 			}
 			vd = v * vscale;
@@ -645,9 +639,10 @@ static void CG_DrawLagometer( void ) {
 			v = vd;
 			trap_R_DrawStretchPic( ax + aw - a, ay + ah - vd, 1, v, 0, 0, 0, 0, cgs.media.whiteShader );
 		} else if ( v < 0 ) {
-			if ( color != 4 ) {
-				color = 4;          // RED for dropped snapshots
-				trap_R_SetColor( g_color_table[ColorIndex( COLOR_RED )] );
+			if ( colorIndex != 4 ) {
+				colorIndex = 4;          // RED for dropped snapshots
+				trap_CL_LookupColor( COLOR_RED, color );
+				trap_R_SetColor( color );
 			}
 			trap_R_DrawStretchPic( ax + aw - a, ay + ah - range, 1, range, 0, 0, 0, 0, cgs.media.whiteShader );
 		}
@@ -1955,9 +1950,9 @@ static void CG_DrawSpectator( void ) {
 	float x;
 
 	s = CG_SafeTranslateString( "CGAME_SPECTATOR" );
-	w = trap_R_Text_Width( s, 0, 16 / 48.0f, 0 );
+	w = trap_R_Text_Width( s, 4, 16 / 48.0f, 0 );
 	x = ( 640.0f - w ) * 0.5f;
-	trap_R_Text_Paint( x, 458, 4, 16 / 48.0f, color, s, 0, 0, 3 );
+	trap_R_Text_Paint( x, 453, 4, 16 / 48.0f, color, s, 0, 0, 3 );
 }
 
 /*
@@ -2067,6 +2062,7 @@ CG_DrawIntermission
 static void CG_DrawIntermission( void ) {
 	trap_UI_CloseAllMenus();
 	cg.scoreFadeTime = cg.time;
+	cg.showScores = qtrue;
 	CG_DrawScoreboard();
 }
 
@@ -2078,32 +2074,37 @@ CG_DrawSpectatorMessage
 static void CG_DrawSpectatorMessage( void ) {
 	const char *str;
 	char *binding;
+	float y;
 	vec4_t color = { 1, 1, 1, 1 };
 
 	if ( !cg_descriptiveText.integer ) {
 		return;
 	}
-	if ( cg.snap->ps.pm_flags & ( PMF_FOLLOWLOCKED | PMF_INWORLD ) ) {
+	if ( !( cg.snap->ps.pm_flags & ( PMF_SPECTATOR_FOLLOW | PMF_SPECTATOR_FREE ) ) ) {
 		return;
 	}
 
 	Controls_GetConfig();
 
-	if ( !GetKeyBindingLocalizedString( "+attack", &binding ) ) {
-		binding = (char *)"+attack";
-	}
-	str = CG_SafeTranslateString( "CGAME_FOLLOWNEXTPLAYER" );
-	trap_R_Text_Paint( 240, 426, 0, 10 / 48.0f, color,
-					   va( str, binding ), 0, 0, 3 );
+	y = 426;
+	if ( cg.snap->ps.pm_flags & PMF_SPECTATOR_FOLLOW ) {
+		if ( !GetKeyBindingLocalizedString( "+attack", &binding ) ) {
+			binding = (char *)"+attack";
+		}
+		str = CG_SafeTranslateString( "CGAME_FOLLOWNEXTPLAYER" );
+		str = va( str, binding );
+		trap_R_Text_Paint( 240, 426, 0, 10 / 48.0f, color, str, 0, 0, 3 );
 
-	if ( !GetKeyBindingLocalizedString( "+melee", &binding ) ) {
-		binding = (char *)"+melee";
+		if ( !GetKeyBindingLocalizedString( "+melee", &binding ) ) {
+			binding = (char *)"+melee";
+		}
+		str = CG_SafeTranslateString( "CGAME_FOLLOWPREVIOUSPLAYER" );
+		str = va( str, binding );
+		trap_R_Text_Paint( 240, 436, 0, 10 / 48.0f, color, str, 0, 0, 3 );
+		y = 446;
 	}
-	str = CG_SafeTranslateString( "CGAME_FOLLOWPREVIOUSPLAYER" );
-	trap_R_Text_Paint( 240, 436, 0, 10 / 48.0f, color,
-					   va( str, binding ), 0, 0, 3 );
 
-	if ( !( cg.snap->ps.pm_flags & PMF_FOLLOW ) ) {
+	if ( !( cg.snap->ps.pm_flags & PMF_SPECTATOR_FREE ) ) {
 		return;
 	}
 	if ( !GetKeyBindingLocalizedString( "toggle cl_run", &binding )
@@ -2112,7 +2113,7 @@ static void CG_DrawSpectatorMessage( void ) {
 	}
 	str = CG_SafeTranslateString( "CGAME_FOLLOWSTOP" );
 	str = va( str, binding );
-	trap_R_Text_Paint( 240, 446, 0, 10 / 48.0f, color, str, 0, 0, 3 );
+	trap_R_Text_Paint( 240, y, 0, 10 / 48.0f, color, str, 0, 0, 3 );
 }
 
 /*

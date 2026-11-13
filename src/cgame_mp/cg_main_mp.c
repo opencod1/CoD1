@@ -438,8 +438,10 @@ int vmMain( int command, int arg0, int arg1, int arg2, int arg3, int arg4, int a
 
 	result = 0;
 	switch ( command ) {
+	case CG_GETAPIVERSION:
+		return CG_API_VERSION;
 	case CG_DRAW_ACTIVE_FRAME:
-		CG_DrawActiveFrame( arg0, arg1, arg2, arg3, arg4 );
+		CG_DrawActiveFrame( arg0, arg1, arg2, arg3, arg4, arg5 );
 		break;
 	case CG_INIT:
 		CG_Init( arg0, arg1, arg2 );

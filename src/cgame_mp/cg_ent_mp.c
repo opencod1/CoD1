@@ -289,16 +289,42 @@ drives tag_flash, and the anim tree is knobbed to idle or fire.
 static void CG_mg42_DoControllers( centity_t *cent, int *partBits ) {
 	DObj        *obj;
 	vec3_t      angles;
+	float       maxAngles[2];
+	float       minAngles[2];
+	int         i;
 	void        *tree;
 	scr_anim_t childAnim;
 	scr_anim_t  anim;
 
 	obj = trap_GetDObj( cent->currentState.number );
 
-	angles[0] = LerpAngle( cent->currentState.angles2[0], cent->nextState.angles2[0],
-						   cg.frameInterpolation );
-	angles[1] = LerpAngle( cent->currentState.angles2[1], cent->nextState.angles2[1],
-						   cg.frameInterpolation );
+	if ( ( cg.predictedPlayerState.eFlags & EF_TURRET_ACTIVE )
+		 && cg.predictedPlayerState.viewlocked_entNum == cent->currentState.number
+		 && !cg.renderingThirdPerson ) {
+		// the local player riding this gun aims it with the view, inside the turret's arcs
+		maxAngles[PITCH] = LerpAngle( cent->currentState.leanf, cent->nextState.leanf,
+									  cg.frameInterpolation );
+		maxAngles[YAW] = LerpAngle( cent->currentState.origin2[0], cent->nextState.origin2[0],
+									cg.frameInterpolation );
+		minAngles[PITCH] = LerpAngle( cent->currentState.origin2[1], cent->nextState.origin2[1],
+									  cg.frameInterpolation );
+		minAngles[YAW] = LerpAngle( cent->currentState.origin2[2], cent->nextState.origin2[2],
+									cg.frameInterpolation );
+
+		for ( i = 0; i < 2; i++ ) {
+			angles[i] = AngleSubtract( cg.refdefViewAngles[i], cent->lerpAngles[i] );
+			if ( angles[i] > maxAngles[i] ) {
+				angles[i] = maxAngles[i];
+			} else if ( angles[i] < minAngles[i] ) {
+				angles[i] = minAngles[i];
+			}
+		}
+	} else {
+		angles[0] = LerpAngle( cent->currentState.angles2[0], cent->nextState.angles2[0],
+							   cg.frameInterpolation );
+		angles[1] = LerpAngle( cent->currentState.angles2[1], cent->nextState.angles2[1],
+							   cg.frameInterpolation );
+	}
 	angles[2] = 0;
 
 	CG_DObjSetControlTagAngles( obj, partBits, "tag_aim", angles );
@@ -695,9 +721,9 @@ static void CG_ProcessClientNoteTracks( int clientNum ) {
 	for ( i = 0 ; i < numNotes ; i++ ) {
 		switch ( notes[i].type ) {
 		case 1:
-			if ( !_stricmp( notes[i].name, "anim_gunhand = \"left\"" ) ) {
+			if ( !stricmp( notes[i].name, "anim_gunhand = \"left\"" ) ) {
 				bgs.clientinfo[ clientNum ].leftHandGun = 1;
-			} else if ( !_stricmp( notes[i].name, "anim_gunhand = \"right\"" ) ) {
+			} else if ( !stricmp( notes[i].name, "anim_gunhand = \"right\"" ) ) {
 				bgs.clientinfo[ clientNum ].leftHandGun = 0;
 			} else {
 				break;
@@ -1277,10 +1303,11 @@ DObj *CG_PreProcess_GetDObj( int entityNum, int eType, qhandle_t hModel ) {
 			tree = NULL;
 		}
 
-		memset( models, 0, sizeof( models ) );
 		models[0].model = xmodel;
 		// the model handle, not the negated model index the game uses
 		models[0].negativeModelIndex = hModel;
+		models[0].tagName = NULL;
+		models[0].ignoreCollision = qtrue;
 
 		trap_DObjCreate( models, 1, tree, entityNum );
 

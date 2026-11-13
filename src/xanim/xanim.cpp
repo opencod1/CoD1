@@ -41,6 +41,13 @@ XAnimInfo g_info[2048];
 
 #define XANIM_LANE(h)   ( g_info[h].states[g_xanim_user] )
 
+/* multiplayer counts the infos of each tree, so there the free takes the tree */
+#ifdef SINGLEPLAYER
+#define XAnimFreeTreeInfo( tree, handle )   XAnimFreeInfo( handle )
+#else
+#define XAnimFreeTreeInfo( tree, handle )   XAnimFreeInfo( tree, handle )
+#endif
+
 
 extern "C" {
 XAnimNotify_t g_notifyList[128];
@@ -624,7 +631,11 @@ XAnimTree *XAnimCreateTree( XAnim *sourceTree, void *( *alloc )( int ) ) {
 	int size;
 	XAnimTree *tree;
 
+#ifdef SINGLEPLAYER
 	layout.headerSize = 2 * n + 8;
+#else
+	layout.headerSize = 2 * n + 12;
+#endif
 	layout.remapCount = 3 * n + 1;
 	size = layout.headerSize + 2 * layout.remapCount;
 	tree = (XAnimTree *)alloc( size );
@@ -638,7 +649,11 @@ int XAnimFreeTree( XAnimTree *tree, int ( *copy )( XAnimTree *, int ) ) {
 	int n = tree->anims->size;
 	XAnimTreeLayout layout;   /* see XAnimCreateTree */
 
+#ifdef SINGLEPLAYER
 	layout.headerSize = 2 * n + 8;
+#else
+	layout.headerSize = 2 * n + 12;
+#endif
 	layout.remapCount = 3 * n + 1;
 	return copy( tree, layout.headerSize + 2 * layout.remapCount );
 }
@@ -1407,7 +1422,12 @@ void XAnimClearServerInfo( XAnimInfo *node ) {
 	}
 }
 
-int XAnimFreeInfo( unsigned short infoIndex ) {
+#ifdef SINGLEPLAYER
+int XAnimFreeInfo( unsigned short infoIndex )
+#else
+void XAnimFreeInfo( XAnimTree *tree, unsigned short infoIndex )
+#endif
+{
 	XAnimInfo      *node = &g_info[infoIndex];
 	unsigned short  handle = node->notifyName;
 
@@ -1421,7 +1441,11 @@ int XAnimFreeInfo( unsigned short infoIndex ) {
 	g_info[g_info[0].next].prev = infoIndex;
 	g_info[0].next = infoIndex;
 	--g_info_usage;
+#ifdef SINGLEPLAYER
 	return g_info_usage;
+#else
+	--tree->info_usage;
+#endif
 }
 
 float XAnimGetAverageRateFrequency( unsigned int nodeIndex ) {
@@ -1486,7 +1510,7 @@ bool XAnimUpdateInfoNoWeightClient( unsigned int nodeIndex ) {
 		  && node->states[0].goalWeight == 0.0f
 		  && node->states[1].weight == 0.0f
 		  && node->states[1].goalWeight == 0.0f ) {
-			XAnimFreeInfo( handle );
+			XAnimFreeTreeInfo( g_tree, handle );
 			g_tree->infoArray[nodeIndex] = 0;
 			return 0;
 		}
@@ -1504,7 +1528,7 @@ bool XAnimUpdateInfoNoWeightClient( unsigned int nodeIndex ) {
 	  && node->states[0].goalWeight == 0.0f
 	  && node->states[1].weight == 0.0f
 	  && node->states[1].goalWeight == 0.0f ) {
-		XAnimFreeInfo( handle );
+		XAnimFreeTreeInfo( g_tree, handle );
 		g_tree->infoArray[nodeIndex] = 0;
 		return 0;
 	}
@@ -1702,7 +1726,7 @@ void XAnimUpdateClientInfoSyncInternal( unsigned int nodeIndex, bool syncFlag ) 
 		  && node->states[0].goalWeight == 0.0f
 		  && node->states[1].weight == 0.0f
 		  && node->states[1].goalWeight == 0.0f ) {
-			XAnimFreeInfo( handle );
+			XAnimFreeTreeInfo( g_tree, handle );
 			g_tree->infoArray[nodeIndex] = childCount;
 		}
 		return;
@@ -1717,7 +1741,7 @@ void XAnimUpdateClientInfoSyncInternal( unsigned int nodeIndex, bool syncFlag ) 
 		if ( !anyChildAlive
 		  && node->states[1].weight == 0.0f
 		  && node->states[1].goalWeight == 0.0f ) {
-			XAnimFreeInfo( handle );
+			XAnimFreeTreeInfo( g_tree, handle );
 			g_tree->infoArray[nodeIndex] = 0;
 		}
 	} else {
@@ -1765,7 +1789,7 @@ void XAnimUpdateClientInfoInternal( unsigned int nodeIndex, float dtime, bool no
 	if ( !childCount ) {
 		if ( node->states[0].weight == 0.0f && node->states[0].goalWeight == 0.0f ) {
 			if ( node->states[1].weight == 0.0f && node->states[1].goalWeight == 0.0f ) {
-				XAnimFreeInfo( handle );
+				XAnimFreeTreeInfo( g_tree, handle );
 				g_tree->infoArray[nodeIndex] = childCount;
 			}
 			return;
@@ -1804,7 +1828,7 @@ void XAnimUpdateClientInfoInternal( unsigned int nodeIndex, float dtime, bool no
 		if ( !anyChildAlive
 		  && node->states[1].weight == 0.0f
 		  && node->states[1].goalWeight == 0.0f ) {
-			XAnimFreeInfo( handle );
+			XAnimFreeTreeInfo( g_tree, handle );
 			g_tree->infoArray[nodeIndex] = 0;
 		}
 	} else if ( entry->u.s.flags & 3 ) {
@@ -1892,7 +1916,7 @@ bool XAnimUpdateOldServerTimeNoWeight( unsigned int nodeIndex ) {
 		  && node->states[1].goalWeight == 0.0f
 		  && node->states[0].weight == 0.0f
 		  && node->states[0].goalWeight == 0.0f ) {
-			XAnimFreeInfo( handle );
+			XAnimFreeTreeInfo( g_tree, handle );
 			g_tree->infoArray[nodeIndex] = 0;
 			return 0;
 		}
@@ -1910,7 +1934,7 @@ bool XAnimUpdateOldServerTimeNoWeight( unsigned int nodeIndex ) {
 	  && node->states[1].goalWeight == 0.0f
 	  && node->states[0].weight == 0.0f
 	  && node->states[0].goalWeight == 0.0f ) {
-		XAnimFreeInfo( handle );
+		XAnimFreeTreeInfo( g_tree, handle );
 		g_tree->infoArray[nodeIndex] = 0;
 		return 0;
 	}
@@ -1955,7 +1979,7 @@ void XAnimUpdateOldServerTime( unsigned int nodeIndex ) {
 		  && node->states[1].goalWeight == 0.0f
 		  && node->states[0].weight == 0.0f
 		  && node->states[0].goalWeight == 0.0f ) {
-			XAnimFreeInfo( handle );
+			XAnimFreeTreeInfo( g_tree, handle );
 			g_tree->infoArray[nodeIndex] = 0;
 		}
 		return;
@@ -1970,7 +1994,7 @@ void XAnimUpdateOldServerTime( unsigned int nodeIndex ) {
 		if ( !anyChildAlive
 		  && node->states[0].weight == 0.0f
 		  && node->states[0].goalWeight == 0.0f ) {
-			XAnimFreeInfo( handle );
+			XAnimFreeTreeInfo( g_tree, handle );
 			g_tree->infoArray[nodeIndex] = 0;
 		}
 	} else {
@@ -3112,6 +3136,9 @@ void XAnimGetAbsDelta( const XAnim *sourceTree, int node, float *posDelta, float
 
 XAnimInfo *XAnimAllocInfo( XAnimTree *tree, unsigned int nodeIndex ) {
 	unsigned short handle;
+#ifndef SINGLEPLAYER
+	unsigned short next;
+#endif
 
 	handle = g_info[0].next;
 	if ( !g_info[0].next ) {
@@ -3123,9 +3150,16 @@ XAnimInfo *XAnimAllocInfo( XAnimTree *tree, unsigned int nodeIndex ) {
 	if ( g_info_usage > g_info_high_usage ) {
 		g_info_high_usage = g_info_usage;
 	}
-
+#ifdef SINGLEPLAYER
 	g_info[0].next = g_info[g_info[0].next].next;
 	g_info[g_info[0].next].prev = 0;
+#else
+	++tree->info_usage;
+
+	next = g_info[handle].next;
+	g_info[0].next = next;
+	g_info[next].prev = 0;
+#endif
 	tree->infoArray[nodeIndex] = handle;
 	return &g_info[handle];
 }
@@ -3355,16 +3389,8 @@ void XAnimClearChildGoalWeights( XAnimTree *tree, int node, float blendTime ) {
 		XAnimClearGoalWeight( tree, entry->u.s.children + i, blendTime );
 }
 
-#ifdef SINGLEPLAYER
-void XAnimClearTreeWeights( XAnimTree *tree, unsigned int node )
-#else
-int XAnimClearTreeWeights( XAnimTree *tree, unsigned int node )
-#endif
-{
+void XAnimClearTreeWeights( XAnimTree *tree, unsigned int node ) {
 	unsigned short handle = tree->infoArray[node];
-#ifndef SINGLEPLAYER
-	int            result = node;
-#endif
 
 	if ( handle ) {
 		XAnimEntry *entry      = &tree->anims->entries[node];
@@ -3374,16 +3400,9 @@ int XAnimClearTreeWeights( XAnimTree *tree, unsigned int node )
 		for ( i = 0; i < childCount; ++i )
 			XAnimClearTreeWeights( tree, entry->u.s.children + i );
 
-#ifdef SINGLEPLAYER
-		XAnimFreeInfo( handle );
-#else
-		result = XAnimFreeInfo( handle );
-#endif
+		XAnimFreeTreeInfo( tree, handle );
 		tree->infoArray[node] = 0;
 	}
-#ifndef SINGLEPLAYER
-	return result;
-#endif
 }
 
 void XAnimClearTree( XAnimTree *tree ) {
@@ -3964,7 +3983,7 @@ void XAnimCloneAnimTree( const XAnimTree *from, XAnimTree *to ) {
 
 		if ( !srcHandle ) {
 			if ( to->infoArray[i] ) {
-				XAnimFreeInfo( to->infoArray[i] );
+				XAnimFreeTreeInfo( to, to->infoArray[i] );
 				to->infoArray[i] = 0;
 			}
 			continue;

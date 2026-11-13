@@ -9,6 +9,7 @@ usage: python tools/layout/build.py [--keep-going] [--jobs N] [--only a.c,b.c] [
 
 Toolchain: tools/vc7/{bin,include,lib,PlatformSDK} (git-ignored; see tools/vc7/README.md).
 Output:    build/vc7/<proj>/ (objs, logs) and build/vc7/{CodMP.exe, CodSP.exe, main/*.dll}.
+           CodMP also links build/vc7/implib/libwww.lib (project libwww, see libwww() below).
 """
 import argparse, concurrent.futures as cf, json, os, re, subprocess, sys, xml.etree.ElementTree as ET
 
@@ -49,6 +50,9 @@ CPP_UNITS = [
     "EffectsCore/FxUtil.cpp",
     "EffectsCore/Fxexport.cpp",
     "EffectsCore/GenericParser2.cpp",
+    "pb/pbcl.cpp",
+    "pb/pbmd5.cpp",
+    "pb/pbsv.cpp",
     "script/scr_animtree.cpp",
     "script/scr_compiler.cpp",
     "script/scr_main.cpp",
@@ -63,12 +67,11 @@ CPP_UNITS = [
     "stringed/stringed_hooks.cpp",
     "stringed/stringed_ingame.cpp",
     "stringed/stringed_interface.cpp",
-    "stringed/stringed_unassigned.cpp",
     "xanim/dobj.cpp",
     "xanim/xanim.cpp",
     "xanim/xmodel.cpp",
 ]
-FILE_FLAGS += [(exe, unit, ["/TP", "/GX"]) for exe in ("CodMP", "CodSP") for unit in CPP_UNITS]
+FILE_FLAGS += [(proj, unit, ["/TP", "/GX"]) for proj in ("CodMP", "CodSP") for unit in CPP_UNITS]
 # CodSP's camera path library (src/splines; CodMP links only the universal/splines placeholders)
 SP_CPP_UNITS = ["splines/math_angles.cpp", "splines/math_matrix.cpp", "splines/math_quaternion.cpp",
                 "splines/math_vector.cpp", "splines/splines.cpp", "splines/util_str.cpp"]
@@ -216,6 +219,92 @@ def implibs(e):
                                check=True, capture_output=True)
         subprocess.run([tool("lib"), "/nologo", "/machine:ix86", "/out:" + lib] + objs, env=e, check=True,
                        capture_output=True)
+    # RAD mss32.lib's static member (MSS_auto_cleanup), which the .def-made mss32.lib lacks: built without /GL
+    # as its own library, as exe_layout.py links it.
+    src = os.path.join(HERE, "mss32_auto.c")
+    lib = os.path.join(d, "mss32_auto.lib")
+    if not os.path.exists(lib) or os.path.getmtime(lib) < os.path.getmtime(src):
+        obj = os.path.join(d, "mss32_auto.obj")
+        subprocess.run([tool("cl"), "/nologo", "/c", "/O2", "/GS", "/MT", "/Fo" + obj, src], cwd=d, env=e, check=True,
+                       capture_output=True)
+        subprocess.run([tool("lib"), "/nologo", "/machine:ix86", "/out:" + lib, obj], env=e, check=True,
+                       capture_output=True)
+
+
+# W3C libwww (src/libwww, project "libwww"): the static library of CodMP's HTTP/FTP downloads
+# (qcommon/dl_main.c). Retail's Rich header lists its units as plain C objects built by the same cl
+# without /GL; their __FILE__ strings read \trees\mksrc\libwww\Library\src\<file>.c, and cl takes
+# __FILE__ from the path on its command line. So the units are compiled from a drive substituted for
+# build/<tag>/libwww/root, whose trees/mksrc/libwww is a junction to src/libwww.
+# /O2 /Ob1 is the VS .NET Release default (inline only __inline), and unlike the game code the
+# library has no /GS cookies: 1752 of the 1763 retail functions match (with /GS 1717, /Ob2 fewer).
+LIBWWW_FLAGS = ["/nologo", "/c", "/O2", "/Ob1", "/MT", "/W1", "/TC"]
+LIBWWW_TREE = r"\trees\mksrc\libwww"
+
+
+def subst_drive(path):
+    for letter in "WVUTSRQPONMLKJIH":
+        drive = letter + ":"
+        if os.path.exists(drive + "\\"):
+            continue
+        if subprocess.run(["subst", drive, path], capture_output=True).returncode == 0:
+            return drive
+    raise RuntimeError("no free drive letter to substitute for " + path)
+
+
+def libwww(e, jobs):
+    """Build OUT/implib/libwww.lib from src/libwww/libwww.vcxproj; returns its path (None without the project)."""
+    if not os.path.exists(project_file("libwww")):
+        return None
+    p = parse_proj("libwww")
+    od = os.path.join(OUT, "libwww")
+    lib = os.path.join(OUT, "implib", "libwww.lib")
+    newest = max(os.path.getmtime(os.path.join(dp, f)) for dp, _, fs in os.walk(os.path.join(SRC, "libwww")) for f in fs)
+    newest = max(newest, os.path.getmtime(project_file("libwww")), os.path.getmtime(__file__))
+    if os.path.exists(lib) and os.path.getmtime(lib) > newest:
+        return lib
+    os.makedirs(os.path.join(od, "log"), exist_ok=True)
+    link = os.path.join(od, "root", "trees", "mksrc", "libwww")
+    if not os.path.exists(os.path.join(link, "Library")):
+        os.makedirs(os.path.dirname(link), exist_ok=True)
+        subprocess.run(["cmd", "/c", "mklink", "/J", link, os.path.join(SRC, "libwww")], check=True, capture_output=True)
+    flags = LIBWWW_FLAGS + ["/D" + d for d in p["defs"]] + ["/I" + os.path.join(SRC, i) for i in p["incs"]]
+    seen, jobs_, objs = set(), [], []
+    drive = subst_drive(os.path.join(od, "root"))
+    try:
+        for f in p["files"]:
+            rel = os.path.relpath(os.path.join(SRC, f), os.path.join(SRC, "libwww"))
+            obj = os.path.join(od, objname(f, seen))
+            objs.append(obj)
+            cmd = [tool("cl")] + flags + ["/Fo" + obj, LIBWWW_TREE + "\\" + rel]
+            jobs_.append((cmd, os.path.join(od, "log", os.path.basename(obj) + ".txt")))
+
+        def one(job):
+            cmd, log = job
+            r = subprocess.run(cmd, cwd=drive + "\\", env=e, capture_output=True, text=True, errors="replace")
+            with open(log, "w") as fh:
+                fh.write(" ".join(cmd) + "\n" + r.stdout + r.stderr)
+            return cmd[-1], r.returncode
+        with cf.ThreadPoolExecutor(jobs) as ex:
+            fails = [f for f, rc in ex.map(one, jobs_) if rc]
+    finally:
+        subprocess.run(["subst", drive, "/D"], capture_output=True)
+    print("libwww: compiled %d, failed %d" % (len(jobs_) - len(fails), len(fails)))
+    for f in fails:
+        print("  FAIL " + f)
+    if fails:
+        sys.exit(1)
+    if os.path.exists(lib):
+        os.remove(lib)
+    subprocess.run([tool("lib"), "/nologo", "/machine:ix86", "/out:" + lib] + objs, env=e, check=True, capture_output=True)
+    return lib
+
+
+def proj_refs(name):
+    """names of the projects a .vcxproj references (premake links to sibling projects)"""
+    t = ET.parse(project_file(name)).getroot()
+    return [os.path.splitext(os.path.basename(r.get("Include")))[0] for r in t.iter("{%s}ProjectReference" % NS["m"])
+            if r.get("Include")]
 
 
 def build(name, a, e):
@@ -283,7 +372,9 @@ def build(name, a, e):
         objs = sorted(objs, key=lambda o: (rank.get(os.path.basename(o).lower(), len(rank)), objs.index(o)))
     rsp = os.path.join(od, "link.rsp")
     with open(rsp, "w") as fh:
-        for x in lflags + p["lopts"] + objs + res + p["libs"] + EXTRA_LIBS.get(name, []):
+        refs = [lib for lib in (libwww(e, a.jobs) if "libwww" in proj_refs(name) else None,) if lib]
+        for x in (lflags + p["lopts"] + objs + res + p["libs"] + EXTRA_LIBS.get(name, []) + refs
+                  + (["mss32_auto.lib"] if kind == "exe" and name not in LIBRARY_OBJECTS else [])):
             fh.write(('"%s"' % x if " " in x and not x.startswith("/DEF:") else x) + "\n")
     r = subprocess.run([tool("link"), "@" + rsp], cwd=SRC, env=e, capture_output=True, text=True, errors="replace")
     out = r.stdout + r.stderr

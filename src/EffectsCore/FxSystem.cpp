@@ -174,7 +174,11 @@ void SFxHelper::PlaySound( float *origin, int entityNum, int aliasIndex )
 void SFxHelper::Trace( trace_t *tr, float *start, float *min, float *max, float *end, int skipEntNum, int flags )
 {
 	tr->fraction = 1.0f;
+#ifdef SINGLEPLAYER
 	CM_Trace( tr, start, end, min, max, 0, vec3_origin, flags, 0, 0 );
+#else
+	CM_Trace( tr, start, end, min, max, 0, flags, 0, 0 );
+#endif
 	tr->entityNum = ( tr->fraction != 1.0 ) ? ENTITYNUM_WORLD : ENTITYNUM_NONE;
 }
 

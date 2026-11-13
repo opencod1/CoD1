@@ -88,23 +88,45 @@ client_t *SV_GetPlayerByNum( void ) {
 	return cl;
 }
 
+/*
+==================
+SV_GetMapBaseName
+
+Strips a leading "mp/" and a trailing ".bsp" from a map name
+==================
+*/
+const char *SV_GetMapBaseName( const char *mapname ) {
+	char basename[MAX_QPATH];
+	int len;
+
+	if ( !Q_stricmpn( mapname, "mp", 2 ) && ( mapname[2] == '/' || mapname[2] == '\\' ) ) {
+		mapname += 3;
+	}
+
+	len = strlen( mapname );
+	if ( !strcmp( mapname + len - 4, ".bsp" ) ) {
+		len -= 4;
+	}
+	memcpy( basename, mapname, len );
+	basename[len] = 0;
+
+	return va( "%s", basename );
+}
+
 void SV_Map_f( void ) {
 	const char  *map;
+	const char  *basename;
+	const char  *expanded;
 	qboolean cheats;
-	char expanded[MAX_QPATH];
 	char mapname[MAX_QPATH];
 
 	map = Cmd_Argv( 1 );
-	if ( !map ) {
+	if ( !map[0] ) {
 		return;
 	}
 
-	if ( Q_stricmpn( map, "mp/", 3 ) && Q_stricmpn( map, "mp\\", 3 ) ) {
-		Com_sprintf( expanded, sizeof( expanded ), "maps/mp/%s.bsp", map );
-	} else {
-		Com_sprintf( expanded, sizeof( expanded ), "maps/%s.bsp", map );
-	}
-
+	basename = SV_GetMapBaseName( map );
+	expanded = va( "maps/mp/%s.bsp", basename );
 	if ( FS_ReadFile( expanded, NULL ) == -1 ) {
 		Com_Printf( "Can't find map %s\n", expanded );
 		return;
@@ -112,15 +134,10 @@ void SV_Map_f( void ) {
 
 	cheats = ( Q_stricmp( Cmd_Argv( 0 ), "devmap" ) == 0 );
 
-	if ( Q_stricmpn( map, "mp/", 3 ) && Q_stricmpn( map, "mp\\", 3 ) ) {
-		Q_strncpyz( mapname, map, 64 );
-	} else {
-		Q_strncpyz( mapname, map + 3, 61 );
-	}
-
-	if ( com_sv_running->integer && !_stricmp( mapname, sv_mapname->string ) ) {
+	if ( com_sv_running->integer && !_stricmp( basename, sv_mapname->string ) ) {
 		SV_MapRestart_f();
 	} else {
+		Q_strncpyz( mapname, basename, sizeof( mapname ) );
 		SV_SpawnServer( mapname );
 	}
 
@@ -138,20 +155,20 @@ void SV_MapRestart_f( void ) {
 	char mapname[MAX_QPATH];
 	int matchState;
 
-	if ( com_frameTime == sv.serverId ) {
-		return;
-	}
-
 	if ( !com_sv_running->integer ) {
 		Com_Printf( "Server is not running.\n" );
 		return;
 	}
 
+	Cvar_Get( "g_gametype", "dm", CVAR_SERVERINFO | CVAR_LATCH );
+
 	matchState = VM_Call( vm, GAME_GET_SAVE_PERSIST );
 
-	if ( !matchState ) {
-		if ( sv_gametype->latchedString
-			 && _stricmp( sv_gametype->latchedString, sv_gametype->string ) ) {
+	if ( matchState ) {
+		// keep the gametype the match was started with
+		Cvar_Set( "g_gametype", sv.gametype );
+	} else {
+		if ( _stricmp( sv.gametype, sv_gametype->string ) ) {
 			Com_Printf( "g_gametype variable change -- restarting.\n" );
 			Q_strncpyz( mapname, Cvar_VariableString( "mapname" ), sizeof( mapname ) );
 			SV_SpawnServer( mapname );
@@ -166,14 +183,12 @@ void SV_MapRestart_f( void ) {
 		}
 	}
 
-	/* as SV_InitArchivedSnapshot: clear archiveEnabled and the archive/cache
-	   counters, but never svs.nextSnapshotEntities/nextSnapshotClients. */
-	svs.archiveEnabled = qfalse;
-	svs.nextArchivedSnapshotFrames = 0;
-	svs.nextArchivedSnapshotBuffer = 0;
-	svs.nextCachedSnapshotEntities = 0;
-	svs.nextCachedSnapshotClients = 0;
-	svs.nextCachedSnapshotFrames = 0;
+	if ( com_frameTime == sv.serverId ) {
+		return;
+	}
+
+	SV_InitCvar();
+	SV_InitArchivedSnapshot();
 	svs.snapFlagServerBit ^= SV_SNAPFLAG_SERVERCOUNT;
 
 	sv_rollingServerId = ( sv_rollingServerId & 0xF0 ) + ( ( sv_rollingServerId + 1 ) & 0x0F );
@@ -199,7 +214,7 @@ void SV_MapRestart_f( void ) {
 			continue;
 		}
 
-		SV_AddServerCommand( client, 1, "n" );
+		SV_AddServerCommand( client, 1, matchState ? "n" : "B" );
 
 		denied = (const char *)VM_Call( vm, GAME_CLIENT_CONNECT, i,
 										client->scriptId );
@@ -284,7 +299,7 @@ void SV_MapRotate_f( void ) {
 			Com_Printf( "Setting g_gametype: %s.\n", value );
 			if ( com_sv_running->integer
 				 && _stricmp( sv_gametype->string, value ) ) {
-				VM_Call( vm, 15, 0 );   /* level.savepersist = 0 */
+				VM_Call( vm, 17, 0 );
 			}
 			Cvar_Set( "g_gametype", value );
 
@@ -311,18 +326,47 @@ void SV_MapRotate_f( void ) {
 	}
 }
 
-void SV_Kick_f( void ) {
+/*
+==================
+SV_KickClient
+
+Drops a kicked client; returns its guid, and its cleaned name in playerName
+==================
+*/
+int SV_KickClient( client_t *cl, char *playerName, int nameBufferLen ) {
+	int guid;
+
+	if ( cl->netchan.remoteAddress.type == NA_LOOPBACK ) {
+		SV_SendServerCommand( NULL, 0, "e \"EXE_CANNOTKICKHOSTPLAYER\"" );
+		return 0;
+	}
+
+	if ( playerName ) {
+		Q_strncpyz( playerName, cl->name, nameBufferLen );
+		Q_CleanStr( playerName );
+	}
+
+	guid = cl->guid;
+	SV_DropClient( cl, "EXE_PLAYERKICKED" );
+	cl->lastPacketTime = svs.time;
+
+	return guid;
+}
+
+int SV_KickUser_f( char *playerName, int nameBufferLen ) {
 	client_t    *cl;
 	int i;
+	const char  *cmd;
 
 	if ( !com_sv_running->integer ) {
 		Com_Printf( "Server is not running.\n" );
-		return;
+		return 0;
 	}
 
 	if ( Cmd_Argc() != 2 ) {
-		Com_Printf( "Usage: kick <player name>\nkick all = kick everyone\n" );
-		return;
+		cmd = Cmd_Argv( 0 );
+		Com_Printf( "Usage: %s <player name>\n%s all = kick everyone\n", cmd, cmd );
+		return 0;
 	}
 
 	cl = SV_GetPlayerByName();
@@ -332,22 +376,45 @@ void SV_Kick_f( void ) {
 				if ( !cl->state ) {
 					continue;
 				}
-				if ( cl->netchan.remoteAddress.type == NA_LOOPBACK ) {
-					continue;
-				}
-				SV_DropClient( cl, "EXE_PLAYERKICKED" );
-				cl->lastPacketTime = svs.time;
+				SV_KickClient( cl, NULL, 0 );
 			}
 		}
-		return;
+		return 0;
 	}
 
-	if ( cl->netchan.remoteAddress.type == NA_LOOPBACK ) {
-		SV_SendServerCommand( NULL, 0, "e \"EXE_CANNOTKICKHOSTPLAYER\"" );
-		return;
+	return SV_KickClient( cl, playerName, nameBufferLen );
+}
+
+int SV_KickClient_f( char *playerName, int nameBufferLen ) {
+	client_t    *cl;
+
+	if ( !com_sv_running->integer ) {
+		Com_Printf( "Server is not running.\n" );
+		return 0;
 	}
-	SV_DropClient( cl, "EXE_PLAYERKICKED" );
-	cl->lastPacketTime = svs.time;
+
+	if ( Cmd_Argc() != 2 ) {
+		Com_Printf( "Usage: %s <client number>\n", Cmd_Argv( 0 ) );
+		return 0;
+	}
+
+	cl = SV_GetPlayerByNum();
+	if ( !cl ) {
+		return 0;
+	}
+
+	return SV_KickClient( cl, playerName, nameBufferLen );
+}
+
+void SV_TempBan_f( void ) {
+	int guid;
+	char cleanName[64];
+
+	guid = SV_KickUser_f( cleanName, sizeof( cleanName ) );
+	if ( guid ) {
+		Com_Printf( "%s (guid %i) was kicked for cheating\n", cleanName, guid );
+		SV_BanGuidBriefly( guid );
+	}
 }
 
 void SV_Ban_f( void ) {
@@ -368,34 +435,7 @@ void SV_Ban_f( void ) {
 		return;
 	}
 
-	if ( cl->netchan.remoteAddress.type == NA_LOOPBACK ) {
-		SV_SendServerCommand( NULL, 0, "e \"EXE_CANNOTKICKHOSTPLAYER\"" );
-		return;
-	}
-
-	if ( !svs.authorizeAddress.ip[0] && svs.authorizeAddress.type != NA_BAD ) {
-		Com_Printf( "Resolving %s\n", "codauthorize.activision.com" );
-		if ( !NET_StringToAdr( "codauthorize.activision.com", &svs.authorizeAddress ) ) {
-			Com_Printf( "Couldn't resolve address\n" );
-			return;
-		}
-		svs.authorizeAddress.port = BigShort( (short)PORT_AUTHORIZE );
-		Com_Printf( "%s resolved to %i.%i.%i.%i:%i\n",
-					"codauthorize.activision.com",
-					svs.authorizeAddress.ip[0], svs.authorizeAddress.ip[1],
-					svs.authorizeAddress.ip[2], svs.authorizeAddress.ip[3],
-					BigShort( (short)svs.authorizeAddress.port ) );
-	}
-
-	if ( svs.authorizeAddress.type != NA_BAD ) {
-		NET_OutOfBandPrint( NS_SERVER, svs.authorizeAddress,
-							"banUser %i.%i.%i.%i",
-							cl->netchan.remoteAddress.ip[0],
-							cl->netchan.remoteAddress.ip[1],
-							cl->netchan.remoteAddress.ip[2],
-							cl->netchan.remoteAddress.ip[3] );
-		Com_Printf( "%s was banned from coming back\n", cl->name );
-	}
+	SV_BanClient( cl );
 }
 
 void SV_BanNum_f( void ) {
@@ -416,61 +456,35 @@ void SV_BanNum_f( void ) {
 		return;
 	}
 
-	if ( cl->netchan.remoteAddress.type == NA_LOOPBACK ) {
-		SV_SendServerCommand( NULL, 0, "e \"EXE_CANNOTKICKHOSTPLAYER\"" );
-		return;
-	}
-
-	if ( !svs.authorizeAddress.ip[0] && svs.authorizeAddress.type != NA_BAD ) {
-		Com_Printf( "Resolving %s\n", "codauthorize.activision.com" );
-		if ( !NET_StringToAdr( "codauthorize.activision.com", &svs.authorizeAddress ) ) {
-			Com_Printf( "Couldn't resolve address\n" );
-			return;
-		}
-		svs.authorizeAddress.port = BigShort( (short)PORT_AUTHORIZE );
-		Com_Printf( "%s resolved to %i.%i.%i.%i:%i\n",
-					"codauthorize.activision.com",
-					svs.authorizeAddress.ip[0], svs.authorizeAddress.ip[1],
-					svs.authorizeAddress.ip[2], svs.authorizeAddress.ip[3],
-					BigShort( (short)svs.authorizeAddress.port ) );
-	}
-
-	if ( svs.authorizeAddress.type != NA_BAD ) {
-		NET_OutOfBandPrint( NS_SERVER, svs.authorizeAddress,
-							"banUser %i.%i.%i.%i",
-							cl->netchan.remoteAddress.ip[0],
-							cl->netchan.remoteAddress.ip[1],
-							cl->netchan.remoteAddress.ip[2],
-							cl->netchan.remoteAddress.ip[3] );
-		Com_Printf( "%s was banned from coming back\n", cl->name );
-	}
+	SV_BanClient( cl );
 }
 
-void SV_KickNum_f( void ) {
-	client_t    *cl;
-
-	if ( !com_sv_running->integer ) {
-		Com_Printf( "Server is not running.\n" );
-		return;
-	}
-
+void SV_Unban_f( void ) {
 	if ( Cmd_Argc() != 2 ) {
-		Com_Printf( "Usage: kicknum <client number>\n" );
+		Com_Printf( "Usage: unban <client name>\n" );
 		return;
 	}
 
-	cl = SV_GetPlayerByNum();
-	if ( !cl ) {
-		return;
-	}
+	SV_UnbanClient( Cmd_Argv( 1 ) );
+}
 
-	if ( cl->netchan.remoteAddress.type == NA_LOOPBACK ) {
-		SV_SendServerCommand( NULL, 0, "e \"EXE_CANNOTKICKHOSTPLAYER\"" );
-		return;
-	}
+void SV_Drop_f( void ) {
+	SV_KickUser_f( NULL, 0 );
+}
 
-	SV_DropClient( cl, "EXE_PLAYERKICKED" );
-	cl->lastPacketTime = svs.time;
+void SV_DropNum_f( void ) {
+	SV_KickClient_f( NULL, 0 );
+}
+
+void SV_TempBanNum_f( void ) {
+	int guid;
+	char cleanName[64];
+
+	guid = SV_KickClient_f( cleanName, sizeof( cleanName ) );
+	if ( guid ) {
+		Com_Printf( "%s (guid %i) was kicked for cheating\n", cleanName, guid );
+		SV_BanGuidBriefly( guid );
+	}
 }
 
 void SV_Status_f( void ) {
@@ -478,7 +492,6 @@ void SV_Status_f( void ) {
 	int j;
 	int l;
 	int ping;
-	int score;
 	client_t        *cl;
 	const char      *s;
 
@@ -488,8 +501,8 @@ void SV_Status_f( void ) {
 	}
 
 	Com_Printf( "map: %s\n", sv_mapname->string );
-	Com_Printf( "num score ping name            lastmsg address               qport rate\n" );
-	Com_Printf( "--- ----- ---- --------------- ------- --------------------- ----- -----\n" );
+	Com_Printf( "num score ping guid   name            lastmsg address               qport rate\n" );
+	Com_Printf( "--- ----- ---- ------ --------------- ------- --------------------- ----- -----\n" );
 
 	for ( i = 0, cl = svs.clients ; i < sv_maxclients->integer ; i++, cl++ ) {
 		if ( !cl->state ) {
@@ -497,24 +510,21 @@ void SV_Status_f( void ) {
 		}
 
 		Com_Printf( "%3i ", i );
-
-		score = vm ? VM_Call( vm, GAME_GET_CLIENT_SCORE, cl - svs.clients ) : 0;
-		Com_Printf( "%5i ", score );
+		Com_Printf( "%5i ", SV_GetClientScore( cl ) );
 
 		if ( cl->state == CS_CONNECTED ) {
 			Com_Printf( "CNCT " );
 		} else if ( cl->state == CS_ZOMBIE ) {
 			Com_Printf( "ZMBI " );
 		} else {
-			ping = cl->ping;
-			if ( ping >= 9999 ) {
-				ping = 9999;
-			}
+			ping = cl->ping < 9999 ? cl->ping : 9999;
 			Com_Printf( "%4i ", ping );
 		}
 
-		Com_Printf( "%s", cl->name );
-		l = 16 - (int)strlen( cl->name );
+		Com_Printf( "%6i ", cl->guid );
+
+		Com_Printf( "%s^7", cl->name );
+		l = 16 - Q_DrawStrlen( cl->name );
 		for ( j = 0 ; j < l ; j++ ) {
 			Com_Printf( " " );
 		}
@@ -550,7 +560,7 @@ void SV_ConSay_f( void ) {
 	}
 
 	strcpy( text, "console: " );
-	p = Cmd_Args();
+	p = Cmd_Args( 1 );
 
 	if ( *p == '"' ) {
 		p++;
@@ -562,13 +572,51 @@ void SV_ConSay_f( void ) {
 	SV_SendServerCommand( NULL, 0, "h \"\x15%s\"", text );
 }
 
+void SV_ConTell_f( void ) {
+	char    *p;
+	client_t    *cl;
+	int clientNum;
+	char text[1024];
+
+	if ( !com_sv_running->integer ) {
+		Com_Printf( "Server is not running.\n" );
+		return;
+	}
+
+	if ( Cmd_Argc() < 3 ) {
+		return;
+	}
+
+	clientNum = atoi( Cmd_Argv( 1 ) );
+	if ( clientNum < 0 || clientNum >= sv_maxclients->integer ) {
+		return;
+	}
+
+	cl = &svs.clients[clientNum];
+	if ( cl->state != CS_ACTIVE ) {
+		return;
+	}
+
+	strcpy( text, "console: " );
+	p = Cmd_Args( 2 );
+
+	if ( *p == '"' ) {
+		p++;
+		p[strlen( p ) - 1] = 0;
+	}
+
+	strcat( text, p );
+
+	SV_SendServerCommand( cl, 0, "h \"\x15%s\"", text );
+}
+
 void SV_Heartbeat_f( void ) {
 	svs.nextHeartbeatTime = -9999999;
 }
 
 void SV_Serverinfo_f( void ) {
 	Com_Printf( "Server info settings:\n" );
-	Info_Print( Cvar_InfoString( CVAR_SERVERINFO ) );
+	Info_Print( Cvar_InfoString( CVAR_SERVERINFO | CVAR_SERVERINFO_NOUPDATE ) );
 }
 
 void SV_Systeminfo_f( void ) {
@@ -622,10 +670,13 @@ void SV_AddOperatorCommands( void ) {
 	sv_commandsInitialized = qtrue;
 
 	Cmd_AddCommand( "heartbeat", SV_Heartbeat_f );
-	Cmd_AddCommand( "kick", SV_Kick_f );
+	Cmd_AddCommand( "kick", SV_Drop_f );
 	Cmd_AddCommand( "banUser", SV_Ban_f );
 	Cmd_AddCommand( "banClient", SV_BanNum_f );
-	Cmd_AddCommand( "clientkick", SV_KickNum_f );
+	Cmd_AddCommand( "tempBanUser", SV_TempBan_f );
+	Cmd_AddCommand( "tempBanClient", SV_TempBanNum_f );
+	Cmd_AddCommand( "unbanUser", SV_Unban_f );
+	Cmd_AddCommand( "clientkick", SV_DropNum_f );
 	Cmd_AddCommand( "status", SV_Status_f );
 	Cmd_AddCommand( "serverinfo", SV_Serverinfo_f );
 	Cmd_AddCommand( "systeminfo", SV_Systeminfo_f );
@@ -638,7 +689,7 @@ void SV_AddOperatorCommands( void ) {
 	Cmd_AddCommand( "killserver", SV_KillServer_f );
 
 	if ( com_dedicated->integer ) {
-		Cmd_AddCommand( "say", SV_ConSay_f );
+		SV_AddDedicatedCommands();
 	}
 
 	Cmd_AddCommand( "scriptUsage", SV_ScriptUsage_f );
@@ -646,4 +697,14 @@ void SV_AddOperatorCommands( void ) {
 }
 
 void SV_RemoveOperatorCommands( void ) {
+}
+
+void SV_AddDedicatedCommands( void ) {
+	Cmd_AddCommand( "say", SV_ConSay_f );
+	Cmd_AddCommand( "tell", SV_ConTell_f );
+}
+
+void SV_RemoveDedicatedCommands( void ) {
+	Cmd_RemoveCommand( "say" );
+	Cmd_RemoveCommand( "tell" );
 }

@@ -147,6 +147,12 @@ void DObjDumpInfo( DObj *dobj ) {
 	Com_Printf( "\n" );
 }
 
+#ifndef SINGLEPLAYER
+int DObjIgnoreCollision( DObj *dobj, int modelIndex ) {
+	return ( dobj->ignoreCollision & ( 1 << modelIndex ) ) != 0;
+}
+#endif
+
 void DObjMatrixTransformVector43InPlace( float *vec, float *mat ) {
 	float outX;
 	float outY;
@@ -699,6 +705,9 @@ void DObjCreate( const DObjModel *models, unsigned short modelCount, XAnimTree *
 	dobj->timeStamp         = 0;
 	dobj->entnum          = scrNotifyId;
 	dobj->duplicateParts = 0;
+#ifndef SINGLEPLAYER
+	dobj->ignoreCollision = 0;
+#endif
 
 	if ( tree ) {
 		int            nodeCount = tree->anims->size;
@@ -706,7 +715,11 @@ void DObjCreate( const DObjModel *models, unsigned short modelCount, XAnimTree *
 		unsigned char *remapTable;
 		unsigned char  generation;
 
+#ifdef SINGLEPLAYER
 		layout.headerSize = 2 * nodeCount + 8;
+#else
+		layout.headerSize = 2 * nodeCount + 12;
+#endif
 		layout.remapCount = 3 * nodeCount + 1;
 		dobj->animToModel = (unsigned char *)tree + layout.headerSize
 		                     + tree->partRemapTableSelector * layout.remapCount;
@@ -735,6 +748,11 @@ void DObjCreate( const DObjModel *models, unsigned short modelCount, XAnimTree *
 		dobj->modelParents[childIndex] = DOBJ_CHILD_PARENT_NONE;
 		dobj->childModelIndices[childIndex]      = modelList[modelIndex].negativeModelIndex;
 		dobj->matOffset[childIndex]   = (unsigned char)numBones;
+#ifndef SINGLEPLAYER
+		if ( modelList[modelIndex].ignoreCollision ) {
+			dobj->ignoreCollision |= 1 << modelIndex;
+		}
+#endif
 
 		if ( modelIndex && ( tagName = modelList[modelIndex].tagName ) != 0 && *tagName ) {
 			unsigned short tagHandle = SL_FindString( tagName );
@@ -1115,10 +1133,16 @@ void DObjTraceline( DObjTrace *trace, DObj *dobj, const float *start,
 		XModelPartNameTable *names;
 		int                  numParts;
 		int                  localPart;
+#ifndef SINGLEPLAYER
+		unsigned int         ignore;
+#endif
 
 		parts    = dobj->models[childIndex]->info->parts->data;
 		names    = parts->hierarchy->names;
 		numParts = names->count;
+#ifndef SINGLEPLAYER
+		ignore   = ( 1 << childIndex ) & dobj->ignoreCollision;
+#endif
 
 		for ( localPart = 0; localPart < numParts; ++localPart, ++basePose, ++globalPart ) {
 			unsigned short  partStateIndex;
@@ -1174,6 +1198,12 @@ void DObjTraceline( DObjTrace *trace, DObj *dobj, const float *start,
 
 			remappedPartStateIndices[globalPart] = partStateIndex;
 
+#ifndef SINGLEPLAYER
+			/* models attached with ignoreCollision are not traced against */
+			if ( ignore ) {
+				continue;
+			}
+#endif
 			part = &parts->boneInfo[localPart];
 			if ( part->radiusSquared == 0.0f ) {
 				continue;
@@ -1210,15 +1240,27 @@ void DObjTraceline( DObjTrace *trace, DObj *dobj, const float *start,
 			dx = start[0] - m[12];
 			dy = start[1] - m[13];
 			dz = start[2] - m[14];
+#ifdef SINGLEPLAYER
 			localStart[0] = ( dx * m[0] + dy * m[1] ) + dz * m[2];
 			localStart[1] = ( dz * m[6] + dy * m[5] ) + dx * m[4];
 			localStart[2] = ( dz * m[10] + dy * m[9] ) + dx * m[8];
+#else
+			localStart[0] = ( dx * m[0] + dz * m[2] ) + dy * m[1];
+			localStart[1] = ( dy * m[5] + dx * m[4] ) + dz * m[6];
+			localStart[2] = ( dy * m[9] + dx * m[8] ) + dz * m[10];
+#endif
 			dx = end[0] - m[12];
 			dy = end[1] - m[13];
 			dz = end[2] - m[14];
+#ifdef SINGLEPLAYER
 			localEnd[0] = ( dx * m[0] + dy * m[1] ) + dz * m[2];
 			localEnd[1] = ( dz * m[6] + dy * m[5] ) + dx * m[4];
 			localEnd[2] = ( dz * m[10] + dy * m[9] ) + dx * m[8];
+#else
+			localEnd[0] = ( dx * m[0] + dz * m[2] ) + dy * m[1];
+			localEnd[1] = ( dy * m[5] + dx * m[4] ) + dz * m[6];
+			localEnd[2] = ( dy * m[9] + dx * m[8] ) + dz * m[10];
+#endif
 
 			enter       = 0.0f;
 			exitFrac    = trace->fraction;

@@ -29,6 +29,7 @@ const vec4_t colorDkGrey    = { 0.25f, 0.25f, 0.25f, 1.0f };
 const vec4_t colorOrange    = { 1.00f, 0.70f, 0.00f, 1.0f };
 const vec4_t colorLtOrange  = { 0.75f, 0.525f, 0.00f, 1.0f };
 
+#ifdef SINGLEPLAYER
 const vec4_t g_color_table[8] = {
 	{ 0.00f, 0.00f, 0.00f, 1.0f },      // COLOR_BLACK   '0'
 	{ 1.00f, 0.00f, 0.00f, 1.0f },      // COLOR_RED     '1'
@@ -39,6 +40,21 @@ const vec4_t g_color_table[8] = {
 	{ 1.00f, 0.00f, 1.00f, 1.0f },      // COLOR_MAGENTA '6'
 	{ 1.00f, 1.00f, 1.00f, 1.0f },      // COLOR_WHITE   '7'
 };
+#else
+/*
+=================
+ColorIndex
+
+Maps a color escape character to an index into g_color_table
+=================
+*/
+unsigned char ColorIndex( unsigned char c ) {
+	unsigned char index;
+
+	index = c - '0';
+	return index < 10 ? index : 7;
+}
+#endif
 
 float Com_Clamp( float min, float max, float value ) {
 	if ( value < min ) {
@@ -357,6 +373,31 @@ char *Q_strrchr( const char *string, int c ) {
 	return sp;
 }
 
+#ifndef SINGLEPLAYER
+/*
+=================
+Q_DrawStrlen
+
+Returns character count, skiping color escape codes
+=================
+*/
+int Q_DrawStrlen( const char *str ) {
+	const char *s = str;
+	int count = 0;
+
+	while ( *s ) {
+		if ( s[0] == '^' && s[1] && s[1] != '^' && s[1] >= '0' && s[1] <= '9' ) {
+			s += 2;
+		} else {
+			count++;
+			s++;
+		}
+	}
+
+	return count;
+}
+#endif
+
 /*
 =============
 Q_strncpyz
@@ -460,7 +501,12 @@ char *Q_CleanStr( char *string ) {
 	s = string;
 	d = string;
 	while ( ( c = *s ) != 0 ) {
-		if ( s[0] == '^' && s[1] && s[1] != '^' && s[1] >= '0' && s[1] <= '7' ) {
+#ifdef SINGLEPLAYER
+		if ( s[0] == '^' && s[1] && s[1] != '^' && s[1] >= '0' && s[1] <= '7' )
+#else
+		if ( s[0] == '^' && s[1] && s[1] != '^' && s[1] >= '0' && s[1] <= '9' )
+#endif
+		{
 			s++;
 		} else if ( c >= 0x20 && c <= 0x7E )   {
 			*d++ = c;

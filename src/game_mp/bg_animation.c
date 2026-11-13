@@ -19,10 +19,9 @@
 #ifdef CGAMEDLL
 #include "../cgame_mp/cg_local.h"
 #else
-#include "g_public.h"
+#include "g_local.h"
 #endif
 
-void QDECL Com_Error( int level, const char *fmt, ... );
 void Com_BeginParseSession( const char *name );
 void Com_EndParseSession( void );
 char *Com_Parse( char **data_p );
@@ -30,11 +29,8 @@ char *Com_ParseOnLine( char **data_p );
 void Com_UngetToken( void );
 void Com_BitSet( int array[], int bitNum );
 int Com_GetCurrentParseLine( void );
-void QDECL Com_Printf( const char *fmt, ... );
-int Q_stricmp( const char *s1, const char *s2 );
 int Q_strncmp( const char *s1, const char *s2, int n );
 void Q_strcat( char *dest, int size, const char *src );
-void Q_strncpyz( char *dest, const char *src, int destsize );
 float AngleMod( float a );
 float AngleNormalize360( float angle );
 float AngleSubtract( float a1, float a2 );
@@ -43,44 +39,8 @@ float AngleNormalize180( float angle );
 vec_t VectorDistance( const vec3_t p1, const vec3_t p2 );
 #endif
 
-int trap_FS_FOpenFile( const char *qpath, fileHandle_t *f, fsMode_t mode );
-void trap_FS_Read( void *buffer, int len, fileHandle_t f );
-void trap_FS_FCloseFile( fileHandle_t f );
-int trap_XAnimIsPrimitive( scr_anim_t anim );
-int trap_XAnimIsLooped( scr_anim_t anim );
-const char *trap_XAnimGetAnimName( scr_anim_t anim );
-int trap_XAnimGetLength( XAnim *anims, unsigned short animIndex );
-int trap_XAnimGetAnimTreeSize( XAnim *anims );
-void trap_XAnimGetRelDelta( scr_anim_t anim, float *deltaRot, float *deltaMove,
-							float startTime, float endTime );
-// the scr_anim_t traps take the handle by value; ClearGoalWeight and SetTime
-// take the anim index
-float trap_XAnimGetTime( XAnimTree *tree, scr_anim_t anim );
-float trap_XAnimGetWeight( XAnimTree *tree, scr_anim_t anim );
-void trap_XAnimSetAnimRate( XAnimTree *tree, scr_anim_t anim, float rate );
-void trap_XAnimClearGoalWeight( XAnimTree *tree, int animIndex, float goalTime );
-void trap_XAnimSetTime( XAnimTree *tree, int animIndex, float time );
-
-// XModelGet doesn't exist on the client, and the client's DObjCreate takes no
-// scrNotifyId
-#ifndef CGAMEDLL
-void *trap_XModelGet( const char *name );
-void trap_DObjCreate( void *models, unsigned short modelCount, XAnimTree *tree,
-					  int handle, unsigned short scrNotifyId );
-void trap_SafeDObjFree( int handle, unsigned int releaseTree );
-qboolean trap_DObjExists( gentity_t *ent );
-XAnimTree *trap_XAnimCreateTree( XAnim *anims );
-#endif
-
 #define BG_ANIM_HANDLE(anim) (anim)
 #define BG_ANIM_KNOB_HANDLE(anim) (anim)
-void trap_XAnimSetCompleteGoalWeight( XAnimTree *tree, scr_anim_t anim, float goalWeight,
-									  float goalTime, float rate, unsigned short notifyIndex,
-									  int notifyFlags );
-void trap_XAnimSetCompleteGoalWeightKnobAll( XAnimTree *tree, scr_anim_t anim,
-											 scr_anim_t childAnim, float goalWeight,
-											 float goalTime, float rate,
-											 unsigned short notifyIndex, int notifyFlags );
 
 // the game looks up the DObj of an entity, cgame is handed the DObj
 #ifdef CGAMEDLL
@@ -91,11 +51,6 @@ void trap_XAnimSetCompleteGoalWeightKnobAll( XAnimTree *tree, scr_anim_t anim,
 #define BG_DOBJ                     obj
 
 #else
-
-qboolean G_DObjSetLocalTag( gentity_t *ent, int *partBits, const char *tagName,
-							const vec3_t origin, const vec3_t angles );
-qboolean G_DObjSetControlTagAngles( gentity_t *ent, int *partBits, const char *tagName,
-									const vec3_t angles );
 
 #define BG_DOBJ_PARM                gentity_t *ent
 #define BG_DObjSetLocalTag          G_DObjSetLocalTag
@@ -154,7 +109,6 @@ static scriptAnimMoveTypes_t parseMovetype;
 static int parseEvent;
 
 static animStringItem_t weaponStrings[MAX_WEAPONS];
-static qboolean weaponStringsInited;
 
 
 static animStringItem_t animStateStr[] = {
@@ -478,8 +432,6 @@ void BG_InitWeaponStrings( void ) {
 		weaponStrings[i].string = BG_GetInfoForWeapon( i )->szInternalName;
 		weaponStrings[i].hash = BG_StringHashValue( weaponStrings[i].string );
 	}
-
-	weaponStringsInited = qtrue;
 }
 
 /*
@@ -1020,9 +972,7 @@ void BG_AnimParseAnimScript( animScriptData_t *scriptData, loadAnim_t *anims, in
 	// start at the defines
 	parseMode = PARSEMODE_DEFINES;
 
-	if ( !weaponStringsInited ) {
-		BG_InitWeaponStrings();
-	}
+	BG_InitWeaponStrings();
 
 	// init the global defines
 	memset( defineStr, 0, sizeof( defineStr ) );
@@ -2520,7 +2470,6 @@ void BG_Player_DoControllers( BG_DOBJ_PARM, clientInfo_t *ci, entityState_t *es,
 }
 #pragma optimize("p",off)
 
-
 /*
 ==================
 BG_PlayerAnimation
@@ -2535,6 +2484,12 @@ void BG_PlayerAnimation( BG_DOBJ_PARM, entityState_t *es, clientInfo_t *ci ) {
 	tree = ci->pXAnimTree;
 	BG_PlayerAnimation_VerifyAnim( &ci->legs, tree );
 	BG_PlayerAnimation_VerifyAnim( &ci->torso, tree );
+
+	if ( ci->leftHandGun && !( ci->torso.animationNumber & ~ANIM_TOGGLEBIT ) ) {
+		// no torso animation to hold the gun in the left hand any more
+		ci->leftHandGun = 0;
+		ci->dobjDirty = 1;
+	}
 
 	BG_RunLerpFrameRate( ci, &ci->legs, es, es->legsAnim );
 	BG_RunLerpFrameRate( ci, &ci->torso, es, es->torsoAnim );
@@ -2591,6 +2546,7 @@ void BG_UpdatePlayerDObj( BG_DOBJ_PARM, entityState_t *es, clientInfo_t *ci ) {
 #endif
 	models[0].model = BG_GetXModel( ci->model );
 	models[0].tagName = NULL;
+	models[0].ignoreCollision = qfalse;
 	modelCount = 1;
 
 	for ( i = 0 ; i < MAX_ATTACHED_MODELS ; i++ ) {
@@ -2607,6 +2563,11 @@ void BG_UpdatePlayerDObj( BG_DOBJ_PARM, entityState_t *es, clientInfo_t *ci ) {
 #endif
 		models[modelCount].model = BG_GetXModel( ci->attachModelNames[i] );
 		models[modelCount].tagName = ci->attachTagNames[i];
+#ifdef CGAMEDLL
+		models[modelCount].ignoreCollision = qfalse;
+#else
+		models[modelCount].ignoreCollision = ( ent->attachIgnoreCollision & ( 1 << i ) ) != 0;
+#endif
 		modelCount++;
 	}
 
@@ -2618,6 +2579,7 @@ void BG_UpdatePlayerDObj( BG_DOBJ_PARM, entityState_t *es, clientInfo_t *ci ) {
 			models[modelCount].model = trap_R_GetXModelByHandle( weaponInfo->worldModel );
 			models[modelCount].negativeModelIndex = (short)weaponInfo->worldModel;
 			models[modelCount].tagName = ci->leftHandGun ? "tag_weapon_left" : "tag_weapon_right";
+			models[modelCount].ignoreCollision = qfalse;
 			modelCount++;
 		}
 	}

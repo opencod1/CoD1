@@ -55,7 +55,7 @@ int G_FindConfigstringIndex( const char *name, int start, int max, qboolean crea
 		if ( !s[0] ) {
 			break;
 		}
-		if ( !_stricmp( s, name ) ) {
+		if ( !stricmp( s, name ) ) {
 			return i;
 		}
 	}
@@ -92,7 +92,7 @@ int G_LocalizedStringIndex( const char *name ) {
 		if ( !s[0] ) {
 			break;
 		}
-		if ( !_stricmp( s, name ) ) {
+		if ( !stricmp( s, name ) ) {
 			return i;
 		}
 	}
@@ -137,7 +137,7 @@ int G_ModelIndex( const char *name ) {
 		if ( !s[0] ) {
 			break;
 		}
-		if ( !_stricmp( s, name ) ) {
+		if ( !stricmp( s, name ) ) {
 			return i;
 		}
 	}
@@ -220,6 +220,7 @@ void G_DObjUpdate( gentity_t *ent ) {
 	models[0].model = G_GetModel( modelIndex );
 	models[0].tagName = NULL;
 	models[0].negativeModelIndex = -modelIndex;
+	models[0].ignoreCollision = qfalse;
 	modelCount = 1;
 
 	switch ( ent->s.eType ) {
@@ -238,6 +239,7 @@ void G_DObjUpdate( gentity_t *ent ) {
 		models[modelCount].model = G_GetModel( modelIndex );
 		models[modelCount].tagName = SL_ConvertToString( ent->attachTagNames[i] );
 		models[modelCount].negativeModelIndex = -modelIndex;
+		models[modelCount].ignoreCollision = ( ent->attachIgnoreCollision & ( 1 << i ) ) != 0;
 		modelCount++;
 	}
 
@@ -255,13 +257,16 @@ void G_SetModel( gentity_t *ent, const char *modelName ) {
 	ent->model = G_ModelIndex( modelName );
 }
 
-qboolean G_EntAttach( gentity_t *ent, const char *modelName, const char *tagName ) {
+qboolean G_EntAttach( gentity_t *ent, const char *modelName, const char *tagName, qboolean ignoreCollision ) {
 	int i;
 
 	for ( i = 0 ; i < MAX_ATTACHED_MODELS ; i++ ) {
 		if ( !ent->attachModelIndex[i] ) {
 			ent->attachModelIndex[i] = G_ModelIndex( modelName );
 			ent->attachTagNames[i] = SL_GetLowercaseString( tagName, 0 );
+			if ( ignoreCollision ) {
+				ent->attachIgnoreCollision |= 1 << i;
+			}
 			G_DObjUpdate( ent );
 			return qtrue;
 		}
@@ -281,7 +286,7 @@ qboolean G_EntDetach( gentity_t *ent, const char *modelName, const char *tagName
 
 	i = 0;
 	while ( ent->attachTagNames[i] != tagId
-			|| _stricmp( G_ModelName( ent->attachModelIndex[i] ), modelName ) ) {
+			|| stricmp( G_ModelName( ent->attachModelIndex[i] ), modelName ) ) {
 		if ( ++i >= MAX_ATTACHED_MODELS ) {
 			return qfalse;
 		}
@@ -293,10 +298,16 @@ qboolean G_EntDetach( gentity_t *ent, const char *modelName, const char *tagName
 	for ( ; i < MAX_ATTACHED_MODELS - 1 ; i++ ) {
 		ent->attachModelIndex[i] = ent->attachModelIndex[i + 1];
 		ent->attachTagNames[i] = ent->attachTagNames[i + 1];
+		if ( ent->attachIgnoreCollision & ( 1 << ( i + 1 ) ) ) {
+			ent->attachIgnoreCollision |= 1 << i;
+		} else {
+			ent->attachIgnoreCollision &= ~( 1 << i );
+		}
 	}
 
 	ent->attachModelIndex[i] = 0;
 	ent->attachTagNames[i] = 0;
+	ent->attachIgnoreCollision &= ~( 1 << i );
 
 	G_DObjUpdate( ent );
 
@@ -310,6 +321,8 @@ void G_EntDetachAll( gentity_t *ent ) {
 		ent->attachModelIndex[i] = 0;
 		Scr_SetString( &ent->attachTagNames[i], 0 );
 	}
+
+	ent->attachIgnoreCollision = 0;
 
 	G_DObjUpdate( ent );
 }
@@ -1017,6 +1030,12 @@ void G_FreeEntityRefs( gentity_t *ent ) {
 		}
 		if ( e->client->pLookatEnt == ent ) {
 			e->client->pLookatEnt = NULL;
+		}
+	}
+
+	for ( i = 0 ; i < 32 ; i++ ) {
+		if ( (gentity_t *)level.droppedWeaponCue[i] == ent ) {
+			level.droppedWeaponCue[i] = 0;
 		}
 	}
 }

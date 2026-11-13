@@ -9,6 +9,8 @@
 #define QDECL   __cdecl
 #endif
 
+#define CG_API_VERSION  2
+
 #define MAX_ENTITIES_IN_SNAPSHOT    256
 #define MAX_CLIENTS_IN_SNAPSHOT     64
 
@@ -134,6 +136,7 @@ typedef enum {
 	CG_KEY_GETCATCHER,
 	CG_KEY_SETCATCHER,
 	CG_KEY_GETKEY,
+	CG_CL_LOOKUPCOLOR,
 	CG_PC_ADDGLOBALDEFINE,
 	CG_PC_LOADSOURCE,
 	CG_PC_FREESOURCE,
@@ -281,6 +284,7 @@ typedef enum {
 	CG_RESERVED3,
 	CG_RESERVED4,
 	CG_CAPTURNRATE,
+	CG_SETVIEWANGLES,
 	CG_SYNCTIMES
 } cgameImport_t;
 
@@ -293,6 +297,8 @@ functions exported to the main executable
 */
 
 typedef enum {
+	CG_GETAPIVERSION,           // system reserved
+
 	CG_INIT,
 //	void CG_Init( int serverMessageNum, int serverCommandSequence, int clientNum )
 	// called when the level loads or when the renderer is restarted

@@ -956,6 +956,12 @@ void CL_KeyEvent( int key, int down, unsigned time ) {
 				MSS_StopSounds( 0 );
 				VM_Call( uivm, UI_SET_ACTIVE_MENU, UIMENU_MAIN );
 				break;
+			case CA_CONNECTING:
+			case CA_CHALLENGING:
+			case CA_CONNECTED:
+				/* escape cancels a connection attempt */
+				CL_Disconnect( qtrue );
+				break;
 			default:
 				if ( uivm ) {
 					VM_Call( uivm, UI_SET_ACTIVE_MENU, UIMENU_MAIN );

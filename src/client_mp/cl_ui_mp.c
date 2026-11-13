@@ -10,9 +10,6 @@ vm_t    *uivm = NULL;
 #define AS_GLOBAL           1
 #define AS_FAVORITES        2
 
-#define MAX_OTHER_SERVERS   128
-#define MAX_GLOBAL_SERVERS  2048
-
 void GetClientState( uiClientState_t *state ) {
 	state->connectPacketCount = clc.connectPacketCount;
 	state->connState          = cls.state;
@@ -22,17 +19,14 @@ void GetClientState( uiClientState_t *state ) {
 	state->clientNum = cl.snap.ps.clientNum;
 }
 
-/* servercache.dat carries a byte-count guard: sizeof globalServers (2048*184)
- * + favoriteServers (128*184) + globalServerAddresses (2048*6). */
-#define SERVERCACHE_GLOBAL_BYTES        ( MAX_GLOBAL_SERVERS * (int)sizeof( serverInfo_t ) )   /* 376832 */
-#define SERVERCACHE_FAVORITE_BYTES      ( MAX_OTHER_SERVERS * (int)sizeof( serverInfo_t ) )    /* 23552 */
-#define SERVERCACHE_ADDRESS_BYTES       12288                                                  /* 2048 * 6 */
-#define SERVERCACHE_CHECKSUM \
-	( SERVERCACHE_GLOBAL_BYTES + SERVERCACHE_FAVORITE_BYTES + SERVERCACHE_ADDRESS_BYTES )   /* 412672 */
+/* servercache.dat: the global, favorite and address counts, a byte-count
+ * guard, then the global, favorite and address records. */
+#define SERVERCACHE_SIZE \
+	( sizeof( cls.globalServers ) + sizeof( cls.favoriteServers ) + sizeof( cls.globalServerAddresses ) )
 
 void LAN_LoadCachedServers( void ) {
 	fileHandle_t f;
-	int          checksum;
+	int          size;
 
 	cls.numglobalservers = 0;
 	cls.numfavoriteservers = 0;
@@ -42,11 +36,11 @@ void LAN_LoadCachedServers( void ) {
 		FS_Read( &cls.numglobalservers, 4, f );
 		FS_Read( &cls.numfavoriteservers, 4, f );
 		FS_Read( &cls.numGlobalServerAddresses, 4, f );
-		FS_Read( &checksum, 4, f );
-		if ( checksum == SERVERCACHE_CHECKSUM ) {
-			FS_Read( cls.globalServers, SERVERCACHE_GLOBAL_BYTES, f );
-			FS_Read( cls.favoriteServers, SERVERCACHE_FAVORITE_BYTES, f );
-			FS_Read( &cls.globalServerAddresses, SERVERCACHE_ADDRESS_BYTES, f );   /* cls.globalServerAddresses */
+		FS_Read( &size, 4, f );
+		if ( size == SERVERCACHE_SIZE ) {
+			FS_Read( cls.globalServers, sizeof( cls.globalServers ), f );
+			FS_Read( cls.favoriteServers, sizeof( cls.favoriteServers ), f );
+			FS_Read( cls.globalServerAddresses, sizeof( cls.globalServerAddresses ), f );
 		} else {
 			cls.numglobalservers = 0;
 			cls.numfavoriteservers = 0;
@@ -58,17 +52,17 @@ void LAN_LoadCachedServers( void ) {
 
 void LAN_SaveServersToCache( void ) {
 	fileHandle_t f;
-	int          checksum;
+	int          size;
 
 	f = FS_SV_FOpenFileWrite( "servercache.dat" );
 	FS_Write( &cls.numglobalservers, 4, f );
 	FS_Write( &cls.numfavoriteservers, 4, f );
 	FS_Write( &cls.numGlobalServerAddresses, 4, f );
-	checksum = SERVERCACHE_CHECKSUM;
-	FS_Write( &checksum, 4, f );
-	FS_Write( cls.globalServers, SERVERCACHE_GLOBAL_BYTES, f );
-	FS_Write( cls.favoriteServers, SERVERCACHE_FAVORITE_BYTES, f );
-	FS_Write( &cls.globalServerAddresses, SERVERCACHE_ADDRESS_BYTES, f );   /* cls.globalServerAddresses */
+	size = SERVERCACHE_SIZE;
+	FS_Write( &size, 4, f );
+	FS_Write( cls.globalServers, sizeof( cls.globalServers ), f );
+	FS_Write( cls.favoriteServers, sizeof( cls.favoriteServers ), f );
+	FS_Write( cls.globalServerAddresses, sizeof( cls.globalServerAddresses ), f );
 	FS_FCloseFile( f );
 }
 
@@ -249,6 +243,11 @@ void LAN_GetServerInfo( int source, int n, char *buf, int buflen ) {
 		Info_SetValueForKey( info, "addr", NET_AdrToString( server->adr ) );
 		Info_SetValueForKey( info, "sv_allowAnonymous", va( "%i", server->allowAnonymous ) );
 		Info_SetValueForKey( info, "pswrd", va( "%i", server->password ) );
+		Info_SetValueForKey( info, "pure", va( "%i", server->pure ) );
+		Info_SetValueForKey( info, "ff", va( "%i", server->friendlyfire ) );
+		Info_SetValueForKey( info, "kc", va( "%i", server->killcam ) );
+		Info_SetValueForKey( info, "hw", va( "%i", server->hardware ) );
+		Info_SetValueForKey( info, "mod", va( "%i", server->mod ) );
 		Q_strncpyz( buf, info, buflen );
 	} else {
 		if ( buf )
@@ -317,6 +316,15 @@ int LAN_CompareServers( int source, int sortKey, int reverse, unsigned int n1, u
 			else
 				result = s1->password ? 1 : -1;
 			break;
+		case SORT_HARDWARE:
+			/* an unknown hardware type sorts last */
+			if ( s1->hardware < s2->hardware )
+				result = !s1->hardware ? 1 : -1;
+			else if ( s1->hardware > s2->hardware )
+				result = s2->hardware ? 1 : -1;
+			else
+				result = 0;
+			break;
 		case SORT_HOST:
 			result = Q_stricmp( s1->hostName, s2->hostName );
 			break;
@@ -342,6 +350,12 @@ int LAN_CompareServers( int source, int sortKey, int reverse, unsigned int n1, u
 				result = 0;
 			break;
 		}
+		case SORT_MOD:
+			if ( s1->mod == s2->mod )
+				result = 0;
+			else
+				result = s1->mod ? 1 : -1;
+			break;
 		case SORT_PING:
 			if ( s1->ping < s2->ping )
 				result = -1;
@@ -379,6 +393,8 @@ void LAN_GetPingInfo( int n, char *buf, int buflen ) {
 }
 
 void LAN_MarkServerVisible( int source, int n, int visible ) {
+	Com_PumpMessageLoop();
+
 	if ( n == -1 ) {
 		int           count = MAX_OTHER_SERVERS;
 		serverInfo_t *server = NULL;
@@ -769,18 +785,20 @@ int CL_UISystemCalls( int *args ) {
 		return 0;
 	case UI_LAN_GETSERVERPING:
 		return LAN_GetServerPing( args[1], args[2] );
-	case UI_CLEARDISPLAYEDSERVERS:
+	case UI_LAN_MARKSERVERDIRTY:
 		LAN_MarkServerVisible( args[1], args[2], args[3] );
 		return 0;
 	case UI_LAN_SERVERISDIRTY:
 		return LAN_ServerIsVisible( args[1], args[2] );
-	case UI_LAN_UPDATEVISIBLEPINGS:
+	case UI_LAN_UPDATEDIRTYPINGS:
 		return LAN_UpdateVisiblePings( args[1] );
 	case UI_LAN_RESETPINGS:
 		LAN_ResetPings( args[1] );
 		return 0;
 	case UI_LAN_SERVERSTATUS:
 		return LAN_GetServerStatus( (char *) args[1], (char *) args[2], args[3] );
+	case UI_SET_PBCLSTATUS:
+		return 0;
 	case UI_LAN_COMPARESERVERS:
 		return LAN_CompareServers( args[1], args[2], args[3], args[4], args[5] );
 
@@ -866,19 +884,16 @@ int CL_UISystemCalls( int *args ) {
 
 	case UI_VERIFYCDKEY:
 		return CL_CDKeyValidate( (const char *) args[1], (const char *) args[2] );
-	case UI_CHECKAUTOUPDATE:
+	case UI_GETAUTOUPDATE:
 		CL_GetAutoUpdate();
 		return 0;
-	case UI_GETAUTOUPDATE:
+	case UI_CLIENTISINGAME:
 		return ( cls.state == CA_ACTIVE );
 
 	case UI_Z_MALLOCINTERNAL:
 		return (int) Z_MallocInternal( args[1] );
 	case UI_Z_FREEINTERNAL:
 		Z_FreeInternal( (void *) args[1] );
-		return 0;
-
-	case UI_SET_PBCLSTATUS:
 		return 0;
 
 	default:
@@ -901,7 +916,6 @@ void CL_InitUI( void ) {
 	if ( version != UI_API_VERSION ) {
 		Com_Error( ERR_FATAL, "\x15User Interface is version %d, expected %d",
 		           version, UI_API_VERSION );
-		cls.uiStarted = 0;
 	}
 
 	VM_Call( uivm, UI_INIT );
@@ -928,6 +942,8 @@ int UI_GameCommand( void ) {
 }
 
 void CL_ShutdownUI( void ) {
+	Com_UnloadSoundAliases( SND_LOCALE_MENU );
+
 	cls.keyCatchers &= ~KEYCATCH_UI;
 	cls.uiStarted = 0;
 
@@ -938,6 +954,4 @@ void CL_ShutdownUI( void ) {
 	VM_Call( uivm, UI_SHUTDOWN );
 	VM_Free( uivm );
 	uivm = NULL;
-
-	Com_UnloadSoundAliases( SND_LOCALE_MENU );
 }

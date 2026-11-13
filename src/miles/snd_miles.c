@@ -1,6 +1,9 @@
 #include "../qcommon/qcommon.h"
 #include "mss32.h"
 #include "../universal/com_sndalias.h"
+#ifndef SINGLEPLAYER
+#include "../cgame_mp/cg_public.h"
+#endif
 
 cvar_t *mss_q3fs;
 cvar_t *mss_roomtype;
@@ -365,7 +368,7 @@ void MSS_GetCurrent3DPosition( int entnum, const float *localOffset, float *out 
 #ifdef SINGLEPLAYER
 	VM_Call( cgvm, MSS_CG_ENTITY_ORIENTATION, entnum, origin, axis );
 #else
-	VM_Call( cgvm, 13 , entnum, origin, axis );
+	VM_Call( cgvm, CG_GET_ENTITY_ORIENTATION, entnum, origin, axis );
 #endif
 
 	VectorMA( origin, localOffset[0], axis[0], origin );
@@ -404,7 +407,7 @@ static void MSS_SetChannelInfo( int entnum, const float *origin, snd_alias_t *al
 #ifdef SINGLEPLAYER
 		VM_Call( cgvm, MSS_CG_ENTITY_ORIENTATION, entnum, entOrigin, axis );
 #else
-		VM_Call( cgvm, 13, entnum, entOrigin, axis );
+		VM_Call( cgvm, CG_GET_ENTITY_ORIENTATION, entnum, entOrigin, axis );
 #endif
 
 		VectorCopy( origin, org );

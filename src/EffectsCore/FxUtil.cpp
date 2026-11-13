@@ -12,9 +12,9 @@
 #define FX_CG_GET_DOBJ_ORIENTATION      11
 #define FX_CG_IMPACT_MARK               13
 #else
-#define FX_CG_DOBJ_CALC_BONE            11
-#define FX_CG_GET_DOBJ_ORIENTATION      12
-#define FX_CG_IMPACT_MARK               14
+#define FX_CG_DOBJ_CALC_BONE            12
+#define FX_CG_GET_DOBJ_ORIENTATION      13
+#define FX_CG_IMPACT_MARK               15
 #endif
 
 #define PI      3.14159f

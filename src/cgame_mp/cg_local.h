@@ -40,7 +40,7 @@
 // number of surface types
 #define SURF_TYPE_NUM           23
 
-#define CMD_BACKUP              64
+#define CMD_BACKUP              128
 #define DAMAGE_TIME             500
 #define LAG_SAMPLES             128
 #define STEP_TIME               100
@@ -465,6 +465,7 @@ typedef struct {
 	int testFxRespawnTime;                      // respawn interval in msec, 0 = once
 	vec3_t kick_angles;                     // weapon kicks
 	vec3_t kick_origin;
+	vec3_t offsetAngles;                    // ADS view error, added to the view angles
 	float vKickScatter[2];
 	float vNewKickScatterChange[2];
 	float vKickScatterLerp;
@@ -917,6 +918,7 @@ extern vmCvar_t cl_serverloadwaiting;
 int         Q_stricmp( const char *s1, const char *s2 );
 int         Q_stricmpn( const char *s1, const char *s2, int n );
 char       *Q_strlwr( char *s1 );
+int         Q_DrawStrlen( const char *str );
 char       *Q_CleanStr( char *string );
 void        Q_strncpyz( char *dest, const char *src, int destsize );
 int         Q_ftol( float f );
@@ -948,6 +950,7 @@ float       AngleNormalize180( float angle );
 int         PM_FloatIsNegative( float value );
 int         PM_FloatSign( float value );
 void        SinCos( float radians, float *sinOut, float *cosOut );
+float       flrand( float lo, float hi );
 vec_t       VectorNormalize2( const vec3_t v, vec3_t out );
 vec_t       VectorNormalize2D( float *v );
 double      VectorDistance( const vec3_t p1, const vec3_t p2 );
@@ -989,6 +992,7 @@ void        CG_InitConsoleCommands( void );
 //
 // cg_draw_mp.c
 //
+qboolean    CG_GetWeapReticleZoom( float *zoom );
 int         CG_DrawFieldWidth( int x, int y, int width, int value, int charWidth,
 							   int charHeight );
 int         CG_DrawField( int x, int y, int width, int value, int charWidth, int charHeight,
@@ -1035,7 +1039,6 @@ void        CG_DrawBigString( float x, float y, const char *s, float alpha );
 void        CG_DrawBigStringColor( float x, float y, const char *s, const float *color );
 void        CG_DrawSmallString( float x, float y, const char *s, float alpha );
 void        CG_DrawSmallStringColor( float x, float y, const char *s, const float *color );
-int         Q_DrawStrlen( const char *str );
 void        CG_TileClear( void );
 float      *CG_FadeColor( int startMsec, int totalMsec );
 float      *CG_TeamColor( int team );
@@ -1473,6 +1476,7 @@ int trap_Key_IsDown( int keynum );
 int trap_Key_GetCatcher( void );
 void trap_Key_SetCatcher( int catcher );
 int trap_Key_GetKey( const char *binding );
+void trap_CL_LookupColor( byte c, vec4_t color );
 int trap_PC_AddGlobalDefine( char *define );
 int trap_PC_LoadSource( const char *filename );
 int trap_PC_FreeSource( int handle );
@@ -1612,6 +1616,7 @@ int trap_Reserved2( int arg );
 int trap_Reserved3( int arg );
 int trap_Reserved4( int arg );
 void trap_CapTurnRate( float maxPitchSpeed, float maxYawSpeed );
+void trap_SetViewAngles( const vec3_t angles );
 void trap_SyncTimes( void );
 
 //
@@ -1621,7 +1626,7 @@ void        CG_FxSetTestPosition( void );
 void        CG_FxRestart( void );
 void        CG_FxTest( void );
 void        CG_DrawActiveFrame( int serverTime, int stereoView, int demoPlayback,
-								int cubemapShot, int cubemapSize );
+								int cubemapShot, int cubemapSize, qboolean draw );
 
 //
 // cg_weapons_mp.c
@@ -1633,6 +1638,7 @@ void        CG_RegisterItemVisuals( int itemNum );
 void        CG_RegisterItems( void );
 void        CG_AddPlayerWeapon( refEntity_t *parent, playerState_t *ps, centity_t *cent,
 								int drawGun );
+void        CG_ResetWeaponAnimTrees( playerState_t *ps );
 void        CG_AddViewWeapon( playerState_t *ps );
 void        CG_DrawWeaponSelect( void );
 void        CG_AltWeapon_f( void );

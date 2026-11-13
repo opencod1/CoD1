@@ -8,7 +8,7 @@
 #include "bg_public.h"
 
 // G_InitGame prints this plus the compile date
-#define GAMEVERSION             "main"
+#define GAMEVERSION             "Call of Duty"
 #define FRAMETIME               100     // msec
 
 #define BODY_QUEUE_SIZE         8
@@ -119,6 +119,7 @@ struct gentity_s {
 	byte nopickup;
 	byte moverState;                        // moverState_t, stored as a byte
 	byte model;                             // model index
+	byte attachIgnoreCollision;             // bit i set: attached model i is not used for collision
 	unsigned short classname;               // set in QuakeEd
 	int spawnflags;                         // set in QuakeEd
 	int flags;                              // FL_* variables
@@ -260,6 +261,7 @@ typedef struct clientSession_t {
 	int complaintClient;            // able to lodge complaint against this client
 	int complaintEndTime;           // until this time has expired
 	int viewmodelIndex;                  // model index, setViewModel()
+	int noSpectate;                 // bit per team the client may not spectate, allowSpectateTeam()
 	qboolean teamInfo;              // send team overlay updates?
 	clientState_t cs;               // what the server sends to other clients
 } clientSession_t;
@@ -322,6 +324,24 @@ struct gclient_s {
 	vec3_t vGunOffset;
 	vec3_t vGunSpeed;
 };
+
+// gentity_t.pTurretInfo points at one of the fixed pool; G_SpawnTurret takes the
+// first free slot and G_FreeTurret releases it
+typedef struct turretInfo_s {
+	int inuse;
+	int flags;                      // 0x100/0x200/0x400 drive the pitch return, 0x800 toggles the teleport bit on the next aim
+	int fireTime;          // msec until it can fire again
+	float arcmin[2];                // pitch, yaw ("toparc", "rightarc"), <= 0
+	float arcmax[2];                // pitch, yaw ("bottomarc", "leftarc"), >= 0
+	float dropPitch;                // -90 until turret_think_init traces for it
+	int stance;                    // weaponFileInfo_t.stance
+	int prevStance;           // -1 none, 0 stand, 1 crouch, 2 prone
+	int fireSndDelay;              // counts the sustained-fire loop down
+	vec3_t userOrigin;           // where the player is put back
+	float pitchCap;
+	byte fireSnd;    // sound alias index
+	byte stopSnd;    // sound alias index
+} turretInfo_t;
 
 // a trigger touch queued by G_Trigger and notified in G_RunFrame;
 // the useCounts catch either entity being freed in between
@@ -390,7 +410,7 @@ typedef struct {
 	int savepersist;                 // set and read by the server through vmMain
 	qboolean locationLinked;        // target_locations get linked
 	gentity_t       *locationHead;  // head of the location list
-	int droppedWeaponCue[32];                // dropped item slots, see GetFreeCueSpot
+	gentity_t *droppedWeaponCue[32];         // dropped item slots, see GetFreeCueSpot
 
 	float fFogOpaqueDist;
 	float fFogOpaqueDistSqrd;
@@ -494,6 +514,7 @@ int trap_FS_Write( const void *buffer, int len, fileHandle_t f );
 void trap_FS_Rename( const char *from, const char *to );
 void trap_FS_FCloseFile( fileHandle_t f );
 int trap_FS_GetFileList( const char *path, const char *extension, char *listbuf, int bufsize );
+qboolean trap_MapExists( const char *mapname );
 void trap_SendConsoleCommand( int exec_when, const char *text );
 void trap_Cvar_Register( vmCvar_t *cvar, const char *var_name, const char *value, int flags );
 void trap_Cvar_Update( vmCvar_t *cvar );
@@ -502,11 +523,13 @@ int trap_Cvar_VariableIntegerValue( const char *var_name );
 float trap_Cvar_VariableValue( const char *var_name );
 void trap_Cvar_VariableStringBuffer( const char *var_name, char *buffer, int bufsize );
 void trap_LocateGameData( gentity_t *gEnts, int numGEntities, int sizeofGEntity_t, playerState_t *clients, int sizeofGameClient );
+int trap_GetGuid( int clientNum );
 void trap_DropClient( int clientNum, const char *reason );
 void trap_SendServerCommand( int clientNum, int reliable, const char *command );
 void trap_SetConfigstring( int num, const char *string );
 void trap_GetConfigstring( int num, char *buffer, int bufferSize );
 const char *trap_GetConfigstringConst( int num );
+qboolean trap_IsLocalClient( int clientNum );
 void trap_GetUserinfo( int num, char *buffer, int bufferSize );
 void trap_SetUserinfo( int num, const char *buffer );
 void trap_GetServerinfo( char *buffer, int bufferSize );
@@ -547,7 +570,7 @@ const char *trap_SurfaceTypeToName( int surfaceType );
 void *trap_Z_MallocInternal( int size );
 void trap_Z_FreeInternal( void *ptr );
 gentity_t *trap_AddTestClient( void );
-qboolean trap_GetArchivedPlayerState( int clientNum, int *frameTime, playerState_t *ps );
+qboolean trap_GetArchivedClientInfo( int clientNum, int *archiveTime, playerState_t *ps, clientState_t *cs );
 XAnimTree *trap_XAnimCreateTree( XAnim *anims );
 XAnimTree *trap_XAnimCreateSmallTree( XAnim *anims );
 void trap_XAnimFreeSmallTree( XAnimTree *tree );
@@ -569,7 +592,7 @@ void trap_XAnimSetGoalWeightKnob( XAnimTree *tree, unsigned short animIndex, flo
 void trap_XAnimClearTree( XAnimTree *tree );
 int trap_XAnimHasTime( scr_anim_t anim );
 int trap_XAnimIsPrimitive( scr_anim_t anim );
-int trap_XAnimGetLength( XAnimTree *tree, unsigned short animIndex );
+int trap_XAnimGetLength( XAnim *anims, unsigned short animIndex );
 float trap_XAnimGetLengthSeconds( scr_anim_t anim );
 void trap_XAnimSetCompleteGoalWeight( XAnimTree *tree, scr_anim_t anim, float goalWeight, float goalTime, float rate, unsigned short notifyIndex, int notifyFlags );
 void trap_XAnimSetGoalWeight( XAnimTree *tree, scr_anim_t anim, float goalWeight, float goalTime, float rate, unsigned short notifyIndex, int notifyFlags );
@@ -639,7 +662,7 @@ byte        G_SoundAliasIndex( const char *name );
 unsigned short G_GetGameId( gentity_t *ent );
 void        G_DObjUpdate( gentity_t *ent );
 void        G_SetModel( gentity_t *ent, const char *modelName );
-qboolean    G_EntAttach( gentity_t *ent, const char *modelName, const char *tagName );
+qboolean    G_EntAttach( gentity_t *ent, const char *modelName, const char *tagName, qboolean ignoreCollision );
 qboolean    G_EntDetach( gentity_t *ent, const char *modelName, const char *tagName );
 void        G_EntDetachAll( gentity_t *ent );
 qboolean    G_EntLinkTo( gentity_t *child, gentity_t *parent, const char *tagName );
@@ -903,6 +926,7 @@ void        G_RunClient( gentity_t *ent );
 void        IntermissionClientEndFrame( gentity_t *ent );
 void        SpectatorClientEndFrame( gentity_t *ent );
 int         GetFollowPlayerState( int clientNum, playerState_t *ps );
+qboolean    G_ClientCanSpectateTeam( gclient_t *client, int team );
 qboolean    StuckInClient( gentity_t *ent );
 void        G_PlayerController( gentity_t *self, unsigned int *partBits );
 void        ClientEndFrame( gentity_t *ent );
@@ -1454,6 +1478,7 @@ typedef struct {
 	unsigned short dead;
 	unsigned short auto_change;
 	unsigned short manual_change;
+	unsigned short freelook;
 } scr_const_t;
 
 extern scr_const_t scr_const;
@@ -1562,6 +1587,9 @@ extern void        ( *Scr_GetAnims )();
 extern void        *( *MT_Alloc )( int size, int type );
 extern void        ( *MT_Free )( void *p, int size );
 
+// g_scr_import_mp.c
+void        Scr_Import_ParamError( unsigned int num, const char *error );
+
 const char *SL_ConvertToString( unsigned short id );
 
 struct objective_t;
@@ -1579,7 +1607,7 @@ void        GScr_FreeScripts( void );
 gentity_t   *GetEntity( unsigned int entnum );
 gentity_t   *GetPlayerEntity( unsigned int entnum );
 unsigned short GScr_AllocString( const char *string );
-void        Scr_LocalizationError( const char *error );
+void        Scr_LocalizationError( int iParm, const char *error );
 void        Scr_ConstructMessageString( int firstParam, int msgType, char *string,
                                         int maxLen );
 void        Scr_MakeGameMessage( int clientNum, const char *command );

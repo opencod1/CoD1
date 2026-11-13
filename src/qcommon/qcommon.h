@@ -31,7 +31,11 @@
 #define MAX_OSPATH              256
 #define MAX_NETNAME             36
 
+#ifdef SINGLEPLAYER
 #define MAX_STRING_TOKENS       256
+#else
+#define MAX_STRING_TOKENS       512
+#endif
 
 #define MAX_INFO_KEY            1024
 #define MAX_INFO_VALUE          1024
@@ -39,7 +43,11 @@
 #define BIG_INFO_KEY            8192
 #define BIG_INFO_VALUE          8192
 
+#ifdef SINGLEPLAYER
 #define MAX_CMD_LINE            1024
+#else
+#define MAX_CMD_LINE            4096
+#endif
 #define MAX_CMD_BUFFER          16384
 
 #define MAX_RELIABLE_COMMANDS   64
@@ -85,6 +93,15 @@ enum clc_ops_e {
 #define PORT_AUTHORIZE          20500
 
 #define S_COLOR_WHITE           "^7"
+#ifndef SINGLEPLAYER
+/* color codes '0' to '9': 0-7 index the color table, 8 and 9 are the team colors */
+#define COLOR_BLACK             '0'
+#define COLOR_WHITE             '7'
+#define COLOR_ALLIES            '8'
+#define COLOR_AXIS              '9'
+unsigned char ColorIndex( unsigned char c );
+qboolean BoxDistSqrdExceeds( const vec3_t absmin, const vec3_t absmax, const vec3_t point, float distSqrd );
+#endif
 #define Q_IsColorString( p )    ( p && *( p ) == '^' && *( ( p ) + 1 ) && *( ( p ) + 1 ) != '^' )
 
 typedef enum { EXEC_NOW, EXEC_INSERT, EXEC_APPEND } cbufExec_t;
@@ -320,12 +337,13 @@ void Com_EndRedirect( void );
 void Com_Init( char *commandLine );
 void Com_Frame( void );
 void Com_Shutdown( const char *finalmsg );
-void Com_Close( void );
 void Com_Restart( void );
 void Com_Quit_f( void );
 void Com_ErrorCleanup( void );
 void Com_SetErrorMessage( const char *errorMessage );
+void Com_FreeEvents( void );
 void Com_CleanupSkeletons( void );
+void Com_Close( void );
 
 void Com_ParseCommandLine( char *commandLine );
 qboolean Com_SafeMode( void );
@@ -341,6 +359,7 @@ sysEvent_t Com_GetRealEvent( void );
 int Com_EventLoop( void );
 int Com_Milliseconds( void );
 int Com_ModifyMsec( int msec );
+void Com_PumpMessageLoop( void );
 
 void Com_WriteConfiguration( void );
 void Com_WriteConfigToFile( const char *filename );
@@ -469,7 +488,11 @@ void Cmd_CommandCompletion( void ( *callback )( const char *s ) );
 int Cmd_Argc( void );
 char *Cmd_Argv( int arg );
 void Cmd_ArgvBuffer( int arg, char *buffer, int bufferLength );
+#ifdef SINGLEPLAYER
 char *Cmd_Args( void );
+#else
+char *Cmd_Args( int start );
+#endif
 void Cmd_ArgsBuffer( char *buffer, int bufferLength );
 void Cmd_TokenizeString( const char *text_in );
 void Cmd_ExecuteString( const char *text );
@@ -491,6 +514,7 @@ void Cvar_VMSet( vmCvar_t *vmCvar, const char *value );
 void Cvar_Register( vmCvar_t *vmCvar, const char *varName, const char *defaultValue, int flags );
 void Cvar_Update( vmCvar_t *vmCvar );
 void Cvar_Init( void );
+void Cvar_ResetScriptInfo( void );
 void Cvar_Shutdown( void );
 void Cvar_AddCommands( void );
 
@@ -855,6 +879,8 @@ void SV_Snd_Restart( void );
 void SV_Shutdown( const char *finalmsg );
 void SV_ShutdownGameProgs( void );
 void SV_Frame( int msec );
+void SV_AddDedicatedCommands( void );
+void SV_RemoveDedicatedCommands( void );
 void SV_PacketEvent( netadr_t from, msg_t *msg );
 void SV_SetConfigValueForKey( int start, const char *key, const char *value, int max );
 
@@ -896,7 +922,11 @@ void MSG_ReadDeltaHudElems( msg_t *msg, const hudelem_t *from, hudelem_t *to, in
 #endif
 int MSG_ReadBits( msg_t *msg, int bits );
 
+#ifdef SINGLEPLAYER
 void Scr_Init( int developer, int developerScript );
+#else
+void Scr_Init( int developer, int developerScript, int abortOnError );
+#endif
 void Scr_Shutdown( void );
 
 /*

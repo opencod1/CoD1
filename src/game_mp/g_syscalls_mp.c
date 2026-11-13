@@ -92,6 +92,10 @@ int     trap_FS_GetFileList( const char *path, const char *extension, char *list
 	return syscall( G_FS_GETFILELIST, path, extension, listbuf, bufsize );
 }
 
+qboolean trap_MapExists( const char *mapname ) {
+	return syscall( G_MAP_EXISTS, mapname );
+}
+
 void    trap_SendConsoleCommand( int exec_when, const char *text ) {
 	syscall( G_SEND_CONSOLE_COMMAND, exec_when, text );
 }
@@ -128,6 +132,10 @@ void    trap_LocateGameData( gentity_t *gEnts, int numGEntities, int sizeofGEnti
 	syscall( G_LOCATE_GAME_DATA, gEnts, numGEntities, sizeofGEntity_t, clients, sizeofGameClient );
 }
 
+int     trap_GetGuid( int clientNum ) {
+	return syscall( G_GET_GUID, clientNum );
+}
+
 void    trap_DropClient( int clientNum, const char *reason ) {
 	syscall( G_DROP_CLIENT, clientNum, reason );
 }
@@ -146,6 +154,10 @@ void    trap_GetConfigstring( int num, char *buffer, int bufferSize ) {
 
 const char *trap_GetConfigstringConst( int num ) {
 	return (const char *)syscall( G_GET_CONFIGSTRING_CONST, num );
+}
+
+qboolean trap_IsLocalClient( int clientNum ) {
+	return syscall( G_IS_LOCAL_CLIENT, clientNum );
 }
 
 void    trap_GetUserinfo( int num, char *buffer, int bufferSize ) {
@@ -327,8 +339,8 @@ gentity_t *trap_AddTestClient( void ) {
 	return NULL;
 }
 
-qboolean trap_GetArchivedPlayerState( int clientNum, int *frameTime, playerState_t *ps ) {
-	return syscall( G_GET_ARCHIVED_CLIENT_INFO, clientNum, frameTime, ps );
+qboolean trap_GetArchivedClientInfo( int clientNum, int *archiveTime, playerState_t *ps, clientState_t *cs ) {
+	return syscall( G_GET_ARCHIVED_CLIENT_INFO, clientNum, archiveTime, ps, cs );
 }
 
 XAnimTree *trap_XAnimCreateTree( XAnim *anims ) {
@@ -430,8 +442,8 @@ int     trap_XAnimIsPrimitive( scr_anim_t anim ) {
 	return syscall( G_XANIM_IS_PRIMITIVE, anim.tree, anim.index );
 }
 
-int     trap_XAnimGetLength( XAnimTree *tree, unsigned short animIndex ) {
-	return syscall( G_XANIM_GET_LENGTH, tree, animIndex );
+int     trap_XAnimGetLength( XAnim *anims, unsigned short animIndex ) {
+	return syscall( G_XANIM_GET_LENGTH, anims, animIndex );
 }
 
 float   trap_XAnimGetLengthSeconds( scr_anim_t anim ) {

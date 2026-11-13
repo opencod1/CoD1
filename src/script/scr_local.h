@@ -366,13 +366,24 @@ qboolean Scr_IsInOpcodeBuffer( const char *pos );
 qboolean Scr_IsInOpcodeMemory( const char *pos );
 
 /* scr_parser.cpp */
+#ifndef SINGLEPLAYER
+/* Com_PrintMessage channels */
+typedef enum {
+	PRINT_MSG_DEFAULT       = 0,
+	PRINT_MSG_LOGFILE_ONLY  = 4
+} print_msg_type_t;
+#endif
 int Scr_HasSourceFiles( void );
 void AddOpcodePos( unsigned int sourcePos );
 void QDECL CompileError( unsigned int sourcePos, const char *format, ... );
 void QDECL CompileError2( const char *codePos, const char *format, ... );
 void RuntimeError( const char *dialogMessage, const char *codePos, int offset, const char *message );
 void Scr_LoadSource( scrSourceIO_t read );
+#ifdef SINGLEPLAYER
 void Scr_PrintPrevCodePos( const char *codePos, int offset );
+#else
+void Scr_PrintPrevCodePos( print_msg_type_t channel, const char *codePos, int offset );
+#endif
 void Scr_SaveSource( scrSourceIO_t write );
 void Scr_SkipSource( scrSourceIO_t read );
 char *Scr_AddSourceBuffer( const char *filename, const char *codeStart, const char *g_dev_codePos );
@@ -519,6 +530,7 @@ extern int scr_programBuffer;
 extern int scr_endScriptBuffer;
 extern int scr_developer;
 extern int scr_developer_script;
+extern int scr_abort_on_error;
 extern unsigned char g_script_loading;
 extern unsigned char g_animtree_loading;
 
@@ -671,6 +683,7 @@ extern unsigned short g_animTreeNames;
 extern unsigned short g_animtrees;
 unsigned short Scr_UsingTreeInternal( const char *name, int *slot );
 void Scr_EmitAnimationInternal( char *animRef, unsigned short animName, unsigned short tree, unsigned int sourcePos );
+void Scr_EmitAnimation( char *animRef, unsigned short animName, unsigned int sourcePos );
 void Scr_LoadAnimTreeAtIndex( int treeIndex, void *( *allocFn )( int ) );
 void Scr_UsingTree( const char *name, unsigned int sourcePos );
 

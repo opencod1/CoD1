@@ -201,7 +201,7 @@ const netField_t msg_playerStateFields[MSG_PLAYERSTATE_FIELDS] = {
 	{ "viewHeightCurrent",     208,  0 },
 	{ "eventSequence",         132,  8 },
 	{ "legsAnim",              112, 10 },
-	{ "pm_flags",               12, 19 },
+	{ "pm_flags",               12, 21 },
 	{ "delta_angles[1]",        76, 16 },
 	{ "velocity[1]",            36,  0 },
 	{ "velocity[0]",            32,  0 },
@@ -265,7 +265,7 @@ const netField_t msg_playerStateFields[MSG_PLAYERSTATE_FIELDS] = {
 	{ "fWeaponPosFrac",        184,  0 },
 	{ "pm_type",                 4,  8 },
 	{ "legsTimer",             108, 16 },
-	{ "fJumpPeak",             104,  0 },
+	{ "fJumpOriginZ",          104,  0 },
 	{ "leanf",                  64,  0 },
 	{ "damageEvent",           228,  8 },
 	{ "damageYaw",             232,  8 },
@@ -807,7 +807,7 @@ void MSG_WriteReliableCommandToBuffer( const char *pszCommand, int iBufferSize, 
 	}
 }
 
-#define PMF_FOLLOW_ACTIVE       0x40000
+#define PMF_FOLLOW_ACTIVE       0x20000
 #define EF_PRONE                0x40
 #define EF_CROUCH               0x20
 

@@ -64,7 +64,11 @@ typedef struct {
 	int baseOffset;
 	int fileSize;
 	int zipFilePos;
+#ifdef SINGLEPLAYER
 	qboolean zipFile;
+#else
+	struct pack_s *zipFile;             /* the pak the file was opened from, NULL for a directory file */
+#endif
 	qboolean streamed;
 	char name[MAX_ZPATH];
 } fileHandleData_t;
@@ -78,6 +82,7 @@ typedef struct fileInPack_s {
 	struct fileInPack_s     *next;      /* next file in the hash chain */
 } fileInPack_t;
 
+#ifdef SINGLEPLAYER
 typedef struct {
 	char pakFilename[MAX_OSPATH];       /* c:\quake3\baseq3\pak0.pk3 */
 	char pakBasename[MAX_OSPATH];       /* pak0 */
@@ -91,6 +96,21 @@ typedef struct {
 	fileInPack_t            **hashTable;
 	fileInPack_t            *buildBuffer;
 } pack_t;
+#else
+typedef struct pack_s {
+	char pakFilename[MAX_OSPATH];       /* c:\quake3\baseq3\pak0.pk3 */
+	char pakBasename[MAX_OSPATH];       /* pak0 */
+	char pakGamename[MAX_OSPATH];       /* baseq3 */
+	unzFile handle;                     /* handle to zip file */
+	int checksum;
+	int pure_checksum;
+	int numfiles;                       /* number of files in pk3 */
+	byte referenced[4];                 /* independent flags: [0] general, [1] ui, [2] cgame, [3] qagame */
+	int hashSize;                       /* hash table size (power of 2) */
+	fileInPack_t            **hashTable;
+	fileInPack_t            *buildBuffer;
+} pack_t;
+#endif
 
 typedef struct {
 	char path[MAX_OSPATH];              /* c:\quake3 */

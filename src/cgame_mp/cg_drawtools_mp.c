@@ -417,29 +417,6 @@ void CG_DrawSmallStringColor( float x, float y, const char *s, const float *colo
 }
 
 /*
-=================
-Q_DrawStrlen
-
-Returns character count, skiping color escape codes
-=================
-*/
-int Q_DrawStrlen( const char *str ) {
-	const char *s = str;
-	int count = 0;
-
-	while ( *s ) {
-		if ( s[0] == '^' && s[1] && s[1] != '^' && s[1] >= '0' && s[1] <= '7' ) {
-			s += 2;
-		} else {
-			count++;
-			s++;
-		}
-	}
-
-	return count;
-}
-
-/*
 =============
 CG_TileClearBox
 

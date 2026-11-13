@@ -6,6 +6,13 @@ int c_vertexes;
 int setArraysOnce;
 shaderCommands_t tess;
 
+#ifndef SINGLEPLAYER
+/* max( x, 0 ) without a branch */
+int ClampPositiveInt( int x ) {
+	return ~( x >> 31 ) & x;
+}
+#endif
+
 /* clamps without a branch */
 static int ClampNegativeInt( int x ) {
 	return ( x >> 31 ) & x;

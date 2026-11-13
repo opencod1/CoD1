@@ -93,6 +93,9 @@ vec_t VectorLength( const vec3_t v );
 vec_t VectorNormalize( vec3_t v );
 void AngleVectors( const vec3_t angles, vec3_t forward, vec3_t right, vec3_t up );
 void SinCos( float radians, float *sinOut, float *cosOut );
+#ifndef SINGLEPLAYER
+float __fsqrt( float number );
+#endif
 
 qboolean Com_BitCheck( const int array[], int bitNum );
 float GetLeanFraction( float f );
@@ -761,6 +764,9 @@ typedef struct DObjModel_s {
 	struct XModel_s *model;
 	const char *tagName;            // bone of the parent model to attach to, NULL for the base model
 	short negativeModelIndex;       // the game's negated model index, the client's model handle
+#ifndef SINGLEPLAYER
+	qboolean ignoreCollision;
+#endif
 } DObjModel;
 
 // a deferred animation notify, handed to the cgame by DObjGetClientNotifyList

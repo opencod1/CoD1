@@ -64,8 +64,12 @@ extern "C" {
 void AxisCopy( float in[3][3], float out[3][3] );
 void CM_Trace( void *results, const float *start, const float *end,
                const float *mins, const float *maxs, int model,
+#ifdef SINGLEPLAYER
                const float *origin, int brushmask, int capsule,
                const void *sphere );
+#else
+               int brushmask, int capsule, const void *sphere );
+#endif
 extern qboolean CM_TraceBox( const float *start, const float *end,
                              const float *mins, const float *maxs,
                              float fraction );

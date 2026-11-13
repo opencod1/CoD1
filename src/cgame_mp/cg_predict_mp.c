@@ -102,7 +102,7 @@ static void CG_ClipMoveToEntities( const vec3_t start, const vec3_t mins, const 
 		} else {
 			// encoded bbox
 			x = ( ent->solid & 255 );
-			zd = ( ( ent->solid >> 8 ) & 255 );
+			zd = ( ( ent->solid >> 8 ) & 255 ) - 1;
 			zu = ( ( ent->solid >> 16 ) & 255 ) - 32;
 
 			bmins[0] = bmins[1] = -(float)x;

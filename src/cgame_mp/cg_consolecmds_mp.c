@@ -232,7 +232,7 @@ CG_QuickMessage_f
 =================
 */
 static void CG_QuickMessage_f( void ) {
-	if ( cg.snap->ps.pm_flags & PMF_INWORLD ) {
+	if ( cg.snap && ( cg.snap->ps.pm_flags & PMF_INWORLD ) ) {
 		trap_UI_Popup( "UIMENU_WM_QUICKMESSAGE" );
 	}
 }

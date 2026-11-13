@@ -68,6 +68,7 @@ void CG_DrawInformation( int localized ) {
 			CG_CloseScriptMenu();
 			trap_Cvar_Set( "ui_scriptMenuAllowResponse", "1" );
 			trap_UI_CloseAllMenus();
+			trap_MSS_StopSounds( 0 );
 			trap_Cvar_Set( "cl_serverloadwaiting", "1" );
 		}
 	}

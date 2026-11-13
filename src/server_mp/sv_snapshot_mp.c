@@ -1,6 +1,7 @@
 #include "server.h"
 
 #include <string.h>
+#include <float.h>
 
 #define SNAPFLAG_RATE_DELAYED   1
 #define SNAPFLAG_NOT_ACTIVE     2
@@ -281,16 +282,19 @@ void SV_AddArchivedEntToSnapshot( int *eNums, int gEntNum ) {
 	eNums[0]++;
 }
 
-void SV_AddEntitiesVisibleFromPoint( int leafnum, int clientNum, int *eNums ) {
+void SV_AddEntitiesVisibleFromPoint( const vec3_t origin, int clientNum, int *eNums ) {
 	int e, i;
 	sharedEntity_t   *ent;
 	svEntity_t     *svEnt;
 	int svFlags;
+	int leafnum;
 	int area;
 	int cluster;
 	const byte  *bitvector;
 	int l;
+	float fogOpaqueDistSqrd;
 
+	leafnum = CM_PointLeafnum( origin );
 	area = CM_LeafArea( leafnum );
 	if ( area < 0 ) {
 		return;
@@ -298,6 +302,13 @@ void SV_AddEntitiesVisibleFromPoint( int leafnum, int clientNum, int *eNums ) {
 	cluster = CM_LeafCluster( leafnum );
 	bitvector = CM_ClusterPVS( cluster );
 
+	/* nothing beyond the fog's opaque distance is sent */
+	*(int *)&fogOpaqueDistSqrd = VM_Call( vm, GAME_GET_FOG_OPAQUE_DISTSQRD );
+	if ( fogOpaqueDistSqrd == FLT_MAX ) {
+		fogOpaqueDistSqrd = 0;
+	}
+
+	svEnt = NULL;
 	for ( e = 0 ; e < sv.num_entities ; e++ ) {
 		ent = SV_GentityNum( e );
 
@@ -324,6 +335,15 @@ void SV_AddEntitiesVisibleFromPoint( int leafnum, int clientNum, int *eNums ) {
 		if ( svFlags & ( SVF_BROADCAST | SVF_PORTAL ) ) {
 			SV_AddEntToSnapshot( eNums, e );
 			continue;
+		}
+
+		/* a sound is sent to everyone until its broadcast time runs out */
+		if ( ent->r.broadcastTime ) {
+			if ( ent->r.broadcastTime - svs.time >= 0 ) {
+				SV_AddEntToSnapshot( eNums, e );
+				continue;
+			}
+			ent->r.broadcastTime = 0;
 		}
 
 		svEnt = SV_SvEntityForGentity( ent );
@@ -360,6 +380,10 @@ void SV_AddEntitiesVisibleFromPoint( int leafnum, int clientNum, int *eNums ) {
 			}
 		}
 
+		if ( fogOpaqueDistSqrd != 0 && BoxDistSqrdExceeds( ent->r.absmin, ent->r.absmax, origin, fogOpaqueDistSqrd ) ) {
+			continue;
+		}
+
 		SV_AddEntToSnapshot( eNums, e );
 	}
 }
@@ -368,23 +392,31 @@ int SV_GetClientArchiveTime( int clientNum ) {
 	return VM_Call( vm, GAME_GET_ARCHIVE_TIME, clientNum );
 }
 
-void SV_AddCachedEntitiesVisibleFromPoint( int leafnum, int count, int firstEnt,
+void SV_AddCachedEntitiesVisibleFromPoint( int count, int firstEnt, const vec3_t origin,
 										   int clientNum, int *eNums,
 										   const playerState_t *ps ) {
 	const archivedEntity_t  *ae;
 	const byte  *bitvector;
 	int leafs[MAX_TOTAL_ENT_LEAFS];
 	int lastLeaf;
+	int leafnum;
 	int area;
 	int i, j, num;
 	int svFlags;
 	int leafCluster;
+	float fogOpaqueDistSqrd;
 
+	leafnum = CM_PointLeafnum( origin );
 	area = CM_LeafArea( leafnum );
 	if ( area < 0 ) {
 		return;
 	}
 	bitvector = CM_ClusterPVS( CM_LeafCluster( leafnum ) );
+
+	*(int *)&fogOpaqueDistSqrd = VM_Call( vm, GAME_GET_FOG_OPAQUE_DISTSQRD );
+	if ( fogOpaqueDistSqrd == FLT_MAX ) {
+		fogOpaqueDistSqrd = 0;
+	}
 
 	for ( i = 0 ; i < count ; i++ ) {
 		ae = &svs.cachedSnapshotEntities[ ( firstEnt + i )
@@ -433,6 +465,10 @@ void SV_AddCachedEntitiesVisibleFromPoint( int leafnum, int count, int firstEnt,
 			}
 		}
 		if ( j == num ) {
+			continue;
+		}
+
+		if ( fogOpaqueDistSqrd != 0 && BoxDistSqrdExceeds( ae->absmin, ae->absmax, origin, fogOpaqueDistSqrd ) ) {
 			continue;
 		}
 
@@ -706,11 +742,15 @@ void *SV_GetFollowPlayerState( int clientNum, void *playerState ) {
 	return (void *)VM_Call( vm, GAME_GET_CLIENT_INFO, clientNum, playerState );
 }
 
-void *SV_GetCurrentClientInfo( int clientNum, void *clientInfo ) {
+qboolean SV_GetCurrentClientInfo( int clientNum, playerState_t *ps, clientState_t *cs ) {
 	if ( svs.clients[clientNum].state != CS_ACTIVE ) {
-		return NULL;
+		return qfalse;
 	}
-	return (void *)VM_Call( vm, GAME_GET_CLIENT_INFO, clientNum, clientInfo );
+	if ( !VM_Call( vm, GAME_GET_CLIENT_INFO, clientNum, ps ) ) {
+		return qfalse;
+	}
+	*cs = *SV_GetClientState( clientNum );
+	return qtrue;
 }
 
 #define SV_PS_HUD_ELEMS             31
@@ -729,18 +769,17 @@ Moves a time by timeDelta, if it is set
 		} \
 	} while ( 0 )
 
-qboolean SV_GetArchivedClientInfo( int *frameTime, void *clientInfo, int clientNum ) {
+qboolean SV_GetArchivedClientInfo( int clientNum, int *pArchiveTime, playerState_t *ps, clientState_t *cs ) {
 	const cachedSnapshot_t  *cache;
 	const cachedClient_t    *cc;
-	playerState_t   *ps;
 	hudelem_t       *he;
 	int timeDelta;
 	int i;
 
-	cache = SV_GetCachedSnapshot( frameTime );
+	cache = SV_GetCachedSnapshot( pArchiveTime );
 	if ( !cache ) {
-		if ( *frameTime <= 0 && svs.clients[clientNum].state == CS_ACTIVE ) {
-			return (qboolean)VM_Call( vm, GAME_GET_CLIENT_INFO, clientNum, clientInfo );
+		if ( *pArchiveTime <= 0 ) {
+			return SV_GetCurrentClientInfo( clientNum, ps, cs );
 		}
 		return qfalse;
 	}
@@ -756,8 +795,8 @@ qboolean SV_GetArchivedClientInfo( int *frameTime, void *clientInfo, int clientN
 		if ( !cc->havePlayerState ) {
 			return qfalse;
 		}
-		ps = (playerState_t *)clientInfo;
 		*ps = cc->ps;
+		*cs = cc->cs;
 
 		if ( ps->commandTime ) {
 			ps->commandTime += timeDelta;
@@ -813,7 +852,6 @@ void SV_BuildClientSnapshot( client_t *cl ) {
 	int frameTime;
 	int timeDelta;
 	int i;
-	int leafnum;
 	vec3_t org;
 	int eNums[MAX_SNAPSHOT_ENTITIES + 1];
 
@@ -861,10 +899,8 @@ void SV_BuildClientSnapshot( client_t *cl ) {
 	AddLeanToPosition( org, frame->ps.viewangles[1], frame->ps.leanf,
 					   16.0f, 20.0f );
 
-	leafnum = CM_PointLeafnum( org );
-
 	if ( !cache ) {
-		SV_AddEntitiesVisibleFromPoint( leafnum, viewEnt, eNums );
+		SV_AddEntitiesVisibleFromPoint( org, viewEnt, eNums );
 
 		for ( i = 0 ; i < eNums[0] ; i++ ) {
 			svs.snapshotEntities[svs.nextSnapshotEntities % svs.numSnapshotEntities] =
@@ -893,9 +929,8 @@ void SV_BuildClientSnapshot( client_t *cl ) {
 		return;
 	}
 
-	SV_AddCachedEntitiesVisibleFromPoint( leafnum, cache->num_entities,
-										  cache->first_entity, viewEnt,
-										  eNums, &frame->ps );
+	SV_AddCachedEntitiesVisibleFromPoint( cache->num_entities, cache->first_entity,
+										  org, viewEnt, eNums, &frame->ps );
 
 	for ( i = 0 ; i < eNums[0] ; i++ ) {
 		ae = &svs.cachedSnapshotEntities[ ( eNums[i + 1] + cache->first_entity )
@@ -1172,12 +1207,15 @@ void SV_ArchiveSnapshot( void ) {
 			svEnt = SV_SvEntityForGentity( ent );
 #pragma inline_depth()
 			if ( !( ent->r.svFlags & SVF_ARCHIVE_ALWAYS )
-				 && !svEnt->numClusters ) {
+				 && !svEnt->numClusters && !ent->r.broadcastTime ) {
 				continue;
 			}
 
 			localEnt.s = ent->s;
 			localEnt.svFlags = ent->r.svFlags;
+			if ( ent->r.broadcastTime ) {
+				localEnt.svFlags |= SVF_BROADCAST;
+			}
 			localEnt.singleClient = ent->r.singleClient;
 			VectorCopy( ent->r.absmin, localEnt.absmin );
 			VectorCopy( ent->r.absmax, localEnt.absmax );
@@ -1236,7 +1274,7 @@ void SV_ArchiveSnapshot( void ) {
 			}
 			svEnt = SV_SvEntityForGentity( ent );
 			if ( !( ent->r.svFlags & SVF_ARCHIVE_ALWAYS )
-				 && !svEnt->numClusters ) {
+				 && !svEnt->numClusters && !ent->r.broadcastTime ) {
 				continue;
 			}
 
@@ -1244,6 +1282,9 @@ void SV_ArchiveSnapshot( void ) {
 									   % SV_NUM_CACHED_SNAPSHOT_ENTITIES ];
 			ae->s = ent->s;
 			ae->svFlags = ent->r.svFlags;
+			if ( ent->r.broadcastTime ) {
+				ae->svFlags |= SVF_BROADCAST;
+			}
 			ae->singleClient = ent->r.singleClient;
 			VectorCopy( ent->r.absmin, ae->absmin );
 			VectorCopy( ent->r.absmax, ae->absmax );

@@ -21,6 +21,8 @@ void        AxisToAngles( const vec3_t axis[3], vec3_t angles );
 void        MatrixMultiply( const vec3_t in1[3], const vec3_t in2[3], vec3_t out[3] );
 float       VectorNormalize2D( vec3_t v );
 
+#define Vec2Length( v )     ( (float)sqrt( ( v )[0] * ( v )[0] + ( v )[1] * ( v )[1] ) )
+
 qboolean    BG_PlayerTouchesItem( playerState_t *ps, entityState_t *item, int atTime );
 void        BG_CalculateWeaponAngles( weaponState_t *state, vec3_t angles );
 void        BG_CalculateWeaponPosition_Sway( const playerState_t *ps, vec3_t swayViewAngles,
@@ -255,7 +257,8 @@ void SpectatorThink( gentity_t *ent, usercmd_t *ucmd ) {
 	client->oldwbuttons = client->wbuttons;
 	client->wbuttons = client->sess.cmd.wbuttons;
 
-	if ( client->sess.forceSpectatorClient < 0 && client->spectatorClient >= 0
+	if ( client->sess.forceSpectatorClient < 0 && G_ClientCanSpectateTeam( client, TEAM_NUM_TEAMS )
+		 && client->spectatorClient >= 0
 		 && ( ( client->buttons ^ client->oldbuttons ) & BUTTON_ADS ) ) {
 		StopFollowing( ent );
 	}
@@ -273,7 +276,12 @@ void SpectatorThink( gentity_t *ent, usercmd_t *ucmd ) {
 	}
 
 	client->ps.pm_type = PM_SPECTATOR;
-	client->ps.speed = 400; // faster than normal
+	// faster than normal, unless free look is not allowed
+	if ( G_ClientCanSpectateTeam( client, TEAM_NUM_TEAMS ) ) {
+		client->ps.speed = 400;
+	} else {
+		client->ps.speed = 0;
+	}
 
 	// set up for pmove
 	memset( &pm, 0, sizeof( pm ) );
@@ -718,11 +726,11 @@ void IntermissionClientEndFrame( gentity_t *ent ) {
 	ent->takedamage = qfalse;
 	ent->r.contents = 0;
 
-	client->ps.pm_flags &= ~PMF_INWORLD;
-	client->ps.eFlags &= ~EF_TALK;
+	client->ps.pm_flags &= ~( PMF_INWORLD | PMF_SPECTATOR_FOLLOW | PMF_SPECTATOR_FREE );
 	client->ps.pm_type = PM_INTERMISSION;
-	client->ps.eFlags &= ~EF_FIRING;
+	client->ps.eFlags &= ~( EF_TALK | EF_FIRING );
 	client->ps.viewmodelIndex = 0;
+	ent->s.eType = ET_INVISIBLE;
 }
 
 /*
@@ -735,64 +743,96 @@ own EF_VOTED bit.
 */
 void SpectatorClientEndFrame( gentity_t *ent ) {
 	gclient_t   *client;
+	clientState_t cs;
 	playerState_t archived;
 	int savedEFlags;
 
 	client = ent->client;
 
+	ent->r.svFlags = ( ent->r.svFlags & ~SVF_VISIBLE_PLAYER ) | SVF_NOCLIENT;
 	ent->takedamage = qfalse;
 	ent->r.contents = 0;
-	ent->r.svFlags = ( ent->r.svFlags & ~SVF_VISIBLE_PLAYER ) | SVF_NOCLIENT;
 
 	client->ps.pm_flags &= ~PMF_INWORLD;
+	ent->s.eType = ET_INVISIBLE;
 	client->ps.viewmodelIndex = 0;
 	client->fGunPitch = 0.0f;
 	client->fGunYaw = 0.0f;
 
-	if ( ent->client->sess.forceSpectatorClient >= 0 ) {
-		ent->client->spectatorClient = ent->client->sess.forceSpectatorClient;
+	if ( client->sess.forceSpectatorClient >= 0 ) {
+		client->spectatorClient = client->sess.forceSpectatorClient;
 
 		while ( 1 ) {
-			if ( ent->client->sess.archiveTime < 0 ) {
-				ent->client->sess.archiveTime = 0;
+			if ( client->sess.archiveTime < 0 ) {
+				client->sess.archiveTime = 0;
 			}
-			if ( trap_GetArchivedPlayerState( ent->client->sess.forceSpectatorClient,
-											  &ent->client->sess.archiveTime, &archived ) ) {
+			if ( trap_GetArchivedClientInfo( client->sess.forceSpectatorClient,
+											 &client->sess.archiveTime, &archived, &cs )
+				 && G_ClientCanSpectateTeam( client, cs.team ) ) {
 				goto found;
 			}
-			if ( !ent->client->sess.archiveTime ) {
-				ent->client->sess.forceSpectatorClient = -1;
-				ent->client->spectatorClient = -1;
+			if ( !client->sess.archiveTime ) {
+				client->sess.forceSpectatorClient = -1;
+				client->spectatorClient = -1;
 				break;
 			}
-			ent->client->sess.archiveTime -= 50;
+			client->sess.archiveTime -= 50;
 		}
 	}
 
-	if ( ent->client->spectatorClient < 0
-		 || !trap_GetArchivedPlayerState( ent->client->spectatorClient,
-										  &ent->client->sess.archiveTime, &archived ) ) {
-		StopFollowing( ent );
+	// a spectator that may not look around freely has to follow someone
+	if ( client->spectatorClient < 0 && !G_ClientCanSpectateTeam( client, TEAM_NUM_TEAMS ) ) {
+		Cmd_FollowCycle_f( ent, 1 );
+	}
+
+	if ( client->spectatorClient >= 0
+		 && trap_GetArchivedClientInfo( client->spectatorClient,
+										&client->sess.archiveTime, &archived, &cs )
+		 && G_ClientCanSpectateTeam( client, cs.team ) ) {
+found:
+		savedEFlags = archived.eFlags ^ ( ( archived.eFlags ^ client->ps.eFlags ) & EF_VOTED );
+
+		client->ps = archived;
+
+		HudElem_UpdateClient( client, ent->s.number, HE_UPDATE_CURRENT );
+
+		client->ps.eFlags = savedEFlags;
+		client->ps.pm_flags = ( client->ps.pm_flags & ~PMF_INWORLD ) | PMF_FOLLOW;
+
+		if ( client->sess.forceSpectatorClient >= 0 ) {
+			client->ps.pm_flags &= ~( PMF_SPECTATOR_FOLLOW | PMF_SPECTATOR_FREE );
+		} else {
+			client->ps.pm_flags |= PMF_SPECTATOR_FOLLOW;
+			if ( G_ClientCanSpectateTeam( client, TEAM_NUM_TEAMS ) ) {
+				client->ps.pm_flags |= PMF_SPECTATOR_FREE;
+			} else {
+				client->ps.pm_flags &= ~PMF_SPECTATOR_FREE;
+			}
+		}
 		return;
 	}
 
-found:
-	savedEFlags = archived.eFlags ^ ( ( archived.eFlags ^ ent->client->ps.eFlags ) & EF_VOTED );
+	StopFollowing( ent );
 
-	ent->client->ps = archived;
-
-	HudElem_UpdateClient( ent->client, ent->s.number, HE_UPDATE_CURRENT );
-
-	ent->client->ps.pm_flags &= ~PMF_INWORLD;
-	ent->client->ps.pm_flags |= PMF_FOLLOW;
-	if ( ent->client->sess.forceSpectatorClient < 0 ) {
-		ent->client->ps.pm_flags &= ~PMF_FOLLOWLOCKED;
+	client->ps.pm_flags &= ~PMF_SPECTATOR_FREE;
+	if ( G_ClientCanSpectateTeam( client, TEAM_ALLIES )
+		 || G_ClientCanSpectateTeam( client, TEAM_AXIS )
+		 || G_ClientCanSpectateTeam( client, TEAM_FREE ) ) {
+		client->ps.pm_flags |= PMF_SPECTATOR_FOLLOW;
 	} else {
-		ent->client->ps.pm_flags |= PMF_FOLLOWLOCKED;
+		client->ps.pm_flags &= ~PMF_SPECTATOR_FOLLOW;
 	}
-
-	ent->client->ps.eFlags = savedEFlags;
 }
+
+/*
+==================
+G_ClientCanSpectateTeam
+==================
+*/
+qboolean G_ClientCanSpectateTeam( gclient_t *client, int team ) {
+	return ( client->sess.noSpectate & ( 1 << team ) ) == 0;
+}
+
 
 /*
 ==================
@@ -827,12 +867,9 @@ them
 qboolean StuckInClient( gentity_t *ent ) {
 	int i;
 	gentity_t   *other;
-	vec3_t hitmin, hitmax;
-	vec3_t selfmin, selfmax;
-	vec3_t dir;
+	float dir[2];
 	float normal[2];
 	float radius;
-	float angle;
 	float speed, otherSpeed;
 
 	if ( !( ent->client->ps.pm_flags & PMF_INWORLD ) ) {
@@ -870,14 +907,9 @@ qboolean StuckInClient( gentity_t *ent ) {
 			continue;
 		}
 
-		VectorAdd( other->r.mins, other->r.currentOrigin, hitmin );
-		VectorAdd( other->r.maxs, other->r.currentOrigin, hitmax );
-		VectorAdd( ent->r.mins, ent->r.currentOrigin, selfmin );
-		VectorAdd( ent->r.maxs, ent->r.currentOrigin, selfmax );
-
-		if ( hitmin[0] > selfmax[0] || hitmax[0] < selfmin[0]
-			 || hitmin[1] > selfmax[1] || hitmax[1] < selfmin[1]
-			 || hitmin[2] > selfmax[2] || hitmax[2] < selfmin[2] ) {
+		if ( other->r.absmin[0] > ent->r.absmax[0] || other->r.absmax[0] < ent->r.absmin[0]
+			 || other->r.absmin[1] > ent->r.absmax[1] || other->r.absmax[1] < ent->r.absmin[1]
+			 || other->r.absmin[2] > ent->r.absmax[2] || other->r.absmax[2] < ent->r.absmin[2] ) {
 			continue;
 		}
 
@@ -917,20 +949,17 @@ qboolean StuckInClient( gentity_t *ent ) {
 
 		dir[0] = other->r.currentOrigin[0] - ent->r.currentOrigin[0];
 		dir[1] = other->r.currentOrigin[1] - ent->r.currentOrigin[1];
-		if ( fabs( dir[0] ) < 0.01f && fabs( dir[1] ) < 0.01f ) {
-			// exactly on top of each other: pick a direction off the entity
-			// number so the two ends disagree
-			angle = ent->s.number * 0.1f;
-			SinCos( angle, &dir[0], &dir[1] );
-		}
+		// jitter the push so two players on the same spot still separate
+		dir[0] += crandom();
+		dir[1] += crandom();
 		VectorNormalize2D( dir );
 
-		if ( VectorLength( other->client->ps.velocity ) > 0.0f ) {
+		if ( Vec2Length( other->client->ps.velocity ) > 0.0f ) {
 			otherSpeed = other->client->ps.speed;
 		} else {
 			otherSpeed = 0.0f;
 		}
-		if ( VectorLength( ent->client->ps.velocity ) > 0.0f ) {
+		if ( Vec2Length( ent->client->ps.velocity ) > 0.0f ) {
 			speed = ent->client->ps.speed;
 		} else {
 			speed = 0.0f;
@@ -940,11 +969,14 @@ qboolean StuckInClient( gentity_t *ent ) {
 			speed = ent->client->ps.speed;
 		}
 
-		VectorScale( dir, otherSpeed, other->client->ps.velocity );
+		other->client->ps.velocity[0] = dir[0] * otherSpeed;
+		other->client->ps.velocity[1] = dir[1] * otherSpeed;
 		other->client->ps.pm_time = 300;
 		other->client->ps.pm_flags |= PMF_TIME_LAND;
 
-		VectorScale( dir, -speed, ent->client->ps.velocity );
+		speed = -speed;
+		ent->client->ps.velocity[0] = dir[0] * speed;
+		ent->client->ps.velocity[1] = dir[1] * speed;
 		ent->client->ps.pm_time = 300;
 		ent->client->ps.pm_flags |= PMF_TIME_LAND;
 
@@ -1023,7 +1055,7 @@ void ClientEndFrame( gentity_t *ent ) {
 
 	ent->takedamage = qtrue;
 	ent->r.svFlags = ( ent->r.svFlags & ~SVF_NOCLIENT ) | SVF_VISIBLE_PLAYER;
-	client->ps.pm_flags |= PMF_INWORLD;
+	client->ps.pm_flags = ( client->ps.pm_flags & ~( PMF_SPECTATOR_FOLLOW | PMF_SPECTATOR_FREE ) ) | PMF_INWORLD;
 	client->ps.viewmodelIndex = client->sess.viewmodelIndex;
 
 	G_SetClientContents( ent );

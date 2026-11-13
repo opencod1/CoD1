@@ -156,8 +156,58 @@ void RE_AddPolysToScene( qhandle_t hShader, int numVerts, const polyVert_t *vert
 	}
 }
 
+#ifndef SINGLEPLAYER
+vec_t VectorDistance( const vec3_t p1, const vec3_t p2 );
+
+/*
+====================
+R_FurthestReplaceableRefEntity
+
+The scene model entity farthest from the view, or -1 when there is none
+====================
+*/
+static int R_FurthestReplaceableRefEntity( void ) {
+	int             entityIndex;
+	int             furthestIndex;
+	float           furthestDist;
+	float           dist;
+	trRefEntity_t  *refEnt;
+
+	furthestIndex = -1;
+	furthestDist  = 0;
+	for ( entityIndex = r_firstSceneEntity; entityIndex < r_numentities; entityIndex++ ) {
+		refEnt = &backEndData->entities[ entityIndex ];
+		if ( refEnt->e.reType == RT_DOBJ || refEnt->e.reType == RT_MODEL )
+			continue;
+		dist = ( VectorDistance( refEnt->e.origin, tr.refdef.vieworg ) );
+		if ( furthestDist < dist ) {
+			furthestDist  = dist;
+			furthestIndex = entityIndex;
+		}
+	}
+
+	return furthestIndex;
+}
+
+/*
+====================
+R_SetSceneRefEntity
+====================
+*/
+static void R_SetSceneRefEntity( int entityIndex, const refEntity_t *ent, renderer_static_model_t *staticModelLighting ) {
+	memcpy( &backEndData->entities[ entityIndex ].e, ent, sizeof( refEntity_t ) );
+
+	backEndData->entities[ entityIndex ].lightingCalculated  = 0;
+	backEndData->entities[ entityIndex ].cullState           = 0;
+	backEndData->entities[ entityIndex ].staticModelLighting = staticModelLighting;
+	backEndData->entities[ entityIndex ].lightCount          = 0;
+}
+#endif
 void RE_AddRefEntityToScene( const refEntity_t *ent, renderer_static_model_t *staticModelLighting ) {
 	int            reType;
+#ifndef SINGLEPLAYER
+	int            entityIndex;
+#endif
 
 	if ( !tr.registered )
 		return;
@@ -174,6 +224,12 @@ void RE_AddRefEntityToScene( const refEntity_t *ent, renderer_static_model_t *st
 			rendererVisibleModelWarningView = tr.viewCount;
 			ri.Printf( PRINT_WARNING, "too many visible models (more than %i)\n", ENTITYNUM_WORLD - 1 );
 		}
+#ifndef SINGLEPLAYER
+		entityIndex = R_FurthestReplaceableRefEntity();
+		if ( entityIndex < 0 )
+			return;
+		R_SetSceneRefEntity( entityIndex, ent, staticModelLighting );
+#endif
 		return;
 	}
 
@@ -181,6 +237,7 @@ void RE_AddRefEntityToScene( const refEntity_t *ent, renderer_static_model_t *st
 	if ( reType < 0 || reType >= 16 )
 		ri.Error( ERR_DROP, "\x15" "RE_AddRefEntityToScene: bad reType %i", reType );
 
+#ifdef SINGLEPLAYER
 #define SCENE_ENT  backEndData->entities[ r_numentities ]
 	memcpy( &SCENE_ENT.e, ent, sizeof( refEntity_t ) );
 
@@ -189,7 +246,9 @@ void RE_AddRefEntityToScene( const refEntity_t *ent, renderer_static_model_t *st
 	SCENE_ENT.staticModelLighting                  = staticModelLighting;
 	SCENE_ENT.lightCount                           = 0;
 #undef SCENE_ENT
-
+#else
+	R_SetSceneRefEntity( r_numentities, ent, staticModelLighting );
+#endif
 	++r_numentities;
 	++tr.refdef.num_entities;
 }
@@ -285,6 +344,11 @@ void RE_RenderScene( const refdef_t *fd ) {
 	int         startTime;
 	int         rdflags;
 	float       fov;
+#ifndef SINGLEPLAYER
+	float       fovScale;
+	float       lodScale;
+	float       lodBias;
+#endif
 
 	if ( !tr.registered )
 		return;
@@ -354,13 +418,24 @@ void RE_RenderScene( const refdef_t *fd ) {
 	parms.isPortal       = 0;
 
 	/* lodScale is scaled by tan(narrower-fov/2) relative to a 40-degree base */
+#ifndef SINGLEPLAYER
+	/* r_lodscale is capped at 4 and r_lodbias at 0; the bias is scaled too */
+	lodScale = min( 4.0f, r_lodscale->value );
+	lodBias  = min( 0.0f, r_lodbias->value );
+#endif
 	if ( parms.fovX <= parms.fovY )
 		fov = parms.fovX;
 	else
 		fov = parms.fovY;
-	parms.lodScale = tan( fov * 0.0087266462f ) / tan( 0.69813174f );
+#ifdef SINGLEPLAYER
+	parms.lodScale = tan( fov * M_PI / 360.0f ) / tan( 40.0f * M_PI / 180.0f );
 	parms.lodScale *= r_lodscale->value;
 	parms.lodBias  = r_lodbias->value;
+#else
+	fovScale = tan( fov * M_PI / 360.0f ) / tan( 40.0f * M_PI / 180.0f );
+	parms.lodScale = fovScale * lodScale;
+	parms.lodBias  = fovScale * lodBias;
+#endif
 
 	VectorCopy( fd->vieworg, parms.or.origin );
 	VectorCopy( fd->viewaxis[0], parms.or.axis[0] );
@@ -388,13 +463,14 @@ Distance from the view origin to the entity, scaled by lodScale/lodBias and
 the entity's axis scale when it has one.
 =================
 */
+#ifdef SINGLEPLAYER
 double VectorDistance( const vec3_t p1, const vec3_t p2 );
-
+#endif
 double R_GetLodDist( const refEntity_t *ent ) {
 	float dist;
 	float lodDist;
 
-	dist = VectorDistance( ent->origin, tr.viewParms.or.origin );
+	dist = ( VectorDistance( ent->origin, tr.viewParms.or.origin ) );
 
 	lodDist = tr.viewParms.lodScale * dist + tr.viewParms.lodBias;
 	if ( ent->nonNormalizedAxes != 0.0f )

@@ -29,6 +29,8 @@ float vectoyaw( const vec3_t vec );
 void vectoangles( const vec3_t value1, vec3_t angles );
 float AngleNormalize360( float angle );
 float AngleNormalize180( float angle );
+float AngleNormalize360Accurate( float angle );
+float AngleNormalize180Accurate( float angle );
 float AngleDelta( float angle1, float angle2 );
 float PitchForYawOnNormal( float yaw, const vec3_t normal );
 void ProjectPointOnPlane( const vec3_t vDir, vec3_t vProj, const vec3_t point );
@@ -77,6 +79,10 @@ extern vmCvar_t g_debugProneCheck;
 
 #define MIN_WALK_NORMAL     0.7f    // can't walk on very steep slopes
 
+// landing from a jump slows the player down for a while
+#define JUMP_LAND_SLOWDOWN_TIME     1700
+#define JUMP_LAND_FRICTION_TIME     1800
+
 pmove_t     *pm;
 pml_t pml;
 
@@ -122,6 +128,25 @@ typedef struct viewLerpWaypoint_s {
 #define PM_LERP_TABLE_END   -1
 
 static float PM_GetViewHeightLerp( int toViewheight, int fromViewheight );
+
+/*
+===============
+PM_trace
+
+A trace that starts inside another player touches that player and
+then ignores bodies for the rest of the move
+===============
+*/
+void PM_trace( trace_t *results, const vec3_t start, const vec3_t mins, const vec3_t maxs,
+			   const vec3_t end, int passEntityNum, int contentMask ) {
+	pm->trace( results, start, mins, maxs, end, passEntityNum, contentMask );
+
+	if ( results->startsolid && ( results->contents & CONTENTS_BODY ) ) {
+		PM_AddTouchEnt( results->entityNum );
+		pm->tracemask &= ~CONTENTS_BODY;
+		pm->trace( results, start, mins, maxs, end, passEntityNum, contentMask & ~CONTENTS_BODY );
+	}
+}
 
 /*
 ===============
@@ -189,8 +214,7 @@ void PM_ClipVelocity( const vec3_t in, const vec3_t normal, vec3_t out, float ov
 ==============
 PM_GetEffectiveStance
 
-0 standing, 1 prone, 2 crouched.  A prone->crouch lerp that has not started
-coming down still counts as prone.
+0 standing, 1 prone, 2 crouched, from the view height being moved to
 ==============
 */
 int PM_GetEffectiveStance( const playerState_t *ps ) {
@@ -204,6 +228,34 @@ int PM_GetEffectiveStance( const playerState_t *ps ) {
 		return PM_EFF_STANCE_DUCKED;
 	}
 	return PM_EFF_STANCE_DEFAULT;
+}
+
+/*
+==============
+PM_GetSlowdownFriction
+
+Extra ground friction while landing from a jump, fading out over pm_time
+==============
+*/
+float PM_GetSlowdownFriction( void ) {
+	if ( pm->ps->pm_time >= JUMP_LAND_SLOWDOWN_TIME ) {
+		return 2.5f;
+	}
+	return 1.0f + pm->ps->pm_time * ( 1.5f / JUMP_LAND_SLOWDOWN_TIME );
+}
+
+/*
+==============
+PM_GetJumpFactor
+
+Reduced jump height right after landing from a jump
+==============
+*/
+float PM_GetJumpFactor( void ) {
+	if ( pm->ps->pm_time >= JUMP_LAND_SLOWDOWN_TIME ) {
+		return 2.5f;
+	}
+	return 1.0f + pm->ps->pm_time * ( 1.5f / JUMP_LAND_SLOWDOWN_TIME );
 }
 
 /*
@@ -228,8 +280,7 @@ static void PM_Friction( void ) {
 
 	speed = VectorLength( vec );
 	if ( speed < 1 ) {
-		vel[0] = 0;
-		vel[1] = 0;     // allow sinking underwater
+		VectorClear( vel );
 		return;
 	}
 
@@ -244,7 +295,12 @@ static void PM_Friction( void ) {
 				if ( pm->ps->pm_flags & PMF_TIME_LAND ) {
 					control *= 0.3f;
 				} else if ( pm->ps->pm_flags & PMF_TIME_HARDLAND ) {
-					control *= 2;
+					if ( pm->ps->pm_time <= JUMP_LAND_FRICTION_TIME ) {
+						control *= PM_GetSlowdownFriction();
+					} else {
+						pm->ps->pm_flags &= ~PMF_TIME_HARDLAND;
+						pm->ps->fJumpPeak = 0;
+					}
 				}
 				drop += control * pm_friction * pml.frametime;
 			}
@@ -535,15 +591,13 @@ static qboolean PM_CheckJump( void ) {
 	vec3_t flatforward;
 	vec3_t pushoff;
 	float dot;
+	float velocitySqrd;
 
 	if ( pm->cmd.serverTime - pm->ps->jumpTime < 500 ) {
 		return qfalse;
 	}
 
 	if ( pm->ps->pm_flags & PMF_RESPAWNED ) {
-		return qfalse;
-	}
-	if ( pm->ps->pm_flags & PMF_TIME_HARDLAND ) {
 		return qfalse;
 	}
 	if ( PM_GetEffectiveStance( pm->ps ) != PM_EFF_STANCE_DEFAULT ) {
@@ -562,12 +616,21 @@ static qboolean PM_CheckJump( void ) {
 	}
 
 	pml.groundPlane = qfalse;       // jumping away
+	pml.almostGroundPlane = qfalse;
 	pml.walking = qfalse;
-	pm->ps->pm_flags |= PMF_JUMP_HELD;
 
 	pm->ps->groundEntityNum = ENTITYNUM_NONE;
-	pm->ps->velocity[2] = sqrt( pm->ps->gravity * 78.0f );
-	pm->ps->fJumpPeak = pm->ps->origin[2] + 39.0f;
+
+	// jumping again soon after landing from a jump goes less high
+	velocitySqrd = pm->ps->gravity * ( JUMP_HEIGHT + JUMP_HEIGHT );
+	if ( ( pm->ps->pm_flags & PMF_TIME_HARDLAND ) && pm->ps->pm_time <= JUMP_LAND_FRICTION_TIME ) {
+		velocitySqrd /= PM_GetJumpFactor();
+	}
+	pm->ps->velocity[2] = sqrt( velocitySqrd );
+
+	pm->ps->pm_flags |= PMF_TIME_HARDLAND | PMF_JUMP_HELD;
+	pm->ps->pm_time = 0;
+	pm->ps->fJumpPeak = pm->ps->origin[2];
 
 	if ( pm->ps->pm_flags & PMF_LADDER ) {
 		// push away from the ladder
@@ -602,11 +665,6 @@ static qboolean PM_CheckJump( void ) {
 		BG_AnimScriptEvent( pm->ps, ANIM_ET_JUMP, qfalse, qtrue );
 	} else {
 		BG_AnimScriptEvent( pm->ps, ANIM_ET_JUMPBK, qfalse, qtrue );
-	}
-
-	if ( pm->debugLevel ) {
-		Com_Printf( "%i:jump base =%.1f top=%.1f vel=%.1f\n", c_pmove,
-					pm->ps->origin[2], pm->ps->fJumpPeak, pm->ps->velocity[2] );
 	}
 
 	return qtrue;
@@ -649,8 +707,12 @@ static void PM_FlyMove( void ) {
 		up += pm->cmd.upmove * scale;
 	}
 
-	wishvel[2] = up - ( ( pm->cmd.wbuttons & WBUTTON_LEANRIGHT ) << 4 )
-				 + ( ( pm->cmd.wbuttons & WBUTTON_LEANLEFT ) << 4 );
+	// the lean keys move up and down, unless the player is frozen
+	if ( pm->ps->speed ) {
+		up = up - ( ( pm->cmd.wbuttons & WBUTTON_LEANRIGHT ) << 4 )
+			 + ( ( pm->cmd.wbuttons & WBUTTON_LEANLEFT ) << 4 );
+	}
+	wishvel[2] = up;
 
 	VectorCopy( wishvel, wishdir );
 	wishspeed = VectorNormalize( wishdir );
@@ -729,6 +791,23 @@ static void PM_WalkMove( void ) {
 	float vel;
 	vec3_t oldVel;
 	int effectiveStance;
+
+	// slow down when landing from a jump, more after a fall
+	if ( pm->ps->pm_flags & PMF_TIME_HARDLAND ) {
+		if ( pm->ps->pm_time > JUMP_LAND_FRICTION_TIME ) {
+			pm->ps->pm_flags &= ~PMF_TIME_HARDLAND;
+			pm->ps->fJumpPeak = 0;
+			VectorScale( pm->ps->velocity, 0.65f, pm->ps->velocity );
+		} else if ( !pm->ps->pm_time ) {
+			if ( pm->ps->fJumpPeak + 18 > pm->ps->origin[2] ) {
+				pm->ps->pm_time = JUMP_LAND_FRICTION_TIME;
+				VectorScale( pm->ps->velocity, 0.65f, pm->ps->velocity );
+			} else {
+				pm->ps->pm_time = 1200;
+				VectorScale( pm->ps->velocity, 0.5f, pm->ps->velocity );
+			}
+		}
+	}
 
 	if ( PM_CheckJump() ) {
 		// jumped away
@@ -1131,11 +1210,6 @@ static void PM_CrashLand( void ) {
 		}
 	}
 
-	if ( pm->ps->fJumpPeak < -0.001f || pm->ps->fJumpPeak > 0.001f ) {
-		pm->ps->pm_time = 200;
-		pm->ps->pm_flags |= PMF_TIME_HARDLAND;
-	}
-
 	if ( damage ) {
 		if ( pm->debugLevel ) {
 			Com_Printf( "falling damage: %i\n", damage );
@@ -1193,7 +1267,7 @@ static qboolean PM_CorrectAllSolid( trace_t *trace ) {
 		point[1] = pm->ps->origin[1] + pm_correctSolidOffsets[i][1];
 		point[2] = pm->ps->origin[2] + pm_correctSolidOffsets[i][2];
 
-		pm->trace( trace, point, pm->mins, pm->maxs, point, pm->ps->clientNum, pm->tracemask );
+		PM_trace( trace, point, pm->mins, pm->maxs, point, pm->ps->clientNum, pm->tracemask );
 		if ( !trace->startsolid ) {
 			VectorCopy( point, pm->ps->origin );
 
@@ -1201,8 +1275,8 @@ static qboolean PM_CorrectAllSolid( trace_t *trace ) {
 			point[1] = pm->ps->origin[1];
 			point[2] = pm->ps->origin[2] - 1.0f;
 
-			pm->trace( trace, pm->ps->origin, pm->mins, pm->maxs, point,
-					   pm->ps->clientNum, pm->tracemask );
+			PM_trace( trace, pm->ps->origin, pm->mins, pm->maxs, point,
+					  pm->ps->clientNum, pm->tracemask );
 			pml.groundTrace = *trace;
 
 			VectorCopy( trace->endpos, pm->ps->origin );
@@ -1212,7 +1286,9 @@ static qboolean PM_CorrectAllSolid( trace_t *trace ) {
 
 	pm->ps->groundEntityNum = ENTITYNUM_NONE;
 	pml.groundPlane = qfalse;
+	pml.almostGroundPlane = qfalse;
 	pml.walking = qfalse;
+	pm->ps->pm_flags &= ~PMF_TIME_HARDLAND;
 	pm->ps->fJumpPeak = 0;
 
 	return qfalse;
@@ -1248,6 +1324,23 @@ static void PM_GroundTraceMissed( void ) {
 			} else {
 				BG_AnimScriptEvent( pm->ps, ANIM_ET_JUMPBK, qfalse, qtrue );
 			}
+			pml.almostGroundPlane = qfalse;
+		} else if ( trace.fraction < 1.0f / 64 ) {
+			pml.almostGroundPlane = qtrue;
+		} else {
+			pml.almostGroundPlane = qfalse;
+		}
+	} else {
+		// see if the ground is just below
+		VectorCopy( pm->ps->origin, point );
+		point[2] -= 1;
+
+		pm->trace( &trace, pm->ps->origin, pm->mins, pm->maxs, point,
+				   pm->ps->clientNum, pm->tracemask );
+		if ( trace.fraction != 1.0f ) {
+			pml.almostGroundPlane = qtrue;
+		} else {
+			pml.almostGroundPlane = qfalse;
 		}
 	}
 
@@ -1278,7 +1371,7 @@ static void PM_GroundTrace( void ) {
 		point[2] = pm->ps->origin[2] - 0.25f;
 	}
 
-	pm->trace( &trace, start, pm->mins, pm->maxs, point, pm->ps->clientNum, pm->tracemask );
+	PM_trace( &trace, start, pm->mins, pm->maxs, point, pm->ps->clientNum, pm->tracemask );
 	pml.groundTrace = trace;
 
 	// do something corrective if the trace starts in a solid...
@@ -1290,10 +1383,11 @@ static void PM_GroundTrace( void ) {
 
 	if ( trace.startsolid ) {
 		start[2] = pm->ps->origin[2] - 0.001f;
-		pm->trace( &trace, start, pm->mins, pm->maxs, point, pm->ps->clientNum, pm->tracemask );
+		PM_trace( &trace, start, pm->mins, pm->maxs, point, pm->ps->clientNum, pm->tracemask );
 		if ( trace.startsolid ) {
 			pm->ps->groundEntityNum = ENTITYNUM_NONE;
 			pml.groundPlane = qfalse;
+			pml.almostGroundPlane = qfalse;
 			pml.walking = qfalse;
 			return;
 		}
@@ -1303,12 +1397,8 @@ static void PM_GroundTrace( void ) {
 	// if the trace didn't hit anything, we are in free fall
 	if ( trace.fraction == 1.0 ) {
 		PM_GroundTraceMissed();
-		pml.groundPlane = qfalse;
-		pml.walking = qfalse;
 		return;
 	}
-
-	pm->ps->fJumpPeak = 0;
 
 	// check if getting thrown off the ground
 	if ( !( pm->ps->pm_flags & PMF_LADDER ) && pm->ps->velocity[2] > 0
@@ -1322,6 +1412,7 @@ static void PM_GroundTrace( void ) {
 			BG_AnimScriptEvent( pm->ps, ANIM_ET_JUMPBK, qfalse, qfalse );
 		}
 
+		pml.almostGroundPlane = qfalse;
 		pm->ps->groundEntityNum = ENTITYNUM_NONE;
 		pml.groundPlane = qfalse;
 		pml.walking = qfalse;
@@ -1336,10 +1427,14 @@ static void PM_GroundTrace( void ) {
 		pm->ps->groundEntityNum = ENTITYNUM_NONE;
 		pml.walking = qfalse;
 		pml.groundPlane = qtrue;
+		pml.almostGroundPlane = qtrue;
+		pm->ps->pm_flags &= ~PMF_TIME_HARDLAND;
+		pm->ps->fJumpPeak = 0;
 		return;
 	}
 
 	pml.groundPlane = qtrue;
+	pml.almostGroundPlane = qtrue;
 	pml.walking = qtrue;
 
 	if ( pm->ps->groundEntityNum == ENTITYNUM_NONE ) {
@@ -1821,7 +1916,7 @@ static void PM_CheckDuck( void ) {
 			if ( pm->ps->pm_flags & PMF_PRONE ) {
 				pm->maxs[2] = 50;
 				pm->trace3( &trace, pm->ps->origin, pm->mins, pm->maxs, pm->ps->origin,
-							pm->ps->clientNum, pm->tracemask );
+							pm->ps->clientNum, pm->tracemask & ~CONTENTS_BODY );
 				if ( !trace.allsolid ) {
 					pm->ps->pm_flags &= ~PMF_PRONE;
 					pm->ps->pm_flags |= PMF_DUCKED;
@@ -1836,13 +1931,13 @@ static void PM_CheckDuck( void ) {
 			if ( pm->ps->pm_flags & PMF_PRONE ) {
 				pm->maxs[2] = pm->ps->maxs[2];
 				pm->trace3( &trace, pm->ps->origin, pm->mins, pm->maxs, pm->ps->origin,
-							pm->ps->clientNum, pm->tracemask );
+							pm->ps->clientNum, pm->tracemask & ~CONTENTS_BODY );
 				if ( !trace.allsolid ) {
 					pm->ps->pm_flags &= ~( PMF_PRONE | PMF_DUCKED );
 				} else {
 					pm->maxs[2] = 50;
 					pm->trace3( &trace, pm->ps->origin, pm->mins, pm->maxs, pm->ps->origin,
-								pm->ps->clientNum, pm->tracemask );
+								pm->ps->clientNum, pm->tracemask & ~CONTENTS_BODY );
 					if ( !trace.allsolid ) {
 						pm->ps->pm_flags &= ~PMF_PRONE;
 						pm->ps->pm_flags |= PMF_DUCKED;
@@ -1853,7 +1948,7 @@ static void PM_CheckDuck( void ) {
 			} else if ( pm->ps->pm_flags & PMF_DUCKED ) {
 				pm->maxs[2] = pm->ps->maxs[2];
 				pm->trace3( &trace, pm->ps->origin, pm->mins, pm->maxs, pm->ps->origin,
-							pm->ps->clientNum, pm->tracemask );
+							pm->ps->clientNum, pm->tracemask & ~CONTENTS_BODY );
 				if ( !trace.allsolid ) {
 					pm->ps->pm_flags &= ~PMF_DUCKED;
 				} else if ( !( pm->cmd.wbuttons & WBUTTON_NOSTANCEEVENT ) ) {
@@ -1902,6 +1997,7 @@ static void PM_CheckDuck( void ) {
 					pm->ps->velocity[2] = sqrt( ( jumpHeight + jumpHeight )
 																 * pm->ps->gravity );
 					pml.groundPlane = qfalse;
+					pml.almostGroundPlane = qfalse;
 					pml.walking = qfalse;
 					pm->ps->groundEntityNum = ENTITYNUM_NONE;
 				}
@@ -1911,10 +2007,10 @@ static void PM_CheckDuck( void ) {
 			VectorCopy( pm->ps->origin, start );
 			start[2] += 10.0f;
 			pm->trace2( &trace, pm->ps->origin, pm->mins, pm->maxs, start,
-						pm->ps->clientNum, pm->tracemask );
+						pm->ps->clientNum, pm->tracemask & ~CONTENTS_BODY );
 			VectorCopy( trace.endpos, start );
 			pm->trace2( &trace, start, pm->mins, pm->maxs, pm->ps->origin,
-						pm->ps->clientNum, pm->tracemask );
+						pm->ps->clientNum, pm->tracemask & ~CONTENTS_BODY );
 			VectorCopy( trace.endpos, pm->ps->origin );
 
 			pm->ps->proneDirection = pm->ps->viewangles[YAW];
@@ -1922,7 +2018,7 @@ static void PM_CheckDuck( void ) {
 			VectorCopy( pm->ps->origin, end );
 			end[2] -= 0.25f;
 			pm->trace2( &trace, pm->ps->origin, pm->mins, pm->maxs, end,
-						pm->ps->clientNum, pm->tracemask );
+						pm->ps->clientNum, pm->tracemask & ~CONTENTS_BODY );
 			if ( !trace.startsolid && trace.fraction < 1.0f ) {
 				pm->ps->proneDirectionPitch = PitchForYawOnNormal( pm->ps->proneDirection,
 																   trace.normal );
@@ -1997,7 +2093,7 @@ void PM_FootstepEvent( int oldBobCycle, int newBobCycle, qboolean footstep ) {
 				end[0] = pm->ps->origin[0] - pm->ps->vLadderVec[0] * 31.0f;
 				end[1] = pm->ps->origin[1] - pm->ps->vLadderVec[1] * 31.0f;
 				end[2] = pm->ps->origin[2] - pm->ps->vLadderVec[2] * 31.0f;
-				pm->trace( &trace, pm->ps->origin, mins, maxs, end, pm->ps->clientNum, contents );
+				PM_trace( &trace, pm->ps->origin, mins, maxs, end, pm->ps->clientNum, contents );
 				surftype = SURF_TYPE( trace.surfaceFlags );
 				if ( trace.fraction == 1.0f || !surftype ) {
 					surftype = SURF_TYPE_METAL;
@@ -2092,34 +2188,40 @@ static void PM_Footsteps( void ) {
 
 	effectiveStance = PM_GetEffectiveStance( pm->ps );
 
-	if ( pm->ps->groundEntityNum == ENTITYNUM_NONE ) {
-		if ( ( pm->ps->pm_flags & PMF_LADDER )
-			 && pm->cmd.serverTime - pm->ps->jumpTime >= pm_ladderJumpTime ) {
-			// airborne on a ladder: the bob cycle follows the climb speed
-			speed = pm_ladderScale * 1.5f * 127.0f;
-			climbSpeed = pm->ps->velocity[2];
-			if ( pm->ps->pm_flags & PMF_WALKING ) {
-				bobmove = climbSpeed / ( speed * pm->ps->walkSpeedScale ) * 0.35f;
-			} else {
-				bobmove = climbSpeed / ( speed * pm->ps->runSpeedScale ) * 0.45f;
-			}
+	if ( pm->ps->groundEntityNum == ENTITYNUM_NONE && pm->ps->pm_type != PM_NORMAL_LINKED ) {
+		if ( pm->ps->pm_flags & PMF_LADDER ) {
+			if ( pm->cmd.serverTime - pm->ps->jumpTime >= pm_ladderJumpTime ) {
+				// airborne on a ladder: the bob cycle follows the climb speed
+				speed = pm_ladderScale * 1.5f * 127.0f;
+				climbSpeed = pm->ps->velocity[2];
+				if ( pm->ps->pm_flags & PMF_WALKING ) {
+					bobmove = climbSpeed / ( speed * pm->ps->walkSpeedScale ) * 0.35f;
+				} else {
+					bobmove = climbSpeed / ( speed * pm->ps->runSpeedScale ) * 0.45f;
+				}
 
-			if ( climbSpeed >= 0 ) {
-				BG_AnimScriptAnimation( pm->ps, AISTATE_COMBAT, ANIM_MT_CLIMBUP, qtrue );
-			} else {
-				BG_AnimScriptAnimation( pm->ps, AISTATE_COMBAT, ANIM_MT_CLIMBDOWN, qtrue );
-			}
+				if ( climbSpeed >= 0 ) {
+					BG_AnimScriptAnimation( pm->ps, AISTATE_COMBAT, ANIM_MT_CLIMBUP, qtrue );
+				} else {
+					BG_AnimScriptAnimation( pm->ps, AISTATE_COMBAT, ANIM_MT_CLIMBDOWN, qtrue );
+				}
 
-			old = pm->ps->bobCycle;
-			pm->ps->bobCycle = (int)( pml.msec * bobmove + old ) & 255;
-			PM_FootstepEvent( old, pm->ps->bobCycle, qtrue );
+				old = pm->ps->bobCycle;
+				pm->ps->bobCycle = (int)( pml.msec * bobmove + old ) & 255;
+				PM_FootstepEvent( old, pm->ps->bobCycle, qtrue );
+			}
+			return;
 		}
-		return;
+		// a dive in progress plays no movement animation; any other
+		// airborne player is animated as if on the ground
+		if ( pm->ps->pm_flags & PMF_PRONE_DIVE ) {
+			return;
+		}
 	}
 
 	walking = pm->ps->pm_flags & PMF_WALKING;
 
-	if ( pm->xyspeed < 10 ) {
+	if ( pm->xyspeed < 10 || pm->ps->pm_type == PM_NORMAL_LINKED ) {
 		// standing still
 		if ( pm->xyspeed < 1 ) {
 			pm->ps->bobCycle = 0;
@@ -2299,7 +2401,7 @@ static void PM_FoliageSounds( void ) {
 	VectorScale( pm->maxs, 0.75f, maxs );
 	maxs[2] = pm->maxs[2] * 0.9f;
 
-	pm->trace( &trace, pm->ps->origin, mins, maxs, pm->ps->origin, pm->ps->clientNum, CONTENTS_FOLIAGE );
+	PM_trace( &trace, pm->ps->origin, mins, maxs, pm->ps->origin, pm->ps->clientNum, CONTENTS_FOLIAGE );
 	if ( trace.startsolid ) {
 		PM_AddEvent( EV_FOLIAGE_SOUND );
 		pm->ps->iFoliageSoundTime = pm->cmd.serverTime;
@@ -2753,6 +2855,7 @@ static void PM_CheckLadderMove( void ) {
 	vec3_t mins, maxs;
 	trace_t trace;
 	float tracedist;
+	qboolean wasOnLadder;
 
 	if ( pm->ps->pm_time ) {
 		return;
@@ -2764,7 +2867,8 @@ static void PM_CheckLadderMove( void ) {
 		tracedist = 30.0f;
 	}
 
-	if ( ( pm->ps->pm_flags & PMF_LADDER ) && pm->ps->groundEntityNum == ENTITYNUM_NONE ) {
+	wasOnLadder = ( pm->ps->pm_flags & PMF_LADDER ) != 0;
+	if ( wasOnLadder && pm->ps->groundEntityNum == ENTITYNUM_NONE ) {
 		// keep looking at the ladder we are already on
 		VectorNegate( pm->ps->vLadderVec, flatforward );
 	} else {
@@ -2779,6 +2883,7 @@ static void PM_CheckLadderMove( void ) {
 	if ( pm->ps->pm_type >= PM_DEAD ) {
 		pm->ps->groundEntityNum = ENTITYNUM_NONE;
 		pml.groundPlane = qfalse;
+		pml.almostGroundPlane = qfalse;
 		pml.walking = qfalse;
 		return;
 	}
@@ -2802,12 +2907,23 @@ static void PM_CheckLadderMove( void ) {
 	}
 
 	VectorMA( pm->ps->origin, tracedist, flatforward, spot );
-	pm->trace( &trace, pm->ps->origin, mins, maxs, spot, pm->ps->clientNum, pm->tracemask );
+	PM_trace( &trace, pm->ps->origin, mins, maxs, spot, pm->ps->clientNum, pm->tracemask );
 
 	if ( trace.fraction < 1.0f && ( trace.surfaceFlags & SURF_LADDER ) ) {
 		if ( !pml.walking || pm->cmd.forwardmove > 0 ) {
 			VectorCopy( trace.normal, pm->ps->vLadderVec );
-			pm->ps->pm_flags |= PMF_LADDER;
+			if ( wasOnLadder ) {
+				pm->ps->pm_flags |= PMF_LADDER;
+				return;
+			}
+
+			// a new ladder must also be there when facing it squarely
+			VectorNegate( pm->ps->vLadderVec, flatforward );
+			VectorMA( pm->ps->origin, tracedist, flatforward, spot );
+			PM_trace( &trace, pm->ps->origin, mins, maxs, spot, pm->ps->clientNum, pm->tracemask );
+			if ( trace.fraction < 1.0f && ( trace.surfaceFlags & SURF_LADDER ) ) {
+				pm->ps->pm_flags |= PMF_LADDER;
+			}
 		}
 	}
 }
@@ -2957,6 +3073,17 @@ void PmoveSingle( pmove_t *pmove ) {
 		pmove->cmd.upmove = 0;
 	}
 
+	// if talk button is down, dissallow all input
+	// this is to prevent any possible intercept proxy from
+	// adding fake talk balloons
+	if ( pmove->cmd.buttons & BUTTON_TALK ) {
+		pmove->cmd.buttons &= ( BUTTON_TALK | BUTTON_ADS );
+		pmove->cmd.wbuttons &= ( WBUTTON_CROUCH | WBUTTON_PRONE | WBUTTON_NOSTANCEEVENT );
+		pmove->cmd.forwardmove = 0;
+		pmove->cmd.rightmove = 0;
+		pmove->cmd.upmove = 0;
+	}
+
 	pm->ps->pm_flags &= ~PMF_PRONE_BLOCKED;
 
 	if ( pm->ps->pm_type >= PM_DEAD ) {
@@ -3004,7 +3131,7 @@ void PmoveSingle( pmove_t *pmove ) {
 	if ( pm->ps->pm_type != PM_INTERMISSION && !( pm->ps->pm_flags & PMF_RESPAWNED ) ) {
 		if ( pm->ps->weaponstate == WEAPON_READY || pm->ps->weaponstate == WEAPON_FIRING ) {
 			if ( PM_WeaponAmmoAvailable( pm->ps->weapon ) ) {
-				if ( ( pm->cmd.buttons & BUTTON_ATTACK ) && !( pm->cmd.buttons & BUTTON_TALK ) ) {
+				if ( pm->cmd.buttons & BUTTON_ATTACK ) {
 					pm->ps->eFlags |= EF_FIRING;
 				}
 			}
@@ -3014,17 +3141,6 @@ void PmoveSingle( pmove_t *pmove ) {
 	// clear the respawned flag if attack is cleared
 	if ( pm->ps->pm_type < PM_DEAD && !( pm->cmd.buttons & BUTTON_ATTACK ) ) {
 		pm->ps->pm_flags &= ~PMF_RESPAWNED;
-	}
-
-	// if talk button is down, dissallow all input
-	// this is to prevent any possible intercept proxy from
-	// adding fake talk balloons
-	if ( pmove->cmd.buttons & BUTTON_TALK ) {
-		pmove->cmd.buttons = BUTTON_TALK;
-		pmove->cmd.wbuttons &= ( WBUTTON_CROUCH | WBUTTON_PRONE | WBUTTON_NOSTANCEEVENT );
-		pmove->cmd.forwardmove = 0;
-		pmove->cmd.rightmove = 0;
-		pmove->cmd.upmove = 0;
 	}
 
 	// clear all pmove local vars
@@ -3107,15 +3223,14 @@ void PmoveSingle( pmove_t *pmove ) {
 		// the mover owns the origin
 		pm->ps->groundEntityNum = ENTITYNUM_NONE;
 		pml.groundPlane = qfalse;
+		pml.almostGroundPlane = qfalse;
 		pml.walking = qfalse;
 		PM_UpdateAimDownSightFlag();
 		PM_UpdatePlayerWalkingFlag();
 		PM_CheckDuck();
 		PM_DropTimers();
 		PM_Weapon();
-		if ( pm->ps->eFlags & EF_TURRET_ACTIVE ) {
-			PM_Footsteps();
-		}
+		PM_Footsteps();
 		return;
 
 	case PM_INTERMISSION:
@@ -3129,6 +3244,7 @@ void PmoveSingle( pmove_t *pmove ) {
 		// a mounted weapon holds us in place
 		pm->ps->groundEntityNum = ENTITYNUM_NONE;
 		pml.groundPlane = qfalse;
+		pml.almostGroundPlane = qfalse;
 		pml.walking = qfalse;
 		PM_UpdateAimDownSightFlag();
 		PM_UpdatePlayerWalkingFlag();

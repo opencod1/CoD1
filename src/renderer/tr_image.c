@@ -61,6 +61,7 @@ typedef struct {
 
 imageAllocation_t allocations[ R_MAX_IMAGE_ALLOCATIONS ];
 
+#ifdef SINGLEPLAYER
 static int IsPowerOfTwo( int x ) {
 	return ( x & ( x - 1 ) ) == 0;
 }
@@ -69,6 +70,10 @@ static int IsPowerOfTwo( int x ) {
 static int ClampPositiveInt( int x ) {
 	return ~( x >> 31 ) & x;
 }
+#else
+int IsPowerOfTwo( int x );
+int ClampPositiveInt( int x );
+#endif
 
 int R_PicmipForImageFlags( int flags ) {
 	int picmip;
@@ -3077,6 +3082,7 @@ void R_SetColorMappings( void ) {
 	int   inf;
 	int   shift;
 
+#ifdef SINGLEPLAYER
 	tr.overbrightBits = r_overBrightBits->integer;
 	if ( !glConfig.deviceSupportsGamma )
 		tr.overbrightBits = 0;
@@ -3092,6 +3098,12 @@ void R_SetColorMappings( void ) {
 	}
 	if ( tr.overbrightBits < 0 )
 		tr.overbrightBits = 0;
+#else
+	/* one overbright bit at most, and only with fullscreen hardware gamma */
+	tr.overbrightBits = 0;
+	if ( glConfig.deviceSupportsGamma && glConfig.isFullscreen && r_overBrightBits->integer )
+		tr.overbrightBits = 1;
+#endif
 
 	tr.identityLight     = 1.0f / ( 1 << tr.overbrightBits );
 	tr.identityLightByte = (unsigned char)(int)( 255 * tr.identityLight );

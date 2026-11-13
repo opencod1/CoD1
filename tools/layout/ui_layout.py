@@ -1,4 +1,4 @@
-"""C-only reconstruction layout for the retail CoD 1.1 UI DLL.
+"""C-only reconstruction layout for the retail CoD UI DLL (1.1: ui_layout_1.1.json, 1.5: ui_layout.json).
 
 Run after generating the VS projects: python tools/layout/ui_layout.py
 Outputs build/$VC7_TAG (default vc7_ui_layout). The normal build is unaffected.
@@ -24,7 +24,8 @@ import build as vc7
 ROOT = Path(vc7.ROOT)
 OUT = Path(vc7.OUT)
 WORK = OUT / "ui_mp"
-MANIFEST = Path(__file__).with_suffix(".json")
+# VC7_UI_MANIFEST names another manifest (discovery builds); the default is ui_layout.json.
+MANIFEST = Path(os.environ.get("VC7_UI_MANIFEST") or Path(__file__).with_suffix(".json"))
 
 
 def split_functions(source):
@@ -104,6 +105,15 @@ def compile_source(file, project, manifest, flags):
     name = Path(file.replace("\\", "/")).stem
     source_path = ROOT / "src" / file.replace("\\", "/")
     extra = vc7.file_flags("ui_mp", file, [])
+    if name in manifest.get("verbatim_units", []):
+        # A unit whose definitions are already in retail order (win_desktop.c: <windows.h> holds
+        # inline definitions the reordering would prototype) is compiled as it is. Its
+        # zero-initialized objects are tentative definitions, which the placed definitions of
+        # ui_zero_storage.c resolve.
+        text = source_path.read_text(errors="replace")
+        found = {r["symbol"] for r in manifest["zero_storage"] if r.get("role") != "crt" and r["scope"] is None and re.search(r"\b" + re.escape(r["source_name"]) + r"\b", text)}
+        run([vc7.tool("cl")] + flags + extra + ["/Fo" + str(WORK / (name + ".obj")), "/Fd" + str(WORK / (name + ".pdb")), str(source_path)], WORK / (name + ".compile.log"))
+        return found
     source = run([vc7.tool("cl")] + [f for f in flags + extra if f != "/c"] + ["/E", str(source_path)], WORK / (name + ".preprocess.log"))
     source = source[source.index("#line"):]
     source = source.replace("static int allocPoint, outOfMemory;", "static int allocPoint;\nstatic int outOfMemory;")
@@ -150,7 +160,10 @@ typedef struct { int nextScrollTime,nextAdjustTime,adjustValue,scrollKey; float 
 '''
     if manifest["prefix_zero_bytes"]:
         source += '\n#pragma bss_seg(".bss$00000000")\nunsigned char uiZeroStoragePrefix[' + str(manifest["prefix_zero_bytes"]) + "];\n"
-    cursor = 0x4003C5C4
+    # The placed objects start after the plain .bss (CRT and unplaced unit storage) and end with
+    # .data. The defaults are the 1.1 values.
+    cursor = int(manifest.get("storage_start", "0x4003C5C4"), 16)
+    storage_end = int(manifest.get("storage_end", "0x4020D340"), 16)
     for row in manifest["zero_storage"]:
         address = int(row["address"], 16)
         if address < cursor:
@@ -160,7 +173,7 @@ typedef struct { int nextScrollTime,nextAdjustTime,adjustValue,scrollKey; float 
         source += '\n#pragma bss_seg(".bss$%08X")\n__declspec(align(1)) ' % address + row["declaration"] + "\n"
         source += "typedef char uiSize_" + row["symbol"] + "[(sizeof(" + row["symbol"] + ")==" + str(row["size"]) + ") ? 1 : -1];\n"
         cursor = address + row["size"]
-    if cursor != 0x4020D340:
+    if cursor != storage_end and not manifest.get("provisional"):
         raise RuntimeError("Unexpected UI storage end: " + hex(cursor))
     generated = WORK / "ui_zero_storage.c"
     generated.write_text(source)
@@ -247,7 +260,7 @@ def verify_binary(manifest, target, map_path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--jobs", type=int, default=6)
-    parser.add_argument("--no-verify", action="store_true", help="link only: no retail comparison and no stamping (tools/build.py stamps)")
+    parser.add_argument("--no-verify", action="store_true", help="link only (discovery builds with provisional storage addresses)")
     args = parser.parse_args()
     manifest = json.loads(MANIFEST.read_text())
     project = vc7.parse_proj("ui_mp")
@@ -261,10 +274,32 @@ def main():
     if missing:
         raise RuntimeError("Source storage definitions no longer match manifest: " + str(sorted(missing)))
     zero_storage(manifest, flags)
-    crt = extract_crt(manifest)
-    data_objects = crt_data_objects(flags)
-    extracted = {Path(p).name: p for p in crt}
-    crt = [data_objects[n] if n in data_objects else extracted[n] for n in manifest["crt_input_order"]]
+    if manifest.get("crt_mode") == "library":
+        # 1.5: LIBCMT stays a library, searched as in a regular link (its members load in
+        # retail order, and so do the import entries they pull in). The placed storage,
+        # CRT communals included, is a library member searched after LIBCMT: the units'
+        # references pull it once LIBCMT is resolved, so predefined communals do not
+        # change which LIBCMT member a reference loads, and its definitions take the
+        # place of LIBCMT's communals.
+        storage_lib = WORK / "ui_zero_storage.lib"
+        run([vc7.tool("lib"), "/nologo", "/out:" + str(storage_lib), str(WORK / "ui_zero_storage.obj")], WORK / "ui_zero_storage.lib.log")
+        storage_inputs, crt = [], ["LIBCMT.lib", str(storage_lib)]
+        # "plain_bss_lead" (hex): bytes retail has between the end of .data's initialized
+        # contributions and the CRT members' plain .bss (1.4: 0x10, the CRT .bss starts on the
+        # next 32-byte boundary after adj_fdiv.obj's .data, as in the regular build; cf.
+        # dll_storage.py). An object's contribution precedes every library member's.
+        lead = int(manifest.get("plain_bss_lead", "0"), 16)
+        if lead:
+            path = WORK / "ui_plain_bss_lead.c"
+            path.write_text('#pragma bss_seg(".bss")\n__declspec(align(1)) unsigned char uiZeroStoragePlainBssLead[0x%x];\n' % lead)
+            run([vc7.tool("cl"), "/nologo", "/c", "/TC", "/MT", "/Zl", "/O2", "/W1", "/Fo" + str(path.with_suffix(".obj")), str(path)], WORK / "plain_bss_lead.compile.log")
+            storage_inputs = [str(path.with_suffix(".obj"))]
+    else:
+        storage_inputs = [str(WORK / "ui_zero_storage.obj")]
+        crt = extract_crt(manifest)
+        data_objects = crt_data_objects(flags)
+        extracted = {Path(p).name: p for p in crt}
+        crt = [data_objects[n] if n in data_objects else extracted[n] for n in manifest["crt_input_order"]]
     # Use the project's regular linker settings, then add the layout object and
     # CRT objects resolved before LTCG. Later math objects remain library inputs.
     # build() is deliberately not called: it would overwrite generated objects.
@@ -274,10 +309,10 @@ def main():
     options += project["lopts"]
     options += ['/PDBALTPATH:"' + manifest["historical_metadata"]["pdb_path"] + '"']
     objects = [str(WORK / (Path(f.replace("\\", "/")).stem + ".obj")) for f in project["files"]]
-    rank = {name: i for i, name in enumerate(json.loads((MANIFEST.parent / "link_order.json").read_text())["ui_mp"])}
+    rank = {name: i for i, name in enumerate(json.loads((Path(__file__).parent / "link_order.json").read_text())["ui_mp"])}
     original_order = {name: i for i, name in enumerate(objects)}
     options += sorted(objects, key=lambda p: (rank.get(Path(p).name.lower(), len(rank)), original_order[p]))
-    options += [str(WORK / "ui_zero_storage.obj")] + project["libs"] + crt
+    options += storage_inputs + project["libs"] + crt
     rsp = WORK / "link.rsp"
     rsp.write_text("\n".join('"' + x + '"' if " " in x and not x.startswith("/DEF:") else x for x in options) + "\n")
     run([vc7.tool("link"), "@" + str(rsp)], WORK / "link.log")

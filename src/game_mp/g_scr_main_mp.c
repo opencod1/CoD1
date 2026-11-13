@@ -431,6 +431,7 @@ void GScr_LoadConsts( void ) {
 	scr_const.dead = GScr_AllocString( "dead" );
 	scr_const.auto_change = GScr_AllocString( "auto_change" );
 	scr_const.manual_change = GScr_AllocString( "manual_change" );
+	scr_const.freelook = GScr_AllocString( "freelook" );
 }
 
 /*
@@ -667,7 +668,7 @@ Scr_LocalizationError
 Raises a localization error.
 =============
 */
-void Scr_LocalizationError( const char *error ) {
+void Scr_LocalizationError( int iParm, const char *error ) {
 	Com_Error( ERR_LOCALIZATION, error );
 }
 
@@ -701,6 +702,7 @@ void Scr_ConstructMessageString( int firstParam, int msgType, char *string, int 
 	const char  *typeName;
 	const char  *token;
 	gentity_t   *ent;
+	char        *dest;
 	int paramIndex;
 	int paramCount;
 	int type;
@@ -749,19 +751,9 @@ void Scr_ConstructMessageString( int firstParam, int msgType, char *string, int 
 
 			for ( i = 0; i < len; i++ ) {
 				if ( !isalnum( token[i] ) && token[i] != '_' ) {
-					if ( i ) {
-						Scr_ParamError( paramIndex,
-										va( "Illegal localized string reference: %s (must contain only alpha-numeric characters and underscores",
-											token ) );
-					} else if ( len ) {
-						Scr_ParamError( paramIndex,
-										va( "Illegal localized string reference: %s (must contain only alpha-numeric characters and underscores",
-											token ) );
-					} else {
-						Scr_ParamError( paramIndex,
-										va( "Illegal localized string reference: %s (must contain only alpha-numeric characters and underscores",
-											token ) );
-					}
+					Scr_Import_ParamError( paramIndex,
+									va( "Illegal localized string reference: %s (must contain only alpha-numeric characters and underscores",
+										token ) );
 				}
 			}
 
@@ -769,7 +761,7 @@ void Scr_ConstructMessageString( int firstParam, int msgType, char *string, int 
 				markerLen = 1;
 			}
 			if ( total + markerLen + len >= maxLen ) {
-				Scr_ParamError( paramIndex, va( "%s is too long. Max length is %i\n", typeName, maxLen ) );
+				Scr_Import_ParamError( paramIndex, va( "%s is too long. Max length is %i\n", typeName, maxLen ) );
 			}
 			if ( markerLen ) {
 				string[total] = MSG_TOKEN_LOCALIZED;
@@ -780,7 +772,7 @@ void Scr_ConstructMessageString( int firstParam, int msgType, char *string, int 
 		} else if ( type == VAR_OBJECT && Scr_GetPointerType( paramIndex ) == VAR_ENTITY ) {
 			ent = Scr_GetEntity( paramIndex );
 			if ( !ent->client ) {
-				Scr_ParamError( paramIndex, "Entity is not a player" );
+				Scr_Import_ParamError( paramIndex, "Entity is not a player" );
 			}
 
 			token = va( "%s^7", ent->client->sess.cs.name );
@@ -790,7 +782,7 @@ void Scr_ConstructMessageString( int firstParam, int msgType, char *string, int 
 				markerLen = 1;
 			}
 			if ( total + markerLen + len >= maxLen ) {
-				Scr_ParamError( paramIndex, va( "%s is too long. Max length is %i\n", typeName, maxLen ) );
+				Scr_Import_ParamError( paramIndex, va( "%s is too long. Max length is %i\n", typeName, maxLen ) );
 			}
 			if ( markerLen ) {
 				string[total] = MSG_TOKEN_RAW;
@@ -806,13 +798,13 @@ void Scr_ConstructMessageString( int firstParam, int msgType, char *string, int 
 			for ( i = 0; i < len; i++ ) {
 				if ( token[i] == MSG_TOKEN_LOCALIZED || token[i] == MSG_TOKEN_RAW
 					 || token[i] == MSG_TOKEN_RESERVED ) {
-					Scr_ParamError( paramIndex,
+					Scr_Import_ParamError( paramIndex,
 									va( "bad escape character (%i) present in string", token[i] ) );
 				}
 				if ( isalpha( token[i] ) ) {
 					if ( !hasLetters && g_languagewarnings.integer ) {
 						if ( g_languagewarningsaserrors.integer ) {
-							Scr_LocalizationError( va( "non-localized %s strings are not allowed to have letters in them: \"%s\"",
+							Scr_LocalizationError( paramIndex, va( "non-localized %s strings are not allowed to have letters in them: \"%s\"",
 													   typeName, token ) );
 						} else {
 							Com_Printf( "^3WARNING: Non-localized %s string is not allowed to have letters in it. Must be changed over to a localized string: \"%s\"\n",
@@ -834,7 +826,7 @@ void Scr_ConstructMessageString( int firstParam, int msgType, char *string, int 
 			}
 
 			if ( total + markerLen + len >= maxLen ) {
-				Scr_ParamError( paramIndex, va( "%s is too long. Max length is %i\n", typeName, maxLen ) );
+				Scr_Import_ParamError( paramIndex, va( "%s is too long. Max length is %i\n", typeName, maxLen ) );
 			}
 			if ( hasLetters ) {
 				if ( markerLen ) {
@@ -852,15 +844,17 @@ void Scr_ConstructMessageString( int firstParam, int msgType, char *string, int 
 			rawPending = 0;
 		}
 
+		// control and high characters are printed as dots
+		dest = &string[total];
 		for ( i = 0; i < len; i++ ) {
 			if ( ( (byte)token[i] >= 0x01 && (byte)token[i] <= 0x1F ) || (byte)token[i] >= 0x7F ) {
-				Scr_ParamError( paramIndex,
-								va( "Illegal character '%c'(ascii %i) in %s: %s\n",
-									token[i], (byte)token[i], token, typeName ) );
+				dest[i] = '.';
+			} else {
+				dest[i] = token[i];
 			}
 		}
+		dest[i] = 0;
 
-		strcpy( &string[total], token );
 		total += len;
 	}
 
@@ -1098,6 +1092,7 @@ void GScr_SetCvar( void ) {
 	char cleaned[MAX_STRING_CHARS];
 	int i;
 	char c;
+	qboolean serverInfo;
 
 	name = Scr_GetString( 0 );
 
@@ -1119,7 +1114,9 @@ void GScr_SetCvar( void ) {
 		}
 	}
 
-	trap_Cvar_Register( NULL, name, value, CVAR_UNSAFE );
+	serverInfo = Scr_GetNumParam() >= 3 && Scr_GetBool( 2 );
+
+	trap_Cvar_Register( NULL, name, value, serverInfo ? ( CVAR_UNSAFE | CVAR_SERVERINFO_NOUPDATE ) : CVAR_UNSAFE );
 	trap_Cvar_Set( name, value );
 }
 
@@ -1307,6 +1304,57 @@ void GScr_Spawn( void ) {
 
 /*
 =============
+GScr_SpawnTurret
+
+spawnturret( classname, origin, weaponinfo )
+
+Spawns a turret using the given weapon and returns it.
+=============
+*/
+void GScr_SpawnTurret( void ) {
+	unsigned short classname;
+	vec3_t origin;
+	const char  *weaponName;
+	gentity_t   *ent;
+
+	classname = Scr_GetConstString( 0 );
+	Scr_GetVector( 1, origin );
+	weaponName = Scr_GetString( 2 );
+
+	ent = G_Spawn();
+	Scr_SetString( &ent->classname, classname );
+	VectorCopy( origin, ent->r.currentOrigin );
+
+	G_SpawnTurret( weaponName, ent );
+
+	Scr_AddEntity( ent );
+}
+
+/*
+=============
+GScr_PrecacheTurret
+
+Registers a turret weapon.  Only valid while the level is spawning.
+=============
+*/
+void GScr_PrecacheTurret( void ) {
+	const char  *weaponName;
+	int weaponIndex;
+
+	weaponName = Scr_GetString( 0 );
+
+	if ( !level.initializing ) {
+		Scr_Error( "precacheTurret must be called before any wait statements in the level script\n" );
+	}
+
+	weaponIndex = BG_GetWeaponIndexForName( weaponName );
+	if ( weaponIndex ) {
+		RegisterItem( weaponIndex, qtrue );
+	}
+}
+
+/*
+=============
 ScrCmd_attach
 
 Attaches a model to the entity, optionally at a tag.
@@ -1316,6 +1364,7 @@ void ScrCmd_attach( unsigned int entnum ) {
 	gentity_t   *ent;
 	const char  *modelName;
 	const char  *tagName;
+	qboolean ignoreCollision;
 
 	ent = GetEntity( entnum );
 
@@ -1326,11 +1375,17 @@ void ScrCmd_attach( unsigned int entnum ) {
 		tagName = "";
 	}
 
+	if ( Scr_GetNumParam() >= 3 ) {
+		ignoreCollision = Scr_GetBool( 2 );
+	} else {
+		ignoreCollision = qfalse;
+	}
+
 	if ( G_EntDetach( ent, modelName, tagName ) ) {
 		Scr_Error( va( "model '%s' already attached to tag '%s'", modelName, tagName ) );
 	}
 
-	if ( !G_EntAttach( ent, modelName, tagName ) ) {
+	if ( !G_EntAttach( ent, modelName, tagName, ignoreCollision ) ) {
 		Scr_Error( "maximum attached models exceeded" );
 	}
 }
@@ -1457,6 +1512,27 @@ void ScrCmd_GetAttachTagName( unsigned int entnum ) {
 
 /*
 =============
+ScrCmd_GetAttachIgnoreCollision
+
+Returns whether an attachment is left out of collision.
+=============
+*/
+void ScrCmd_GetAttachIgnoreCollision( unsigned int entnum ) {
+	gentity_t   *ent;
+	unsigned int index;
+
+	ent = GetEntity( entnum );
+
+	index = Scr_GetInt( 0 );
+	if ( index >= MAX_ATTACHED_MODELS || !ent->attachModelIndex[index] ) {
+		Scr_ParamError( 0, "bad index" );
+	}
+
+	Scr_AddBool( ( ent->attachIgnoreCollision & ( 1 << index ) ) != 0 );
+}
+
+/*
+=============
 ScrCmd_LinkTo
 
 Links the entity to a parent entity, optionally at a tag with an origin and
@@ -1552,7 +1628,7 @@ void ScrCmd_EnableLinkTo( unsigned int entnum ) {
 
 	if ( ent->s.eType != ET_GENERAL || ent->physicsObject
 		 || ( ( ent->nextthink || ent->think )
-			  && _stricmp( SL_ConvertToString( ent->classname ), "trigger_multiple" ) ) ) {
+			  && stricmp( SL_ConvertToString( ent->classname ), "trigger_multiple" ) ) ) {
 		Scr_ObjectError( va( "entity (classname: '%s') does not currently support enableLinkTo",
 							 SL_ConvertToString( ent->classname ) ) );
 	}
@@ -1745,8 +1821,7 @@ void ScrCmd_PlaySound( unsigned int entnum ) {
 	ent = GetEntity( entnum );
 	alias = G_SoundAliasIndex( Scr_GetString( 0 ) );
 
-	ent->r.svFlags &= ~SVF_NOCLIENT;
-	ent->r.svFlags |= SVF_BROADCAST;
+	ent->r.broadcastTime = level.time + 300;
 
 	G_PlaySoundAlias( ent, alias );
 }
@@ -2525,9 +2600,9 @@ void GScr_Obituary( void ) {
 	weapon = BG_GetWeaponIndexForName( weaponName );
 	mod = G_IndexForMeansOfDeath( Scr_GetString( 3 ) );
 
-	tent = G_TempEntity( vec3_origin, EV_OBITUARY );
-
 	self = Scr_GetEntity( 0 );
+
+	tent = G_TempEntity( vec3_origin, EV_OBITUARY );
 	tent->s.otherEntityNum = self->s.number;
 
 	if ( Scr_GetType( 1 ) == VAR_OBJECT && Scr_GetPointerType( 1 ) == VAR_ENTITY ) {
@@ -4214,7 +4289,7 @@ void GScr_ShellShock( unsigned int entnum ) {
 
 	for ( index = 1; index < CS_SHELLSHOCKS_COUNT; index++ ) {
 		trap_GetConfigstring( CS_SHELLSHOCKS + index, cs, sizeof( cs ) );
-		if ( !_stricmp( cs, name ) ) {
+		if ( !stricmp( cs, name ) ) {
 			duration = Q_ftol( Scr_GetFloat( 1 ) * 1000.0f );
 			if ( duration < 0 || duration > 60000 ) {
 				Scr_ParamError( 1, va( "duration %g should be >= 0 and <= 60", duration * 0.001f ) );
@@ -4307,6 +4382,90 @@ void GScr_LocalToWorldCoords( unsigned int entnum ) {
 	_VectorAdd( world, ent->r.currentOrigin, world );
 
 	Scr_AddVector( world );
+}
+
+/*
+=============
+GScr_SetRightArc
+
+Limits how far right the turret can turn, in degrees.
+=============
+*/
+void GScr_SetRightArc( unsigned int entnum ) {
+	turretInfo_t    *turretInfo;
+
+	turretInfo = GetEntity( entnum )->pTurretInfo;
+	if ( !turretInfo ) {
+		Scr_Error( "entity is not a turret" );
+	}
+
+	turretInfo->arcmin[1] = -Scr_GetFloat( 0 );
+	if ( turretInfo->arcmin[1] > 0 ) {
+		turretInfo->arcmin[1] = 0;
+	}
+}
+
+/*
+=============
+GScr_SetLeftArc
+
+Limits how far left the turret can turn, in degrees.
+=============
+*/
+void GScr_SetLeftArc( unsigned int entnum ) {
+	turretInfo_t    *turretInfo;
+
+	turretInfo = GetEntity( entnum )->pTurretInfo;
+	if ( !turretInfo ) {
+		Scr_Error( "entity is not a turret" );
+	}
+
+	turretInfo->arcmax[1] = Scr_GetFloat( 0 );
+	if ( turretInfo->arcmax[1] < 0 ) {
+		turretInfo->arcmax[1] = 0;
+	}
+}
+
+/*
+=============
+GScr_SetTopArc
+
+Limits how far up the turret can pitch, in degrees.
+=============
+*/
+void GScr_SetTopArc( unsigned int entnum ) {
+	turretInfo_t    *turretInfo;
+
+	turretInfo = GetEntity( entnum )->pTurretInfo;
+	if ( !turretInfo ) {
+		Scr_Error( "entity is not a turret" );
+	}
+
+	turretInfo->arcmin[0] = -Scr_GetFloat( 0 );
+	if ( turretInfo->arcmin[0] > 0 ) {
+		turretInfo->arcmin[0] = 0;
+	}
+}
+
+/*
+=============
+GScr_SetBottomArc
+
+Limits how far down the turret can pitch, in degrees.
+=============
+*/
+void GScr_SetBottomArc( unsigned int entnum ) {
+	turretInfo_t    *turretInfo;
+
+	turretInfo = GetEntity( entnum )->pTurretInfo;
+	if ( !turretInfo ) {
+		Scr_Error( "entity is not a turret" );
+	}
+
+	turretInfo->arcmax[0] = Scr_GetFloat( 0 );
+	if ( turretInfo->arcmax[0] < 0 ) {
+		turretInfo->arcmax[0] = 0;
+	}
 }
 
 /*
@@ -4460,6 +4619,24 @@ void GScr_SetArchive( void ) {
 }
 
 /*
+=============
+Scr_Prof_Begin
+
+Script profiling is disabled.
+=============
+*/
+void Scr_Prof_Begin( void ) {
+}
+
+/*
+=============
+Scr_Prof_End
+=============
+*/
+void Scr_Prof_End( void ) {
+}
+
+/*
 ==============================================================================
 
 BUILTIN FUNCTIONS AND METHODS
@@ -4486,6 +4663,8 @@ static BuiltinFunctionDef functions[] = {
 	{ "getent",                         Scr_GetEnt,                         0 },
 	{ "getentarray",                    Scr_GetEntArray,                    0 },
 	{ "spawn",                          GScr_Spawn,                         0 },
+	{ "spawnturret",                    GScr_SpawnTurret,                   0 },
+	{ "precacheturret",                 GScr_PrecacheTurret,                0 },
 	{ "spawnstruct",                    Scr_Import_AddStruct,               0 },
 	{ "assert",                         GScr_Assert,                        1 },
 	{ "isdefined",                      GScr_IsDefined,                     0 },
@@ -4582,7 +4761,9 @@ static BuiltinFunctionDef functions[] = {
 	{ "exitlevel",                      GScr_ExitLevel,                     0 },
 	{ "addtestclient",                  GScr_AddTestClient,                 0 },
 	{ "makecvarserverinfo",             GScr_MakeCvarServerInfo,            0 },
-	{ "setarchive",                     GScr_SetArchive,                    0 }
+	{ "setarchive",                     GScr_SetArchive,                    0 },
+	{ "prof_begin",                     Scr_Prof_Begin,                     0 },
+	{ "prof_end",                       Scr_Prof_End,                       0 }
 };
 
 static BuiltinMethodDef scr_methods[] = {
@@ -4592,6 +4773,7 @@ static BuiltinMethodDef scr_methods[] = {
 	{ "getattachsize",                  ScrCmd_GetAttachSize },
 	{ "getattachmodelname",             ScrCmd_GetAttachModelName },
 	{ "getattachtagname",               ScrCmd_GetAttachTagName },
+	{ "getattachignorecollision",       ScrCmd_GetAttachIgnoreCollision },
 	{ "linkto",                         ScrCmd_LinkTo },
 	{ "unlink",                         ScrCmd_Unlink },
 	{ "enablelinkto",                   ScrCmd_EnableLinkTo },
@@ -4618,6 +4800,10 @@ static BuiltinMethodDef scr_methods[] = {
 	{ "stopshellshock",                 GScr_StopShellShock },
 	{ "viewkick",                       GScr_ViewKick },
 	{ "localtoworldcoords",             GScr_LocalToWorldCoords },
+	{ "setrightarc",                    GScr_SetRightArc },
+	{ "setleftarc",                     GScr_SetLeftArc },
+	{ "settoparc",                      GScr_SetTopArc },
+	{ "setbottomarc",                   GScr_SetBottomArc },
 	{ "getentitynumber",                GScr_GetEntityNumber },
 	{ "enablegrenadetouchdamage",       GScr_EnableGrenadeTouchDamage },
 	{ "disablegrenadetouchdamage",      GScr_DisableGrenadeTouchDamage },

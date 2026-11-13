@@ -15,8 +15,6 @@ void            BG_CalculateWeaponPosition_Sway( const playerState_t *ps, vec3_t
 int             BG_GetWeaponIndexForName( const char *name );
 int             BG_GetWeaponSlotForName( const char *name );
 
-qboolean        CG_GetWeapReticleZoom( float *zoom );
-
 void            Controls_GetConfig( void );
 const char     *BindingFromName( const char *name );
 
@@ -149,13 +147,13 @@ static void CG_ProcessWeaponNoteTracks( void ) {
 	numNotes = trap_DObjGetClientNotifyList( &notes );
 	for ( i = 0; i < numNotes; i++ ) {
 
-		if ( !_stricmp( notes[i].name, "noteTrackSoundA" ) ) {
+		if ( !stricmp( notes[i].name, "noteTrackSoundA" ) ) {
 			alias = cgWeapon->noteTrackSoundA;
-		} else if ( !_stricmp( notes[i].name, "noteTrackSoundB" ) ) {
+		} else if ( !stricmp( notes[i].name, "noteTrackSoundB" ) ) {
 			alias = cgWeapon->noteTrackSoundB;
-		} else if ( !_stricmp( notes[i].name, "noteTrackSoundC" ) ) {
+		} else if ( !stricmp( notes[i].name, "noteTrackSoundC" ) ) {
 			alias = cgWeapon->noteTrackSoundC;
-		} else if ( !_stricmp( notes[i].name, "noteTrackSoundD" ) ) {
+		} else if ( !stricmp( notes[i].name, "noteTrackSoundD" ) ) {
 			alias = cgWeapon->noteTrackSoundD;
 		}
 		if ( alias ) {
@@ -272,6 +270,36 @@ static void CG_WeaponRunXModelAnims( playerState_t *ps, weaponInfo_t *cgWeapon )
 	}
 
 	cgWeapon->iPrevAnim = ps->weapAnim;
+}
+
+/*
+==============
+CG_ResetWeaponAnimTrees
+
+Puts every viewmodel back in its idle, for when the player dies
+==============
+*/
+void CG_ResetWeaponAnimTrees( playerState_t *ps ) {
+	int i;
+	weaponInfo_t *cgWeapon;
+	XAnimTree *tree;
+
+	for ( i = 1; i <= BG_GetNumWeapons(); i++ ) {
+		cgWeapon = &cg_weapons[ i ];
+		if ( !cgWeapon->viewModelDObj ) {
+			continue;
+		}
+
+		tree = trap_DObjGetTree( cgWeapon->viewModelDObj );
+		trap_XAnimClearTreeGoalWeights( tree, 0, 0.0f );
+		trap_XAnimSetGoalWeight( tree, 0, 1.0f, 0.0f, cgWeapon->viewModelAnimRates[0], 1, 0 );
+
+		if ( !ps->ammoclip[BG_ClipForWeapon( i )] ) {
+			CG_StartWeaponAnim( i, tree, WEAPANIM_EMPTY_IDLE );
+		} else {
+			CG_StartWeaponAnim( i, tree, WEAPANIM_IDLE );
+		}
+	}
 }
 
 /*
@@ -593,16 +621,16 @@ void CG_RegisterWeapon( int weaponNum ) {
 		// the viewmodel DObj: part 0 is the hands, part 1 is the gun, bolted
 		// to the hands' tag_weapon
 		sprintf( filename, "%s%s", "xmodel/", weaponInfo->handModel );
-		memset( &dobjModels[0], 0, sizeof( dobjModels[0] ) );
 		dobjModels[0].negativeModelIndex = trap_R_RegisterModel( filename, 6 );
 		dobjModels[0].model = trap_R_GetXModelByHandle( dobjModels[0].negativeModelIndex );
 		dobjModels[0].tagName = NULL;
+		dobjModels[0].ignoreCollision = qfalse;
 
 		sprintf( filename, "%s%s", "xmodel/", weaponInfo->gunModel );
-		memset( &dobjModels[1], 0, sizeof( dobjModels[1] ) );
 		dobjModels[1].negativeModelIndex = trap_R_RegisterModel( filename, 6 );
 		dobjModels[1].model = trap_R_GetXModelByHandle( dobjModels[1].negativeModelIndex );
 		dobjModels[1].tagName = "tag_weapon";
+		dobjModels[1].ignoreCollision = qfalse;
 
 		trap_DObjCreate( dobjModels, 2, tree, CG_WeaponDObjHandle( weaponNum ) );
 		cgWeapon->viewModelDObj = trap_GetDObj( CG_WeaponDObjHandle( weaponNum ) );
@@ -790,8 +818,6 @@ static void CG_ChangeViewmodelDobj( int weapon, const char *handModel ) {
 	tree = trap_DObjGetTree( cgWeapon->viewModelDObj );
 	trap_SafeDObjFree( CG_WeaponDObjHandle( weapon ), 0 );
 
-	memset( &dobjModels[0], 0, sizeof( dobjModels[0] ) );
-
 	sprintf( handFile, "%s%s", "xmodel/", weaponInfo->handModel );
 	if ( handModel[0] ) {
 		dobjModels[0].negativeModelIndex = trap_R_RegisterModel( handModel, 6 );
@@ -800,12 +826,13 @@ static void CG_ChangeViewmodelDobj( int weapon, const char *handModel ) {
 	}
 	dobjModels[0].model = trap_R_GetXModelByHandle( (short)trap_R_RegisterModel( handFile, 6 ) );
 	dobjModels[0].tagName = NULL;
-	memset( &dobjModels[1], 0, sizeof( dobjModels[1] ) );
+	dobjModels[0].ignoreCollision = qfalse;
 
 	sprintf( gunFile, "%s%s", "xmodel/", weaponInfo->gunModel );
 	dobjModels[1].negativeModelIndex = trap_R_RegisterModel( gunFile, 6 );
 	dobjModels[1].model = trap_R_GetXModelByHandle( dobjModels[1].negativeModelIndex );
 	dobjModels[1].tagName = "tag_weapon";
+	dobjModels[1].ignoreCollision = qfalse;
 
 	trap_DObjCreate( dobjModels, 2, tree, CG_WeaponDObjHandle( weapon ) );
 	cgWeapon->viewModelDObj = trap_GetDObj( CG_WeaponDObjHandle( weapon ) );
@@ -1429,6 +1456,10 @@ void CG_AddViewWeapon( playerState_t *ps ) {
 
 	// no gun if in third person view or dead
 	if ( ps->pm_type == PM_SPECTATOR || ps->pm_type == PM_INTERMISSION ) {
+		return;
+	}
+	if ( ps->pm_type >= PM_DEAD ) {
+		CG_ResetWeaponAnimTrees( ps );
 		return;
 	}
 	if ( cg.renderingThirdPerson ) {
@@ -2841,7 +2872,7 @@ static qboolean CG_CalcMuzzlePoint( int entityNum, vec3_t muzzle, const char *ta
 
 	VectorCopy( cent->currentState.pos.trBase, muzzle );
 	if ( entityNum < MAX_CLIENTS ) {
-		Com_Printf( "No %s in CG_CalcMuzzlePoint on entity %d.\n", tagName, entityNum );
+		Com_DPrintf( "No %s in CG_CalcMuzzlePoint on entity %d.\n", tagName, entityNum );
 		if ( cent->currentState.eFlags & EF_PRONE ) {
 			muzzle[2] += bg_viewheight_prone.integer;
 		} else if ( cent->currentState.eFlags & EF_CROUCHING ) {

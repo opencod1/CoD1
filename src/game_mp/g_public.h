@@ -14,6 +14,7 @@ typedef struct entityShared_t {
 
 	int svFlags;                    // SVF_NOCLIENT, SVF_BROADCAST, etc
 	int singleClient;               // only send to this client when SVF_SINGLECLIENT is set
+	int broadcastTime;              // send to all connected clients until this time; -1 = always
 
 	qboolean bmodel;                // if false, assume an explicit mins / maxs bounding box
 									// only set by trap_SetBrushModel
@@ -111,6 +112,7 @@ typedef enum {
 	//							playerState_t *clients, int sizeofGameClient );
 	// the game needs to let the server system know where and how big the gentities
 	// are, so it can look at them directly without going through an interface
+	G_GET_GUID,                         // ( int clientNum );
 	G_DROP_CLIENT,                      // ( int clientNum, const char *reason );
 	// kick a client off the server with a message
 	G_SEND_SERVER_COMMAND,              // ( int clientNum, int reliable, const char *command );
@@ -124,6 +126,7 @@ typedef enum {
 	// All confgstrings are cleared at each level start.
 	G_GET_CONFIGSTRING,                 // ( int num, char *buffer, int bufferSize );
 	G_GET_CONFIGSTRING_CONST,
+	G_IS_LOCAL_CLIENT,                  // ( int clientNum );
 	G_GET_USERINFO,                     // ( int num, char *buffer, int bufferSize );
 	// userinfo strings are maintained by the server system, so they
 	// are persistant across level loads, while all other game visible
@@ -169,6 +172,7 @@ typedef enum {
 	// false when all tokens have been parsed.
 	// This should only be done at GAME_INIT time.
 	G_FS_GETFILELIST,
+	G_MAP_EXISTS,                       // ( const char *mapname );
 	G_REAL_TIME,
 	G_SNAPVECTOR,
 	G_ENTITY_CONTACT_CAPSULE,           // ( const vec3_t mins, const vec3_t maxs, const gentity_t *ent );
@@ -194,7 +198,7 @@ typedef enum {
 	G_DOBJ_EXISTS,
 	G_SAFE_DOBJ_FREE,
 	G_XANIM_GET_ANIMS,
-	// 81 is unused
+	// 84 is unused
 	G_XANIM_GET_ROOT,
 	G_XANIM_CLEAR_TREE_GOAL_WEIGHTS,
 	G_XANIM_CLEAR_GOAL_WEIGHT,
@@ -265,10 +269,14 @@ typedef enum {
 	G_CEIL
 } gameImport_t;
 
+#define GAME_API_VERSION    4
+
 //
 // functions exported by the game subsystem
 //
 typedef enum {
+	GAME_GETAPIVERSION = 1,         // system reserved
+
 	GAME_INIT,
 	// init and shutdown will be called every single level
 	// The game should call G_GET_ENTITY_TOKEN to parse through all the
@@ -298,7 +306,8 @@ typedef enum {
 	GAME_GET_CLIENT_STATE,
 	GAME_GET_ARCHIVE_TIME,
 	GAME_SET_ARCHIVE_TIME,
-	GAME_GET_CLIENT_SCORE
+	GAME_GET_CLIENT_SCORE,
+	GAME_GET_FOG_OPAQUE_DISTSQRD    // level.fFogOpaqueDistSqrd, a float passed as an int
 } gameExport_t;
 
 #endif  // __G_PUBLIC_H__

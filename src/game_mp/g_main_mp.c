@@ -46,6 +46,7 @@ vmCvar_t g_gravity;
 vmCvar_t g_knockback;
 vmCvar_t g_weaponRespawn;
 vmCvar_t g_weaponAmmoPools;
+vmCvar_t g_maxDroppedWeapons;
 vmCvar_t g_inactivity;
 vmCvar_t g_debugMove;
 vmCvar_t g_debugProneCheck;
@@ -101,77 +102,78 @@ vmCvar_t g_languagewarningsaserrors;
 vmCvar_t g_dumpAnims;
 
 static cvarTable_t gameCvarTable[] = {
-	{ &g_cheats,                 "sv_cheats",                   "",                                 0, 0, qfalse },
-	{ NULL,                      "gamename",                    "main",                             CVAR_SERVERINFO | CVAR_ROM, 0, qfalse },
-	{ NULL,                      "gamedate",                    "Oct  8 2003",                      CVAR_ROM, 0, qfalse },
-	{ NULL,                      "sv_mapname",                  "",                                 CVAR_SERVERINFO | CVAR_ROM, 0, qfalse },
-	{ &g_gametype,               "g_gametype",                  "dm",                               CVAR_SERVERINFO | CVAR_LATCH, 0, qfalse },
-	{ &g_maxclients,             "sv_maxclients",               "20",                               CVAR_ARCHIVE | CVAR_SERVERINFO | CVAR_LATCH, 0, qfalse },
-	{ &g_synchronousClients,     "g_synchronousClients",        "0",                                CVAR_SYSTEMINFO, 0, qfalse },
-	{ &g_intermissionDelay,      "g_intermissionDelay",         "1000",                             0, 0, qfalse },
-	{ &g_log,                    "g_log",                       "games_mp.log",                     CVAR_ARCHIVE, 0, qfalse },
-	{ &g_logSync,                "g_logSync",                   "0",                                CVAR_ARCHIVE, 0, qfalse },
-	{ &g_password,               "g_password",                  "",                                 0, 0, qfalse },
-	{ &g_banIPs,                 "g_banIPs",                    "",                                 CVAR_ARCHIVE, 0, qfalse },
-	{ &g_dedicated,              "dedicated",                   "0",                                0, 0, qfalse },
-	{ &g_speed,                  "g_speed",                     "190",                              0, 0, qtrue },
-	{ &g_gravity,                "g_gravity",                   "800",                              0, 0, qtrue },
-	{ &g_knockback,              "g_knockback",                 "1000",                             0, 0, qtrue },
-	{ &g_weaponRespawn,          "g_weaponrespawn",             "5",                                0, 0, qtrue },
-	{ &g_weaponAmmoPools,        "g_weaponAmmoPools",           "0",                                0, 0, qtrue },
-	{ &g_inactivity,             "g_inactivity",                "0",                                0, 0, qtrue },
-	{ &g_debugMove,              "g_debugMove",                 "0",                                0, 0, qfalse },
-	{ &g_debugProneCheck,        "g_debugProneCheck",           "0",                                0, 0, qfalse },
+	{ &g_cheats,                    "sv_cheats",                   "",                                 0, 0, qfalse },
+	{ NULL,                         "gamename",                    "Call of Duty",                     CVAR_SERVERINFO | CVAR_ROM, 0, qfalse },
+	{ NULL,                         "gamedate",                    "Jan 20 2004",                      CVAR_ROM, 0, qfalse },
+	{ NULL,                         "sv_mapname",                  "",                                 CVAR_SERVERINFO | CVAR_ROM, 0, qfalse },
+	{ &g_gametype,                  "g_gametype",                  "dm",                               CVAR_SERVERINFO | CVAR_LATCH, 0, qfalse },
+	{ &g_maxclients,                "sv_maxclients",               "20",                               CVAR_ARCHIVE | CVAR_SERVERINFO | CVAR_LATCH, 0, qfalse },
+	{ &g_synchronousClients,        "g_synchronousClients",        "0",                                CVAR_SYSTEMINFO, 0, qfalse },
+	{ &g_intermissionDelay,         "g_intermissionDelay",         "1000",                             0, 0, qfalse },
+	{ &g_log,                       "g_log",                       "games_mp.log",                     CVAR_ARCHIVE, 0, qfalse },
+	{ &g_logSync,                   "g_logSync",                   "0",                                CVAR_ARCHIVE, 0, qfalse },
+	{ &g_password,                  "g_password",                  "",                                 0, 0, qfalse },
+	{ &g_banIPs,                    "g_banIPs",                    "",                                 CVAR_ARCHIVE, 0, qfalse },
+	{ &g_dedicated,                 "dedicated",                   "0",                                0, 0, qfalse },
+	{ &g_speed,                     "g_speed",                     "190",                              0, 0, qtrue },
+	{ &g_gravity,                   "g_gravity",                   "800",                              0, 0, qtrue },
+	{ &g_knockback,                 "g_knockback",                 "1000",                             0, 0, qtrue },
+	{ &g_weaponRespawn,             "g_weaponrespawn",             "5",                                0, 0, qtrue },
+	{ &g_weaponAmmoPools,           "g_weaponAmmoPools",           "0",                                0, 0, qtrue },
+	{ &g_maxDroppedWeapons,         "g_maxDroppedWeapons",         "16",                               0, 0, qfalse },
+	{ &g_inactivity,                "g_inactivity",                "0",                                0, 0, qtrue },
+	{ &g_debugMove,                 "g_debugMove",                 "0",                                0, 0, qfalse },
+	{ &g_debugProneCheck,           "g_debugProneCheck",           "0",                                0, 0, qfalse },
 	{ &g_debugProneCheckDepthCheck, "g_debugProneCheckDepthCheck", "1",                                0, 0, qfalse },
-	{ &g_debugDamage,            "g_debugDamage",               "0",                                CVAR_CHEAT, 0, qfalse },
-	{ &g_debugAlloc,             "g_debugAlloc",                "0",                                0, 0, qfalse },
-	{ &g_debugBullets,           "g_debugBullets",              "0",                                CVAR_CHEAT, 0, qfalse },
-	{ &g_motd,                   "g_motd",                      "",                                 0, 0, qfalse },
-	{ &g_allowVote,              "g_allowVote",                 "1",                                0, 0, qfalse },
-	{ &g_listEntity,             "g_listEntity",                "0",                                0, 0, qfalse },
-	{ &g_complaintlimit,         "g_complaintlimit",            "3",                                CVAR_ARCHIVE, 0, qtrue },
-	{ &g_voiceChatsAllowed,      "g_voiceChatsAllowed",         "4",                                CVAR_ARCHIVE, 0, qfalse },
-	{ &g_developer,              "developer",                   "0",                                CVAR_TEMP, 0, qfalse },
-	{ &g_ScoresBanner_Allies,    "g_ScoresBanner_Allies",       "gfx/hud/hud@mpflag_american.tga",  CVAR_WOLFINFO, 0, qfalse },
-	{ &g_ScoresBanner_Axis,      "g_ScoresBanner_Axis",         "gfx/hud/hud@mpflag_german.tga",    CVAR_WOLFINFO, 0, qfalse },
-	{ &g_ScoresBanner_None,      "g_ScoresBanner_None",         "gfx/hud/hud@mpflag_none.tga",      CVAR_WOLFINFO, 0, qfalse },
-	{ &g_ScoresBanner_Spectators, "g_ScoresBanner_Spectators",   "gfx/hud/hud@mpflag_spectator.tga", CVAR_WOLFINFO, 0, qfalse },
-	{ &g_TeamName_Allies,        "g_TeamName_Allies",           "GAME_ALLIES",                      CVAR_WOLFINFO, 0, qfalse },
-	{ &g_TeamName_Axis,          "g_TeamName_Axis",             "GAME_AXIS",                        CVAR_WOLFINFO, 0, qfalse },
-	{ &g_TeamColor_Allies,       "g_TeamColor_Allies",          "0.5 0.5 1",                        CVAR_WOLFINFO, 0, qfalse },
-	{ &g_TeamColor_Axis,         "g_TeamColor_Axis",            "1 0.5 0.5",                        CVAR_WOLFINFO, 0, qfalse },
-	{ &g_smoothClients,          "g_smoothClients",             "1",                                0, 0, qfalse },
-	{ &pmove_fixed,              "pmove_fixed",                 "0",                                CVAR_SYSTEMINFO, 0, qfalse },
-	{ &pmove_msec,               "pmove_msec",                  "8",                                CVAR_SYSTEMINFO, 0, qfalse },
-	{ &g_scriptMainMenu,         "g_scriptMainMenu",            "",                                 0, 0, qfalse },
-	{ &bg_viewheight_standing,   "bg_viewheight_standing",      "60",                               CVAR_WOLFINFO, 0, qfalse },
-	{ &bg_viewheight_crouched,   "bg_viewheight_crouched",      "40",                               CVAR_WOLFINFO, 0, qfalse },
-	{ &bg_viewheight_prone,      "bg_viewheight_prone",         "11",                               CVAR_WOLFINFO, 0, qfalse },
-	{ &bg_duck2prone_time,       "bg_duck2prone_time",          "400",                              CVAR_WOLFINFO, 0, qfalse },
-	{ &bg_prone2duck_time,       "bg_prone2duck_time",          "400",                              CVAR_WOLFINFO, 0, qfalse },
-	{ &bg_ladder_yawcap,         "bg_ladder_yawcap",            "100",                              CVAR_WOLFINFO, 0, qfalse },
-	{ &bg_prone_yawcap,          "bg_prone_yawcap",             "85",                               CVAR_WOLFINFO, 0, qfalse },
-	{ &bg_prone_softyawedge,     "bg_prone_softyawedge",        "1",                                CVAR_WOLFINFO, 0, qfalse },
-	{ &bg_foliagesnd_minspeed,   "bg_foliagesnd_minspeed",      "40",                               CVAR_WOLFINFO, 0, qfalse },
-	{ &bg_foliagesnd_maxspeed,   "bg_foliagesnd_maxspeed",      "180",                              CVAR_WOLFINFO, 0, qfalse },
-	{ &bg_foliagesnd_slowinterval, "bg_foliagesnd_slowinterval",  "1500",                             CVAR_WOLFINFO, 0, qfalse },
-	{ &bg_foliagesnd_fastinterval, "bg_foliagesnd_fastinterval",  "500",                              CVAR_WOLFINFO, 0, qfalse },
+	{ &g_debugDamage,               "g_debugDamage",               "0",                                CVAR_CHEAT, 0, qfalse },
+	{ &g_debugAlloc,                "g_debugAlloc",                "0",                                0, 0, qfalse },
+	{ &g_debugBullets,              "g_debugBullets",              "0",                                CVAR_CHEAT, 0, qfalse },
+	{ &g_motd,                      "g_motd",                      "",                                 0, 0, qfalse },
+	{ &g_allowVote,                 "g_allowVote",                 "1",                                0, 0, qfalse },
+	{ &g_listEntity,                "g_listEntity",                "0",                                0, 0, qfalse },
+	{ &g_complaintlimit,            "g_complaintlimit",            "3",                                CVAR_ARCHIVE, 0, qtrue },
+	{ &g_voiceChatsAllowed,         "g_voiceChatsAllowed",         "4",                                CVAR_ARCHIVE, 0, qfalse },
+	{ &g_developer,                 "developer",                   "0",                                CVAR_TEMP, 0, qfalse },
+	{ &g_ScoresBanner_Allies,       "g_ScoresBanner_Allies",       "gfx/hud/hud@mpflag_american.tga",  CVAR_WOLFINFO, 0, qfalse },
+	{ &g_ScoresBanner_Axis,         "g_ScoresBanner_Axis",         "gfx/hud/hud@mpflag_german.tga",    CVAR_WOLFINFO, 0, qfalse },
+	{ &g_ScoresBanner_None,         "g_ScoresBanner_None",         "gfx/hud/hud@mpflag_none.tga",      CVAR_WOLFINFO, 0, qfalse },
+	{ &g_ScoresBanner_Spectators,   "g_ScoresBanner_Spectators",   "gfx/hud/hud@mpflag_spectator.tga", CVAR_WOLFINFO, 0, qfalse },
+	{ &g_TeamName_Allies,           "g_TeamName_Allies",           "GAME_ALLIES",                      CVAR_WOLFINFO, 0, qfalse },
+	{ &g_TeamName_Axis,             "g_TeamName_Axis",             "GAME_AXIS",                        CVAR_WOLFINFO, 0, qfalse },
+	{ &g_TeamColor_Allies,          "g_TeamColor_Allies",          "0.5 0.5 1",                        CVAR_WOLFINFO, 0, qfalse },
+	{ &g_TeamColor_Axis,            "g_TeamColor_Axis",            "1 0.5 0.5",                        CVAR_WOLFINFO, 0, qfalse },
+	{ &g_smoothClients,             "g_smoothClients",             "1",                                0, 0, qfalse },
+	{ &pmove_fixed,                 "pmove_fixed",                 "0",                                CVAR_SYSTEMINFO, 0, qfalse },
+	{ &pmove_msec,                  "pmove_msec",                  "8",                                CVAR_SYSTEMINFO, 0, qfalse },
+	{ &g_scriptMainMenu,            "g_scriptMainMenu",            "",                                 0, 0, qfalse },
+	{ &bg_viewheight_standing,      "bg_viewheight_standing",      "60",                               CVAR_WOLFINFO, 0, qfalse },
+	{ &bg_viewheight_crouched,      "bg_viewheight_crouched",      "40",                               CVAR_WOLFINFO, 0, qfalse },
+	{ &bg_viewheight_prone,         "bg_viewheight_prone",         "11",                               CVAR_WOLFINFO, 0, qfalse },
+	{ &bg_duck2prone_time,          "bg_duck2prone_time",          "400",                              CVAR_WOLFINFO, 0, qfalse },
+	{ &bg_prone2duck_time,          "bg_prone2duck_time",          "400",                              CVAR_WOLFINFO, 0, qfalse },
+	{ &bg_ladder_yawcap,            "bg_ladder_yawcap",            "100",                              CVAR_WOLFINFO, 0, qfalse },
+	{ &bg_prone_yawcap,             "bg_prone_yawcap",             "85",                               CVAR_WOLFINFO, 0, qfalse },
+	{ &bg_prone_softyawedge,        "bg_prone_softyawedge",        "1",                                CVAR_WOLFINFO, 0, qfalse },
+	{ &bg_foliagesnd_minspeed,      "bg_foliagesnd_minspeed",      "40",                               CVAR_WOLFINFO, 0, qfalse },
+	{ &bg_foliagesnd_maxspeed,      "bg_foliagesnd_maxspeed",      "180",                              CVAR_WOLFINFO, 0, qfalse },
+	{ &bg_foliagesnd_slowinterval,  "bg_foliagesnd_slowinterval",  "1500",                             CVAR_WOLFINFO, 0, qfalse },
+	{ &bg_foliagesnd_fastinterval,  "bg_foliagesnd_fastinterval",  "500",                              CVAR_WOLFINFO, 0, qfalse },
 	{ &bg_foliagesnd_resetinterval, "bg_foliagesnd_resetinterval", "500",                              CVAR_WOLFINFO, 0, qfalse },
-	{ &bg_fallDamageMinHeight,   "bg_fallDamageMinHeight",      "256",                              CVAR_SYSTEMINFO | CVAR_CHEAT, 0, qfalse },
-	{ &bg_fallDamageMaxHeight,   "bg_fallDamageMaxHeight",      "480",                              CVAR_SYSTEMINFO | CVAR_CHEAT, 0, qfalse },
-	{ &bg_debugWeaponAnim,       "bg_debugWeaponAnim",          "0",                                CVAR_CHEAT, 0, qfalse },
-	{ &bg_debugWeaponState,      "bg_debugWeaponState",         "0",                                CVAR_CHEAT, 0, qfalse },
-	{ &g_bounds_width,           "g_bounds_width",              "30",                               CVAR_CHEAT, 0, qfalse },
-	{ &g_bounds_height_standing, "g_bounds_height_standing",    "70",                               CVAR_CHEAT, 0, qfalse },
-	{ &g_NoScriptSpam,           "g_no_script_spam",            "0",                                0, 0, qfalse },
-	{ &g_debugShowHit,           "g_debugShowHit",              "0",                                CVAR_CHEAT, 0, qfalse },
-	{ &g_debugLocDamage,         "g_debugLocDamage",            "0",                                CVAR_CHEAT, 0, qfalse },
-	{ &bg_debugAnim,             "g_debuganim",                 "0",                                CVAR_CHEAT, 0, qfalse },
-	{ &bg_swingSpeed,            "bg_swingSpeed",               "0.2",                              CVAR_CHEAT, 0, qfalse },
-	{ &g_useGear,                "g_useGear",                   "1",                                CVAR_ARCHIVE | CVAR_LATCH, 0, qfalse },
-	{ &g_languagewarnings,       "cl_languagewarnings",         "0",                                0, 0, qfalse },
-	{ &g_languagewarningsaserrors, "cl_languagewarningsaserrors", "0",                                0, 0, qfalse },
-	{ &g_dumpAnims,              "g_dumpAnims",                 "-1",                               CVAR_CHEAT, 0, qfalse },
+	{ &bg_fallDamageMinHeight,      "bg_fallDamageMinHeight",      "256",                              CVAR_SYSTEMINFO | CVAR_CHEAT, 0, qfalse },
+	{ &bg_fallDamageMaxHeight,      "bg_fallDamageMaxHeight",      "480",                              CVAR_SYSTEMINFO | CVAR_CHEAT, 0, qfalse },
+	{ &bg_debugWeaponAnim,          "bg_debugWeaponAnim",          "0",                                CVAR_CHEAT, 0, qfalse },
+	{ &bg_debugWeaponState,         "bg_debugWeaponState",         "0",                                CVAR_CHEAT, 0, qfalse },
+	{ &g_bounds_width,              "g_bounds_width",              "30",                               CVAR_CHEAT, 0, qfalse },
+	{ &g_bounds_height_standing,    "g_bounds_height_standing",    "70",                               CVAR_CHEAT, 0, qfalse },
+	{ &g_NoScriptSpam,              "g_no_script_spam",            "0",                                0, 0, qfalse },
+	{ &g_debugShowHit,              "g_debugShowHit",              "0",                                CVAR_CHEAT, 0, qfalse },
+	{ &g_debugLocDamage,            "g_debugLocDamage",            "0",                                CVAR_CHEAT, 0, qfalse },
+	{ &bg_debugAnim,                "g_debuganim",                 "0",                                CVAR_CHEAT, 0, qfalse },
+	{ &bg_swingSpeed,               "bg_swingSpeed",               "0.2",                               CVAR_CHEAT, 0, qfalse },
+	{ &g_useGear,                   "g_useGear",                   "1",                                CVAR_ARCHIVE | CVAR_LATCH, 0, qfalse },
+	{ &g_languagewarnings,          "cl_languagewarnings",         "0",                                0, 0, qfalse },
+	{ &g_languagewarningsaserrors,  "cl_languagewarningsaserrors", "0",                                0, 0, qfalse },
+	{ &g_dumpAnims,                 "g_dumpAnims",                 "-1",                               CVAR_CHEAT, 0, qfalse },
 };
 
 static int gameCvarTableSize = sizeof( gameCvarTable ) / sizeof( gameCvarTable[0] );
@@ -190,6 +192,8 @@ int vmMain( int command, int arg0, int arg1, int arg2, int arg3 ) {
 	result = 0;
 
 	switch ( command ) {
+	case GAME_GETAPIVERSION:
+		return GAME_API_VERSION;
 	case GAME_INIT:
 		G_InitGame( arg0, arg1, arg2, arg3 );
 		break;
@@ -252,6 +256,9 @@ int vmMain( int command, int arg0, int arg1, int arg2, int arg3 ) {
 		break;
 	case GAME_GET_CLIENT_SCORE:
 		result = level.clients[arg0].sess.score;
+		break;
+	case GAME_GET_FOG_OPAQUE_DISTSQRD:
+		result = *(int *)&level.fFogOpaqueDistSqrd;
 		break;
 	default:
 		result = -1;
@@ -702,6 +709,7 @@ void G_UpdateCvars( void ) {
 	}
 }
 
+
 /*
 =================
 G_FreeEntities
@@ -738,14 +746,14 @@ void G_InitGame( int levelTime, int randomSeed, int restart, int savepersist ) {
 
 	G_Printf( "------- Game Initialization -------\n" );
 	G_Printf( "gamename: %s\n", GAMEVERSION );
-	G_Printf( "gamedate: %s\n", "Oct  8 2003" );
+	G_Printf( "gamedate: %s\n", "Jan 20 2004" );
 
 	srand( randomSeed );
 	holdrand = trap_Milliseconds();
 
 	Scr_ParseGameTypeList();
 
-	if ( !savepersist ) {
+	if ( !restart || !savepersist ) {
 		G_RegisterCvars();
 	}
 
@@ -1129,6 +1137,8 @@ CheckVote
 ==================
 */
 void CheckVote( void ) {
+	int needed;
+
 	if ( level.voteExecuteTime && level.voteExecuteTime < level.time ) {
 		level.voteExecuteTime = 0;
 		trap_SendConsoleCommand( EXEC_APPEND, va( "%s\n", level.voteString ) );
@@ -1139,11 +1149,12 @@ void CheckVote( void ) {
 	if ( level.time - level.voteTime >= 0 ) {
 		trap_SendServerCommand( -1, 0, "e \"GAME_VOTEFAILED\"" );
 	} else {
-		if ( level.voteYes > level.numVotingClients / 2 ) {
+		needed = level.numVotingClients / 2 + 1;
+		if ( level.voteYes >= needed ) {
 			// execute the command, then remove the vote
 			trap_SendServerCommand( -1, 0, "e \"GAME_VOTEPASSED\"" );
 			level.voteExecuteTime = level.time + 3000;
-		} else if ( level.voteNo >= level.numVotingClients / 2 ) {
+		} else if ( level.voteNo > level.numVotingClients - needed ) {
 			// same behavior as a timeout
 			trap_SendServerCommand( -1, 0, "e \"GAME_VOTEFAILED\"" );
 		} else {
@@ -1154,6 +1165,7 @@ void CheckVote( void ) {
 	level.voteTime = 0;
 	trap_SetConfigstring( CS_VOTE_TIME, "" );
 }
+
 
 /*
 ==================
@@ -1493,6 +1505,7 @@ void G_RunFrame( int levelTime ) {
 
 	// cancel vote if timed out
 	CheckVote();
+
 
 	SendScoreboardMessageToAllIntermissionClients();
 

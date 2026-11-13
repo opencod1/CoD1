@@ -25,8 +25,6 @@ void SV_GetChallenge( netadr_t from ) {
 	int oldest;
 	int oldestTime;
 	challenge_t *challenge;
-	cvar_t      *var;
-	char gameName[MAX_INFO_STRING];
 
 	oldest = 0;
 	oldestTime = 0x7fffffff;
@@ -92,21 +90,210 @@ void SV_GetChallenge( netadr_t from ) {
 								"challengeResponse %i",
 								challenge->challenge );
 		}
-	} else if ( svs.authorizeAddress.type != NA_BAD ) {
-		gameName[0] = 0;
-		var = Cvar_Get( "fs_game", "", CVAR_SYSTEMINFO | CVAR_INIT );
-		if ( var && var->string[0] ) {
-			strcpy( gameName, var->string );
+		return;
+	}
+
+	SV_AuthorizeRequest( from, svs.challenges[i].challenge );
+}
+
+/*
+==================
+SV_AuthorizeRequest
+
+Asks the authorize server to validate the cd key of the client at from
+==================
+*/
+void SV_AuthorizeRequest( netadr_t from, int challenge ) {
+	cvar_t      *fs;
+	char game[MAX_STRING_CHARS];
+
+	if ( svs.authorizeAddress.type == NA_BAD ) {
+		return;
+	}
+
+	game[0] = 0;
+	fs = Cvar_Get( "fs_game", "", CVAR_SYSTEMINFO | CVAR_INIT );
+	if ( fs && fs->string[0] ) {
+		strcpy( game, fs->string );
+	}
+
+	Com_DPrintf( "sending getIpAuthorize for %s\n", NET_AdrToString( from ) );
+
+	NET_OutOfBandPrint( NS_SERVER, svs.authorizeAddress,
+						"getIpAuthorize %i %i.%i.%i.%i %s %i",
+						challenge,
+						from.ip[0], from.ip[1], from.ip[2], from.ip[3],
+						game,
+						Cvar_Get( "sv_allowAnonymous", "0", CVAR_SERVERINFO )->integer );
+}
+
+/*
+==================
+SV_IsTempBannedGuid
+
+A guid kicked for cheating stays out for sv_kickBanTime seconds
+==================
+*/
+qboolean SV_IsTempBannedGuid( int guid ) {
+	unsigned int i;
+
+	if ( !guid ) {
+		return qfalse;
+	}
+
+	for ( i = 0 ; i < MAX_TEMPBANS ; i++ ) {
+		if ( svs.tempBans[i].guid != guid ) {
+			continue;
+		}
+		if ( svs.time - svs.tempBans[i].banTime > sv_kickBanTime->value * 1000 ) {
+			continue;
+		}
+		return qtrue;
+	}
+
+	return qfalse;
+}
+
+qboolean SV_IsBannedGuid( int guid ) {
+	char        *file;
+	char        *text;
+	char        *token;
+	qboolean banned;
+
+	if ( !guid ) {
+		return qfalse;
+	}
+
+	if ( FS_ReadFile( "ban.txt", (void **)&file ) < 0 ) {
+		return qfalse;
+	}
+
+	text = file;
+	banned = qfalse;
+	while ( 1 ) {
+		token = Com_Parse( &text );
+		if ( !token[0] ) {
+			break;
+		}
+		if ( atoi( token ) == guid ) {
+			banned = qtrue;
+			break;
+		}
+		Com_SkipRestOfLine( &text );
+	}
+
+	FS_FreeFile( file );
+
+	return banned;
+}
+
+int SV_FindFreeTempBanSlot( void ) {
+	unsigned int i;
+	int oldest;
+
+	oldest = 0;
+	for ( i = 0 ; i < MAX_TEMPBANS ; i++ ) {
+		if ( !svs.tempBans[i].guid ) {
+			return i;
+		}
+		if ( svs.tempBans[i].banTime < svs.tempBans[oldest].banTime ) {
+			oldest = i;
+		}
+	}
+
+	return oldest;
+}
+
+void SV_BanGuidBriefly( int guid ) {
+	int i;
+
+	i = SV_FindFreeTempBanSlot();
+	svs.tempBans[i].guid = guid;
+	svs.tempBans[i].banTime = svs.time;
+}
+
+void SV_BanClient( client_t *cl ) {
+	fileHandle_t file;
+	char cleanName[64];
+
+	if ( cl->netchan.remoteAddress.type == NA_LOOPBACK ) {
+		SV_SendServerCommand( NULL, 0, "e \"EXE_CANNOTKICKHOSTPLAYER\"" );
+		return;
+	}
+
+	if ( !cl->guid ) {
+		return;
+	}
+
+	if ( SV_IsBannedGuid( cl->guid ) ) {
+		return;
+	}
+
+	if ( FS_FOpenFileByMode( "ban.txt", &file, FS_APPEND ) < 0 ) {
+		return;
+	}
+
+	Q_strncpyz( cleanName, cl->name, sizeof( cleanName ) );
+	Q_CleanStr( cleanName );
+	FS_Printf( file, "%i %s\r\n", cl->guid, cleanName );
+	FS_FCloseFile( file );
+
+	SV_DropClient( cl, "EXE_PLAYERKICKED" );
+	cl->lastPacketTime = svs.time;
+}
+
+void SV_UnbanClient( const char *name ) {
+	int len;
+	int nameLen;
+	int unbanned;
+	qboolean match;
+	char        *file;
+	char        *text;
+	char        *line;
+	char cleanName[64];
+
+	len = FS_ReadFile( "ban.txt", (void **)&file );
+	if ( len < 0 ) {
+		return;
+	}
+
+	Q_strncpyz( cleanName, name, sizeof( cleanName ) );
+	Q_CleanStr( cleanName );
+	nameLen = strlen( cleanName );
+
+	unbanned = 0;
+	text = file;
+	while ( 1 ) {
+		line = text;
+		if ( !Com_Parse( &text )[0] ) {
+			break;
 		}
 
-		Com_DPrintf( "sending getIpAuthorize for %s\n", NET_AdrToString( from ) );
+		while ( *text && *text <= ' ' ) {
+			text++;
+		}
 
-		NET_OutOfBandPrint( NS_SERVER, svs.authorizeAddress,
-							"getIpAuthorize %i %i.%i.%i.%i %s %i",
-							svs.challenges[i].challenge,
-							from.ip[0], from.ip[1], from.ip[2], from.ip[3],
-							gameName,
-							Cvar_Get( "sv_allowAnonymous", "0", CVAR_SERVERINFO )->integer );
+		match = !_strnicmp( text, cleanName, nameLen )
+				&& ( text[nameLen] == '\r' || text[nameLen] == '\n' );
+
+		Com_SkipRestOfLine( &text );
+
+		if ( match ) {
+			// remove the whole line
+			unbanned++;
+			memmove( line, text, len - ( text - file ) + 1 );
+			len -= text - line;
+			text = line;
+		}
+	}
+
+	FS_WriteFile( "ban.txt", file, len );
+	FS_FreeFile( file );
+
+	if ( unbanned ) {
+		Com_Printf( "unbanned %i user(s) named %s\n", unbanned, cleanName );
+	} else {
+		Com_Printf( "no banned user has name %s\n", cleanName );
 	}
 }
 
@@ -152,6 +339,25 @@ void SV_AuthorizeIpPacket( netadr_t from ) {
 		return;
 	}
 	if ( !Q_stricmp( s, "accept" ) ) {
+		svs.challenges[i].guid = atoi( Cmd_Argv( 4 ) );
+		if ( SV_IsBannedGuid( svs.challenges[i].guid ) ) {
+			Com_Printf( "rejected connection from permanently banned GUID %i\n", svs.challenges[i].guid );
+			NET_OutOfBandPrint( NS_SERVER, svs.challenges[i].adr,
+								"error\n\x15You are permanently banned from this server" );
+			memset( &svs.challenges[i], 0, sizeof( svs.challenges[i] ) );
+			return;
+		}
+		if ( SV_IsTempBannedGuid( svs.challenges[i].guid ) ) {
+			Com_Printf( "rejected connection from temporarily banned GUID %i\n", svs.challenges[i].guid );
+			NET_OutOfBandPrint( NS_SERVER, svs.challenges[i].adr,
+								"error\n\x15You are temporarily banned from this server" );
+			memset( &svs.challenges[i], 0, sizeof( svs.challenges[i] ) );
+			return;
+		}
+		// the client may already be connecting on this challenge
+		if ( svs.challenges[i].connected ) {
+			return;
+		}
 		if ( sv_onlyVisibleClients->integer ) {
 			NET_OutOfBandPrint( NS_SERVER, svs.challenges[i].adr,
 								"challengeResponse %i %i", svs.challenges[i].challenge,
@@ -194,6 +400,30 @@ void SV_AuthorizeIpPacket( netadr_t from ) {
 	memset( &svs.challenges[i], 0, sizeof( svs.challenges[i] ) );
 }
 
+void SV_FreeClient( client_t *cl ) {
+	SV_CloseDownload( cl );
+
+	if ( sv.state == SS_GAME ) {
+		VM_Call( vm, GAME_CLIENT_DISCONNECT, cl - svs.clients );
+	}
+
+	SV_SetUserinfo( cl - svs.clients, "" );
+	SV_FreeClientScriptId( cl );
+}
+
+void SV_FreeClients( void ) {
+	int i;
+	client_t    *cl;
+
+	for ( i = 0, cl = svs.clients ; i < sv_maxclients->integer ; i++, cl++ ) {
+		if ( cl->state >= CS_CONNECTED ) {
+			SV_FreeClient( cl );
+		}
+	}
+
+	free( svs.clients );
+}
+
 void SV_DirectConnect( netadr_t from ) {
 	char userinfo[MAX_INFO_STRING];
 	int challengeNum;
@@ -204,6 +434,7 @@ void SV_DirectConnect( netadr_t from ) {
 	int ping;
 	int count;
 	int startIndex;
+	int guid;
 	client_t    *cl;
 	client_t    *newcl;
 	client_t emptyClient;
@@ -217,7 +448,7 @@ void SV_DirectConnect( netadr_t from ) {
 	protocol = atoi( Info_ValueForKey( userinfo, "protocol" ) );
 	if ( protocol != PROTOCOL_VERSION ) {
 		NET_OutOfBandPrint( NS_SERVER, from,
-							"error\nEXE_SERVER_IS_DIFFERENT_VER\x15%s\n", "1.1" );
+							"error\nEXE_SERVER_IS_DIFFERENT_VER\x15%s\n", "1.2" );
 		Com_DPrintf( "    rejected connect from protocol version %i (should be %i)\n",
 					 protocol, PROTOCOL_VERSION );
 		return;
@@ -241,10 +472,12 @@ void SV_DirectConnect( netadr_t from ) {
 		}
 	}
 
+	guid = 0;
 	if ( !NET_IsLocalAddress( from ) ) {
 		for ( i = 0 ; i < MAX_CHALLENGES ; i++ ) {
 			if ( NET_CompareAdr( from, svs.challenges[i].adr )
 				 && challengeNum == svs.challenges[i].challenge ) {
+				guid = svs.challenges[i].guid;
 				break;
 			}
 		}
@@ -253,15 +486,14 @@ void SV_DirectConnect( netadr_t from ) {
 			return;
 		}
 
-		Info_SetValueForKey( userinfo, "ip", NET_AdrToString( from ) );
-
 		if ( svs.challenges[i].firstPing ) {
 			ping = svs.challenges[i].firstPing;
 		} else {
 			ping = svs.time - svs.challenges[i].pingTime;
 			svs.challenges[i].firstPing = ping;
 		}
-		Com_Printf( "Client %i connecting with %i challenge ping\n", i, ping );
+		Com_Printf( "Client %i connecting with %i challenge ping from %s\n", i, ping,
+					NET_AdrToString( from ) );
 		svs.challenges[i].connected = qtrue;
 
 		if ( !Sys_IsLANAddress( from ) ) {
@@ -279,8 +511,6 @@ void SV_DirectConnect( netadr_t from ) {
 				return;
 			}
 		}
-	} else {
-		Info_SetValueForKey( userinfo, "ip", "localhost" );
 	}
 
 	memset( &emptyClient, 0, sizeof( emptyClient ) );
@@ -295,7 +525,7 @@ void SV_DirectConnect( netadr_t from ) {
 			Com_Printf( "%s:reconnect\n", NET_AdrToString( from ) );
 			newcl = cl;
 			if ( cl->state >= CS_CONNECTED ) {
-				SV_FreeClientScriptId( cl );
+				SV_FreeClient( cl );
 			}
 			goto gotnewcl;
 		}
@@ -332,6 +562,7 @@ gotnewcl:
 	newcl->gentity = SV_GentityNum( clientNum );
 	newcl->scriptId = Scr_AllocArray();
 	newcl->challenge = challengeNum;
+	newcl->guid = guid;
 
 	Netchan_Setup( &newcl->netchan, NS_SERVER, from, qport );
 
@@ -351,7 +582,8 @@ gotnewcl:
 	svs.challenges[i].firstPing = 0;
 
 	NET_OutOfBandPrint( NS_SERVER, from, "connectResponse" );
-	Com_DPrintf( "Going from CS_FREE to CS_CONNECTED for %s\n", newcl->name );
+	Com_Printf( "Going from CS_FREE to CS_CONNECTED for %s (num %i guid %i)\n",
+				newcl->name, clientNum, newcl->guid );
 
 	newcl->state = CS_CONNECTED;
 	newcl->nextSnapshotTime = svs.time;
@@ -392,6 +624,7 @@ void SV_DropClient( client_t *drop, const char *reason ) {
 	}
 
 	drop->dropReason = NULL;
+	SV_FreeClient( drop );
 	Com_DPrintf( "Going to CS_ZOMBIE for %s\n", drop->name );
 
 	drop->state = CS_ZOMBIE;
@@ -406,8 +639,6 @@ void SV_DropClient( client_t *drop, const char *reason ) {
 		}
 	}
 
-	SV_CloseDownload( drop );
-
 	if ( Q_stricmp( reason, "EXE_DISCONNECTED" ) ) {
 		SV_SendServerCommand( NULL, 0, "e \"\x15%s^7 \x14%s\"",
 							  drop->name, reason );
@@ -415,20 +646,7 @@ void SV_DropClient( client_t *drop, const char *reason ) {
 
 	Com_Printf( "%i:%s %s\n", (int)( drop - svs.clients ), drop->name, reason );
 
-	if ( drop->download ) {
-		FS_FCloseFile( drop->download );
-		drop->download = 0;
-	}
-
-	if ( sv.state == SS_GAME ) {
-		VM_Call( vm, GAME_CLIENT_DISCONNECT, (int)( drop - svs.clients ) );
-	}
-
 	SV_SendServerCommand( drop, 1, va( "w \"%s\"", reason ) );
-
-	SV_SetUserinfo( (int)( drop - svs.clients ), "" );
-
-	SV_FreeClientScriptId( drop );
 
 	for ( i = 0 ; i < sv_maxclients->integer ; i++ ) {
 		if ( svs.clients[i].state >= CS_CONNECTED ) {
@@ -1055,7 +1273,7 @@ void SV_UserMove( qboolean delta, client_t *cl, msg_t *msg ) {
 	for ( i = 0 ; i < cmdCount ; i++ ) {
 		cmd = &cmds[i];
 		MSG_ReadDeltaUsercmdKey( msg, key, oldcmd, cmd );
-		if ( !VM_Call( vm, 14, cmd->weapon ) ) {
+		if ( !VM_Call( vm, 16, cmd->weapon ) ) {
 			cmd->weapon = (byte)ps->weapon;
 		}
 		oldcmd = cmd;
@@ -1160,6 +1378,9 @@ void SV_ExecuteClientMessage( client_t *cl, msg_t *msg ) {
 		} else if ( cl->messageAcknowledge > cl->gamestateMessageNum ) {
 			Com_DPrintf( "%s : dropped gamestate, resending\n", cl->name );
 			SV_SendClientGameState( cl );
+			if ( net_lanauthorize->integer || !Sys_IsLANAddress( cl->netchan.remoteAddress ) ) {
+				SV_AuthorizeRequest( cl->netchan.remoteAddress, cl->challenge );
+			}
 		}
 		return;
 	}

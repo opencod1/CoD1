@@ -17,29 +17,13 @@
 
 #define MAX_TURRETS                 32
 
-// gentity_t.pTurretInfo points at one of the fixed pool; G_SpawnTurret takes the
-// first free slot and G_FreeTurret releases it
-typedef struct turretInfo_s {
-	int inuse;
-	int flags;                      // 0x100/0x200/0x400 drive the pitch return, 0x800 toggles the teleport bit on the next aim
-	int fireTime;          // msec until it can fire again
-	float arcmin[2];                // pitch, yaw ("toparc", "rightarc"), <= 0
-	float arcmax[2];                // pitch, yaw ("bottomarc", "leftarc"), >= 0
-	float dropPitch;                // -90 until turret_think_init traces for it
-	int stance;                    // weaponFileInfo_t.stance
-	int prevStance;           // -1 none, 0 stand, 1 crouch, 2 prone
-	int fireSndDelay;              // counts the sustained-fire loop down
-	vec3_t userOrigin;           // where the player is put back
-	float pitchCap;
-	byte fireSnd;    // sound alias index
-	byte stopSnd;    // sound alias index
-} turretInfo_t;
 
 turretInfo_t g_turrets[MAX_TURRETS];
 
 byte BG_GetWeaponIndexForName( const char *name );
 
 float AngleSubtract( float a1, float a2 );
+void AnglesSubtract( const vec3_t v1, const vec3_t v2, vec3_t v3 );
 float AngleNormalize180( float angle );
 void AnglesToAxis( const vec3_t angles, vec3_t axis[3] );
 void AxisToAngles( vec3_t axis[3], vec3_t angles );
@@ -236,6 +220,7 @@ static qboolean Turret_FillWeaponParms( gentity_t *self, gentity_t *player,
 	float flashMat[4][4];
 	float playerMat[4][4];
 	vec3_t dir;
+	vec3_t angles;
 	float dist;
 
 	if ( !G_DObjGetWorldTagMatrix( self, "tag_flash", flashMat ) ) {
@@ -250,8 +235,11 @@ static qboolean Turret_FillWeaponParms( gentity_t *self, gentity_t *player,
 		return qfalse;
 	}
 
-	AngleVectors( player->client->ps.viewangles, fireInfo->forward, fireInfo->right,
-				  fireInfo->up );
+	// fire along the barrel, not along the gunner's view
+	angles[0] = self->r.currentAngles[0] + self->s.angles2[0];
+	angles[1] = self->r.currentAngles[1] + self->s.angles2[1];
+	angles[2] = 0;
+	AngleVectors( angles, fireInfo->forward, fireInfo->right, fireInfo->up );
 
 	VectorCopy( fireInfo->forward, fireInfo->gunForward );
 
@@ -506,13 +494,9 @@ turret_clientaim
 Aim the barrel (s.angles2) along the gunner's view, clamped to the turret's arcs.
 ==============
 */
-static void turret_clientaim( gentity_t *player, gentity_t *turret ) {
+static void turret_clientaim( gentity_t *turret, gentity_t *player ) {
 	turretInfo_t *t;
-	vec3_t angles;
-	float aim[2];
-	float diff;
-	qboolean clamped;
-	int i;
+	vec3_t aim;
 
 	t = turret->pTurretInfo;
 
@@ -520,44 +504,35 @@ static void turret_clientaim( gentity_t *player, gentity_t *turret ) {
 	player->client->ps.viewlocked_entNum = turret->s.number;
 	player->client->ps.gunfx = 0;
 
-	clamped = qfalse;
+	AnglesSubtract( player->client->ps.viewangles, turret->r.currentAngles, aim );
 
-	for ( i = 0; i < 2; i++ ) {
-		aim[i] = AngleSubtract( player->client->ps.viewangles[i], turret->r.currentAngles[i] );
-
-		if ( aim[i] > t->arcmax[i] ) {
-			clamped = qtrue;
-			aim[i] = t->arcmax[i];
-		} else if ( aim[i] < t->arcmin[i] ) {
-			clamped = qtrue;
-			aim[i] = t->arcmin[i];
-		}
-
-		diff = AngleSubtract( aim[i], turret->s.angles2[i] );
-		if ( fabs( diff ) > 15.0 ) {
-			clamped = qtrue;
-			if ( diff > 0 ) {
-				aim[i] = turret->s.angles2[i] + 15.0f;
-			} else {
-				aim[i] = turret->s.angles2[i] - 15.0f;
-			}
-		}
+	if ( aim[0] < t->arcmin[0] ) {
+		turret->s.angles2[0] = t->arcmin[0];
+	} else if ( aim[0] > t->arcmax[0] ) {
+		turret->s.angles2[0] = t->arcmax[0];
+	} else {
+		turret->s.angles2[0] = aim[0];
 	}
 
-	turret->s.angles2[0] = aim[0];
-	turret->s.angles2[1] = aim[1];
+	if ( aim[1] < t->arcmin[1] ) {
+		turret->s.angles2[1] = t->arcmin[1];
+	} else if ( aim[1] > t->arcmax[1] ) {
+		turret->s.angles2[1] = t->arcmax[1];
+	} else {
+		turret->s.angles2[1] = aim[1];
+	}
+
 	turret->s.angles2[2] = 0;
+
+	// the arcs go out with the turret so the client clamps the view itself
+	turret->s.leanf = t->arcmax[0];
+	turret->s.origin2[0] = t->arcmax[1];
+	turret->s.origin2[1] = t->arcmin[0];
+	turret->s.origin2[2] = t->arcmin[1];
 
 	if ( t->flags & 0x800 ) {
 		t->flags &= ~0x800;
 		turret->s.eFlags ^= EF_TELEPORT_BIT;
-	}
-
-	if ( clamped ) {
-		angles[2] = 0;
-		angles[0] = aim[0] + turret->r.currentAngles[0];
-		angles[1] = aim[1] + turret->r.currentAngles[1];
-		SetClientViewAngle( player, angles );
 	}
 }
 
@@ -579,7 +554,7 @@ static void turret_track( gentity_t *player, gentity_t *turret ) {
 
 	t = turret->pTurretInfo;
 
-	turret_clientaim( player, turret );
+	turret_clientaim( turret, player );
 	G_PlayerTurretPositionAndBlend( player, turret );
 
 	weapon = BG_GetInfoForWeapon( turret->s.weapon );

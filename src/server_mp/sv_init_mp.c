@@ -2,6 +2,7 @@
 
 #include <string.h>
 #include <stdlib.h>
+#include <ctype.h>
 
 
 int         sv_rollingServerId;
@@ -362,6 +363,26 @@ void SV_FreeArchivedSnapshot( void ) {
 	}
 }
 
+/*
+================
+SV_InitCvar
+
+Remembers the gametype the map is started with, and lets the scripts set
+their serverinfo cvars again
+================
+*/
+void SV_InitCvar( void ) {
+	char    *s;
+
+	Q_strncpyz( sv.gametype, Cvar_VariableString( "g_gametype" ), sizeof( sv.gametype ) );
+	for ( s = sv.gametype ; *s ; s++ ) {
+		*s = tolower( *s );
+	}
+	Cvar_Set( "g_gametype", sv.gametype );
+
+	Cvar_ResetScriptInfo();
+}
+
 void SV_SpawnServer( const char *server ) {
 	int i;
 	int checksum;
@@ -370,9 +391,14 @@ void SV_SpawnServer( const char *server ) {
 	client_t    *client;
 
 	XModelEnforceExist( Cvar_Get( "cl_xmodelcheck", "0", CVAR_ARCHIVE | CVAR_LATCH )->integer );
+	Cvar_Get( "g_gametype", "dm", CVAR_SERVERINFO | CVAR_LATCH );
 
 	if ( Cvar_VariableValue( "sv_running" ) ) {
 		matchState = VM_Call( vm, GAME_GET_SAVE_PERSIST );
+		if ( matchState ) {
+			// keep the gametype the match was started with
+			Cvar_Set( "g_gametype", sv.gametype );
+		}
 
 		for ( i = 0, client = svs.clients ; i < sv_maxclients->integer ; i++, client++ ) {
 			if ( client->state >= CS_PRIMED ) {
@@ -429,6 +455,8 @@ void SV_SpawnServer( const char *server ) {
 			SV_ChangeMaxClients();
 		}
 	}
+
+	SV_InitCvar();
 
 	svs.snapshotEntities = (entityState_t *)Hunk_AllocInternal( sizeof( entityState_t ) * svs.numSnapshotEntities );
 	svs.nextSnapshotEntities = 0;
@@ -509,8 +537,8 @@ void SV_SpawnServer( const char *server ) {
 	cvar_modifiedFlags &= ~CVAR_SYSTEMINFO;
 	SV_SetConfigstring( CS_SYSTEMINFO, systemInfo );
 
-	SV_SetConfigstring( CS_SERVERINFO, Cvar_InfoString( CVAR_SERVERINFO ) );
-	cvar_modifiedFlags &= ~CVAR_SERVERINFO;
+	SV_SetConfigstring( CS_SERVERINFO, Cvar_InfoString( CVAR_SERVERINFO | CVAR_SERVERINFO_NOUPDATE ) );
+	cvar_modifiedFlags &= ~( CVAR_SERVERINFO | CVAR_SERVERINFO_NOUPDATE );
 
 	SV_SetConfig( CS_SCRIPT_KV_BASE, CS_SCRIPT_KV_COUNT, CVAR_WOLFINFO );
 	cvar_modifiedFlags &= ~CVAR_WOLFINFO;
@@ -556,22 +584,19 @@ void SV_Init( void ) {
 
 	sv_allowDownload = Cvar_Get( "sv_allowDownload", "1", CVAR_ARCHIVE );
 
-	sv_master[0] = Cvar_Get( "sv_master1", "codmaster.activision.com", 0 );
-	sv_master[1] = Cvar_Get( "sv_master2", "", CVAR_ARCHIVE );
-	sv_master[2] = Cvar_Get( "sv_master3", "", CVAR_ARCHIVE );
-	sv_master[3] = Cvar_Get( "sv_master4", "", CVAR_ARCHIVE );
-	sv_master[4] = Cvar_Get( "sv_master5", "", CVAR_ARCHIVE );
-
 	sv_reconnectlimit = Cvar_Get( "sv_reconnectlimit", "3", 0 );
 	sv_showloss = Cvar_Get( "sv_showloss", "0", 0 );
 	sv_padPackets = Cvar_Get( "sv_padPackets", "0", 0 );
 	sv_killserver = Cvar_Get( "sv_killserver", "0", 0 );
 	sv_onlyVisibleClients = Cvar_Get( "sv_onlyVisibleClients", "0", 0 );
+	sv_packet_info = Cvar_Get( "sv_packet_info", "0", 0 );
 	sv_showAverageBPS = Cvar_Get( "sv_showAverageBPS", "0", 0 );
+	sv_kickBanTime = Cvar_Get( "sv_kickBanTime", "300", 0 );
 
 	Cvar_Get( "g_complaintlimit", "3", CVAR_ARCHIVE );
 	sv_mapRotation = Cvar_Get( "sv_mapRotation", "", 0 );
 	sv_mapRotationCurrent = Cvar_Get( "sv_mapRotationCurrent", "", 0 );
+	Cvar_Get( "fs_game", "", CVAR_SYSTEMINFO | CVAR_SERVERINFO );
 }
 
 void SV_FinalMessage( const char *message ) {
@@ -593,19 +618,6 @@ void SV_FinalMessage( const char *message ) {
 			SV_SendClientSnapshot( cl );
 		}
 	}
-}
-
-void SV_FreeClients( void ) {
-	int i;
-	client_t    *cl;
-
-	for ( i = 0, cl = svs.clients ; i < sv_maxclients->integer ; i++, cl++ ) {
-		if ( cl->state >= CS_CONNECTED ) {
-			SV_FreeClientScriptId( cl );
-		}
-	}
-
-	free( svs.clients );
 }
 
 void SV_Shutdown( const char *finalmsg ) {

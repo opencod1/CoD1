@@ -95,18 +95,6 @@
      50
     ],
     [
-     "VirtualQuery",
-     861
-    ],
-    [
-     "GetSystemInfo",
-     424
-    ],
-    [
-     "VirtualProtect",
-     859
-    ],
-    [
      "GetOEMCP",
      380
     ],
@@ -157,6 +145,18 @@
     [
      "RaiseException",
      643
+    ],
+    [
+     "VirtualQuery",
+     861
+    ],
+    [
+     "GetSystemInfo",
+     424
+    ],
+    [
+     "VirtualProtect",
+     859
     ],
     [
      "GetEnvironmentStringsW",
@@ -2434,6 +2434,21 @@
   [
    "name",
    "KERNEL32.dll",
+   "VirtualProtect"
+  ],
+  [
+   "name",
+   "KERNEL32.dll",
+   "GetSystemInfo"
+  ],
+  [
+   "name",
+   "KERNEL32.dll",
+   "VirtualQuery"
+  ],
+  [
+   "name",
+   "KERNEL32.dll",
    "RaiseException"
   ],
   [
@@ -2495,21 +2510,6 @@
    "name",
    "KERNEL32.dll",
    "GetOEMCP"
-  ],
-  [
-   "name",
-   "KERNEL32.dll",
-   "VirtualProtect"
-  ],
-  [
-   "name",
-   "KERNEL32.dll",
-   "GetSystemInfo"
-  ],
-  [
-   "name",
-   "KERNEL32.dll",
-   "VirtualQuery"
   ],
   [
    "name",
@@ -2609,7 +2609,7 @@
  ],
  "thunk_runs": [
   {
-   "start": "0x524d20",
+   "start": "0x526570",
    "thunks": [
     [
      "WINMM.dll",
@@ -2958,7 +2958,7 @@
    ]
   },
   {
-   "start": "0x524f30",
+   "start": "0x526780",
    "thunks": [
     [
      "mss32.dll",
@@ -2967,7 +2967,7 @@
    ]
   },
   {
-   "start": "0x524f50",
+   "start": "0x5267a0",
    "thunks": [
     [
      "mss32.dll",
@@ -3436,7 +3436,7 @@
    ]
   },
   {
-   "start": "0x5322a6",
+   "start": "0x533d76",
    "thunks": [
     [
      "KERNEL32.dll",
@@ -3445,7 +3445,7 @@
    ]
   },
   {
-   "start": "0x536e30",
+   "start": "0x538690",
    "thunks": [
     [
      "KERNEL32.dll",
@@ -3653,6 +3653,18 @@
     ],
     [
      "KERNEL32.dll",
+     "VirtualProtect"
+    ],
+    [
+     "KERNEL32.dll",
+     "GetSystemInfo"
+    ],
+    [
+     "KERNEL32.dll",
+     "VirtualQuery"
+    ],
+    [
+     "KERNEL32.dll",
      "RaiseException"
     ],
     [
@@ -3702,18 +3714,6 @@
     [
      "KERNEL32.dll",
      "GetOEMCP"
-    ],
-    [
-     "KERNEL32.dll",
-     "VirtualProtect"
-    ],
-    [
-     "KERNEL32.dll",
-     "GetSystemInfo"
-    ],
-    [
-     "KERNEL32.dll",
-     "VirtualQuery"
     ],
     [
      "KERNEL32.dll",
@@ -3782,7 +3782,7 @@
    ]
   },
   {
-   "start": "0x538bce",
+   "start": "0x53a42e",
    "thunks": [
     [
      "KERNEL32.dll",
@@ -3803,8 +3803,8 @@
   {
    "after": null,
    "runs": [
-    "0x524d20",
-    "0x524f50"
+    "0x526570",
+    "0x5267a0"
    ],
    "thunks": [
     [
@@ -4615,13 +4615,12 @@
      "SHELL32.dll",
      "ShellExecuteA"
     ]
-   ],
-   "note": "thunks for the program's own references (first library pass). Retail's mss32.lib also contributed a code member between 0x524f24 and 0x524f50 (a 16-aligned jmp [AIL_shutdown] and MSS_auto_cleanup, which the tree has as snd_miles.obj's MSS_ShutdownAtExit / MSS_auto_cleanup); without it the second run follows the first directly"
+   ]
   },
   {
    "after": "string.obj",
    "runs": [
-    "0x536e30"
+    "0x538690"
    ],
    "thunks": [
     [
@@ -4830,6 +4829,18 @@
     ],
     [
      "KERNEL32.dll",
+     "VirtualProtect"
+    ],
+    [
+     "KERNEL32.dll",
+     "GetSystemInfo"
+    ],
+    [
+     "KERNEL32.dll",
+     "VirtualQuery"
+    ],
+    [
+     "KERNEL32.dll",
      "RaiseException"
     ],
     [
@@ -4879,18 +4890,6 @@
     [
      "KERNEL32.dll",
      "GetOEMCP"
-    ],
-    [
-     "KERNEL32.dll",
-     "VirtualProtect"
-    ],
-    [
-     "KERNEL32.dll",
-     "GetSystemInfo"
-    ],
-    [
-     "KERNEL32.dll",
-     "VirtualQuery"
     ],
     [
      "KERNEL32.dll",
@@ -4956,13 +4955,12 @@
      "GDI32.dll",
      "GetDeviceGammaRamp"
     ]
-   ],
-   "note": "second pass: the LIBCMT members' imports and the program imports first referenced from members pulled in pass 1; retail has libcpmt's std::_String_base::_Xran/_Xlen (0x536db0-0x536e2f) between setmode.obj and these"
+   ]
   },
   {
    "after": "w_cmp.obj",
    "runs": [
-    "0x538bce"
+    "0x53a42e"
    ],
    "thunks": [
     [
@@ -4977,8 +4975,7 @@
      "KERNEL32.dll",
      "IsBadCodePtr"
     ]
-   ],
-   "note": "third pass (wsetenv/unhandld members' imports); the LIBCMT members LTCG code generation asked for (ftol2, pow, ...) follow"
+   ]
   }
  ],
  "retail_hint_dlls": [
@@ -4999,11 +4996,11 @@
  "extra_imports": [],
  "extra_thunks": [],
  "extra_thunks_after": null,
+ "notes": "extra_imports: none (r36 whole-file lane: the tree-only scaffolding qcommon/crashreport.c, hangwatch.c, main.c and win32/win_diagtrap.c is in exe_layout_l1.json exclude_sources, so the import tables are exactly retail's; a tree-only import would be appended to its DLL's table and its thunk put after extra_thunks_after). retail_hint_dlls: hints taken from retail's table because the tree's import library for that DLL is a .def-made stand-in; DDRAW.DLL too: tools/vc7/ddraw.def can only give LIB 7's 'no prefix' entries (DirectDrawCreateEx@16, hints 1 and 3), which would import the decorated names; the generated table imports DirectDrawCreateEx / DirectDrawEnumerateExA with retail's hints 9 and 11. extra_thunks_after (integration 2026-10-13): the tree-only thunks follow the last crt_late member (87except.obj) in their own object instead of ending wave 3, so the LATE members keep wave 3's delta and __87except is not the last code before .text$x (the reviewed comparator spans a tree function to the next map symbol; tools004 pairs sub_53B64B with __87except, length \"symbol\") library_objects (r44 wf_text): retail's MSS_ShutdownAtExit / MSS_auto_cleanup (0x524f30 / 0x524f40) are RAD mss32.lib's static member, laid out between the first wave's two thunk runs; tools/vc7/mss32_auto.c is compiled without /GL (exe_layout.py library_object) and linked there.",
  "library_objects": [
   {
    "source": "mss32_auto.c",
-   "before_run": "0x524f50"
+   "before_run": "0x5267a0"
   }
- ],
- "notes": "extra_imports: none (r36 whole-file lane: the tree-only scaffolding qcommon/crashreport.c, hangwatch.c, main.c and win32/win_diagtrap.c is in exe_layout_l1.json exclude_sources, so the import tables are exactly retail's; a tree-only import would be appended to its DLL's table and its thunk put after extra_thunks_after). retail_hint_dlls: hints taken from retail's table because the tree's import library for that DLL is a .def-made stand-in; DDRAW.DLL too: tools/vc7/ddraw.def can only give LIB 7's 'no prefix' entries (DirectDrawCreateEx@16, hints 1 and 3), which would import the decorated names; the generated table imports DirectDrawCreateEx / DirectDrawEnumerateExA with retail's hints 9 and 11. extra_thunks_after (integration 2026-10-13): the tree-only thunks follow the last crt_late member (87except.obj) in their own object instead of ending wave 3, so the LATE members keep wave 3's delta and __87except is not the last code before .text$x (the reviewed comparator spans a tree function to the next map symbol; tools004 pairs sub_53B64B with __87except, length \"symbol\") library_objects (r44 wf_text): retail's MSS_ShutdownAtExit / MSS_auto_cleanup (0x524f30 / 0x524f40) are RAD mss32.lib's static member, laid out between the first wave's two thunk runs; tools/vc7/mss32_auto.c is compiled without /GL (exe_layout.py library_object) and linked there."
+ ]
 }

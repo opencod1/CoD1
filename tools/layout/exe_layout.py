@@ -19,6 +19,17 @@ Manifest keys used here besides dll_layout's ("functions", "crt_order", "link_or
   place_storage      zero-initialised objects at their retail addresses (dll_storage.py with
                      tools/layout/exe_storage.json; discovery/resolution: tools/layout/wf_storage.py).
                      A full --build plans every unit; --only/--link reuse that plan (CachedStorage)
+  storage_manifest   the storage manifest dll_storage.py reads (default tools/layout/exe_storage.json;
+                     the 1.1 manifest exe_layout_l1_1.1.json names exe_storage_1.1.json)
+  text_pads          naked int3 functions standing for retail code the tree lacks (1.5: the
+                     PunkBuster objects and the PunkBuster functions of other units), so that the
+                     code after them keeps its retail address (text_pad; tools/layout/exe_manifest.py pads)
+  pad_literals       {"<obj>|<pad name>" | "<obj>|before:<function>": [length | string]}: literals the missing code had, emitted
+                     by the pad (16-byte functions returning them) so .rdata keeps retail's layout
+  moved_definitions  {obj: [{from, to, before}]}: a file-scope definition emitted just before another
+                     function (its initialiser's literals follow front-end order)
+"crt_order" entries "libwww:<member>" are the W3C libwww library's members (build.py libwww(); 1.5).
+The 1.5 manifest is tools/layout/exe_layout_l1.json (the default); tools/layout/exe_manifest.py derives it.
 A few C++ units keep top-level extern "C" blocks (stringed_hooks, stringed_unassigned);
 split_functions sees through them so they are ordered like the C units (each moved definition keeps
 its C linkage).
@@ -115,9 +126,186 @@ def initialiser_literals(chunk):
     return False
 
 
+def text_pad(pad):
+    """manifest "text_pads" {obj: [{"before" | "after": function, "occ": n, "size": bytes, "name": symbol}]}:
+    a naked function of `size` int3 bytes emitted before/after that definition of the unit. It stands
+    for retail code the tree does not have (the PunkBuster objects at 0x4B5440..0x4B7FD0 in 1.5, the
+    PunkBuster calls of a few functions), so the code after it keeps its retail addresses. `size` is a
+    multiple of 16 (LTCG starts every function on a 16-byte boundary); the bytes are not retail's.
+    Optional keys:
+      "section"  the code section (".text$yc" / ".text$yd": C++ static initializers / atexit
+                 destructors), emitted under #pragma code_seg;
+      "literal"  the length of a string literal the missing code had (with its NUL; a multiple of 4):
+                 a 16-byte function returning a unique literal of that length leads the pad, so the
+                 literal block of .rdata keeps retail's layout (each unit's literals are laid out in
+                 reverse front-end order, units in reverse link order);
+      "literals" several: a length (a unique literal), or a string from the tree's own sources that
+                 the missing code shared with other code (its COMDAT then sits where retail's does);
+                 the manifest's "pad_literals" {"<obj>|<pad name>" or "<obj>|before:<function>": [...]}
+                 supplies them too, so they survive a recomputation of the pads (exe_manifest.py pads);
+      "crt_xcu"  the number of .CRT$XCU slots (dynamic initializers) the missing code had: NULL
+                 entries (_initterm skips them) under __declspec(allocate)."""
+    if pad["size"] % 16:
+        raise ValueError("text pad %s: size %d is not a multiple of 16" % (pad["name"], pad["size"]))
+    out = []
+    asm = []
+    if pad.get("crt_xcu"):
+        # read/write like the compiler's own .CRT$XCU contributions (a read-only one becomes a section
+        # of its own); unreferenced data is dropped under /LTCG, so the pad's code names it
+        out.append('#pragma data_seg(".CRT$XCU")')
+        out.append('%svoid *%sInitializers[%d] = { 0 };' % ('extern "C" ' if pad.get("cplusplus") else "", pad["name"], pad["crt_xcu"]))
+        out.append('#pragma data_seg()')
+        asm.append("\t__asm mov eax, offset %sInitializers" % pad["name"])   # 5 bytes
+    if pad.get("section"):
+        out.append('#pragma code_seg("%s")' % pad["section"])
+    size = pad["size"]
+    for k, ref in enumerate(pad.get("refs", [])):
+        # front-end position of a literal whose function another pad holds (orphan_literals)
+        out.append('static const char *%sRef%d(void)\n{\n\treturn "%s";\n}' % (pad["name"], k, ref["c"]))
+    literals = ([pad["literal"]] if pad.get("literal") else []) + list(pad.get("literals", []))
+    for k, literal in enumerate(literals):
+        if isinstance(literal, dict):
+            literal = literal["c"]
+        elif isinstance(literal, int):
+            n = literal - 1
+            if n < len(pad["name"]) + 10:
+                # too short to carry the pad's name: identical literals share one COMDAT, so a
+                # truncated name ("Ret") could merge with another pad's or the tree's own literal
+                import zlib
+                h = zlib.crc32(("%s%d" % (pad["name"], k)).encode())
+                literal = "\\x7f" + "".join("\\x%02x" % (0x80 + ((h >> (5 * i)) & 0x3f)) for i in range(n - 1))
+            else:
+                literal = (pad["name"] + "_literal%d_" % k).ljust(n, "_")[:n]
+        else:
+            literal = literal.replace("\\", "\\\\").replace("\n", "\\n").replace('"', '\\"')
+        out.append('const char *__cdecl %sLiteral%d(void)\n{\n\treturn "%s";\n}' % (pad["name"], k, literal))
+        size -= 16
+    if size < 0:
+        raise ValueError("text pad %s: its literals need %d bytes of code" % (pad["name"], 16 * len(literals)))
+    if size:
+        body = "\n".join(asm + ["\t__asm _emit 0xCC"] * (size - 5 * len(asm)))
+        out.append("__declspec(naked) void __cdecl %s(void)\n{\n%s\n}" % (pad["name"], body))
+    for k in range(pad.get("units", 0)):
+        # an empty naked function: no code bytes, two LTCG symbol units (pad_units)
+        out.append("__declspec(naked) void __cdecl %sUnit%d(void)\n{\n}" % (pad["name"], k))
+    if pad.get("section"):
+        out.append("#pragma code_seg()")
+    return "\n" + "\n".join(out) + "\n"
+
+
+def unit_pads(obj, units, pads):
+    """manifest "pad_units" {"<obj>|before:<function>" | "<obj>|after:<function>": n}: n empty naked
+    functions at that anchor.  They stand for the LTCG symbol units of the PunkBuster code the tree
+    lacks (its functions, literals and first references to the PunkBuster API in the engine units),
+    which retail numbers before the units that follow: VC7 breaks some scheduling and register ties by
+    those numbers (tools/layout/tie_probe.py), so the counts are fitted to retail's tie states at the
+    boundaries after each anchor.  Two units per function, no code bytes."""
+    for key, n in units.items():
+        if not key.startswith(obj + "|"):
+            continue
+        where, name = key.split("|", 1)[1].split(":", 1)
+        pad = {where: name, "occ": 0, "size": 0, "name": "PbSymbolUnits_" + name, "units": n}
+        pads.setdefault((name, 0, where == "before"), []).append(pad)
+
+
+def orphan_literals(obj, extra, pads, order):
+    """pad_literals whose anchor ("<obj>|before:<function>") has no pad any more, because the tree's
+    code around it reached retail's length: a literal still has to come at the anchor in the unit's
+    front-end order (its .rdata slot), but there are no code bytes there for its function.  The
+    anchor gets an uncalled static function returning the literal (front-end order; LTCG emits no
+    code for it and it numbers no units), and the next pad of the unit in emitted order returns the
+    same literal."""
+    anchors = [(k.split("|", 1)[1].split(":", 1), v) for k, v in extra.items() if k.startswith(obj + "|")]
+    taken = {(p.get("before") or p.get("after"), "before" in p) for ps in pads.values() for p in ps}
+    for (where, name), literals in anchors:
+        if where == "in":
+            # "<obj>|in:<function>|<source text>": the literals sit inside the function, where the
+            # missing code used them (in_body_literals); the next pad after the function returns them
+            name, snippet = name.split("|", 1)
+            texts = orphan_texts(in_body_tag(name, snippet), literals)
+            host = next_pad(pads, order, name, False)
+            if not host:
+                raise ValueError("pad literal %s|in:%s has no pad to host it" % (obj, name))
+            host[0] = dict(host[0], literals=list(host[0].get("literals", [])) + texts)
+            continue
+        if where not in ("before", "after") or (name, where == "before") in taken:
+            continue
+        if not any(n == name for n, _ in order):
+            continue
+        host = next_pad(pads, order, name, False)
+        if not host:
+            raise ValueError("pad literal %s|%s:%s has no pad to host it" % (obj, where, name))
+        tag = "PadLiteral_" + name
+        texts = orphan_texts(tag, literals)
+        decl = {"before" if where == "before" else "after": name, "occ": 0, "size": 0, "name": tag, "refs": texts}
+        pads.setdefault((name, 0, where == "before"), []).append(decl)
+        host[0] = dict(host[0], literals=list(host[0].get("literals", [])) + texts)
+
+
+def orphan_texts(tag, literals):
+    """unique literals of the given lengths (with their NUL) for an orphan pad literal"""
+    import zlib
+    texts = []
+    for k, literal in enumerate(literals):
+        if not isinstance(literal, int):
+            raise ValueError("orphan pad literal %s: only lengths are supported" % tag)
+        h = zlib.crc32(("%s%d" % (tag, k)).encode())
+        texts.append({"c": "\\x7f" + "".join("\\x%02x" % (0x80 + ((h >> (5 * i)) & 0x3f)) for i in range(literal - 2))})
+    return texts
+
+
+def in_body_tag(name, snippet):
+    import zlib
+    return "PadLiteral_%s_%08x" % (name, zlib.crc32(snippet.encode()))
+
+
+def next_pad(pads, order, name, before):
+    """the pads of the first anchor after a definition in emitted order (or its own "before" pad)"""
+    position = next(i for i, (n, _) in enumerate(order) if n == name)
+    for i in range(position, len(order)):
+        for b in ((True, False) if i > position or before else (False,)):
+            if (order[i][0], order[i][1], b) in pads:
+                return pads[(order[i][0], order[i][1], b)]
+    return None
+
+
+def in_body_literals(obj, text, extra):
+    """pad_literals "<obj>|in:<function>|<source text>": `(void)"<literal>";` statements after that text in
+    the function's body (in the generated unit only).  They emit no code or data; they put the literals
+    where the missing code first used them in the unit's front-end order, so .rdata keeps retail's
+    literal layout (orphan_literals gives them a referencing function in the next pad)."""
+    for key, literals in extra.items():
+        if not key.startswith(obj + "|in:"):
+            continue
+        name, snippet = key.split("|in:", 1)[1].split("|", 1)
+        texts = orphan_texts(in_body_tag(name, snippet), literals)
+        definitions = [f for f in split_functions(text) if f[2] == name]
+        if len(definitions) != 1:
+            raise ValueError("pad literal %s: ambiguous definition" % key)
+        start, end, _, brace, _ = definitions[0]
+        body = text[brace:end]
+        if body.count(snippet) != 1:
+            raise ValueError("pad literal %s: the source text no longer matches" % key)
+        refs = "".join('\n\t(void)"%s";' % t["c"] for t in texts)
+        text = text[:brace] + body.replace(snippet, snippet + refs) + text[end:]
+    return text
+
+
 class Executable(dll_layout.Module):
     def __init__(self):
         super().__init__("exe")
+        self.emitted_order = {}
+        # the manifest of the patch in tools/layout/VERSION (1.5); the 1.1 one is exe_layout_l1_1.1.json
+        self.manifest_path = dll_layout.HERE / "exe_layout_l1.json"
+        self.manifest = json.loads(self.manifest_path.read_text())
+
+    def use_manifest(self, path):
+        """Select another layout manifest (--manifest). Its "storage_manifest" names the storage
+        manifest dll_storage.py reads (default tools/layout/exe_storage.json)."""
+        self.manifest_path = Path(path).resolve()
+        self.manifest = json.loads(self.manifest_path.read_text())
+        if self.manifest.get("storage_manifest"):
+            os.environ["VC7_STORAGE_MANIFEST"] = str(dll_layout.HERE / self.manifest["storage_manifest"])
 
     def exclude_sources(self):
         """Drop the manifest's "exclude_sources" (project paths) from this build: tree-only units
@@ -143,8 +331,22 @@ class Executable(dll_layout.Module):
             if body.count(edit["from"]) != 1:
                 raise ValueError("Candidate source no longer matches: " + name)
             text = text[:brace] + body.replace(edit["from"], edit["to"]) + text[end:]
+        text = in_body_literals(obj, text, self.manifest.get("pad_literals", {}))
+        # "moved_definitions" {obj: [{from, to, before}]}: a file-scope definition whose initialiser's
+        # string literals retail emits elsewhere in the unit's front-end order (its literals then sit
+        # elsewhere in .rdata): `from` (the definition) becomes `to` (a declaration) in place and is
+        # emitted just before the definition of function `before` (after every body without it)
+        trailing, moved = [], {}
+        for edit in self.manifest.get("moved_definitions", {}).get(obj, []):
+            if text.count(edit["from"]) != 1:
+                raise ValueError("moved definition no longer matches in " + obj)
+            text = text.replace(edit["from"], edit["to"])
+            if edit.get("before"):
+                moved.setdefault(edit["before"], []).append("\n" + edit["from"] + "\n")
+            else:
+                trailing.append("\n" + edit["from"] + "\n")
         if obj in self.manifest.get("retain_source_order", []):
-            return text, 0
+            return text + "".join(trailing), 0
         if obj == "buildNumber_mp.obj" and self.manifest.get("build_stamp_constants"):
             string = r'"(?:\\.|[^"\\])*"'
             call = re.search(r'sprintf\(\s*buildnum\s*,\s*(' + string +
@@ -167,19 +369,34 @@ class Executable(dll_layout.Module):
             # the headers define them: neither ordered nor counted in the manifest's occurrences.
             functions = [f for f in functions if not system_header_at(text, f[0])]
         entries = {(x["name"], x["occ"]): x for x in self.manifest.get("functions", {}).get(obj, [])}
-        occ, ordered, previous = {}, [], -1
+        occ, ordered, previous, source_occurrence = {}, [], -1, {}
         for index, (a, e, name, brace, state) in enumerate(functions):
             occurrence = occ.get(name, 0)
             occ[name] = occurrence + 1
+            source_occurrence[index] = occurrence
             entry = entries.get((name, occurrence))
             address = int(entry["raddr"], 16) if entry and entry.get("raddr") else previous
             key = (address, 0 if entry and entry.get("raddr") else 1, index)
             ordered.append((key, (a, e, name, brace, state)))
             previous = address
         ordered.sort()
+        # the emitted definition order, (name, occurrence in the source), for exe_manifest.py pads
+        self.emitted_order[obj] = [(f[2], source_occurrence[key[2]]) for key, f in ordered]
         rank = {key[2]: r for r, (key, _) in enumerate(ordered)}
         defaults = {"opt_p": "on" if "/Op" in self.file_flags(source) else "off", "auto_inline": "on"}
         blocks = c_linkage_blocks(text)[1]
+        pads = {}
+        extra = self.manifest.get("pad_literals", {})
+        for pad in self.manifest.get("text_pads", {}).get(obj, []):
+            # keyed by the pad's name or by its anchor ("<obj>|before:<function>"), which survives a
+            # recomputation of the pads (the computed pads are named by their retail address)
+            anchor_key = "%s|%s:%s" % (obj, "before" if "before" in pad else "after", pad.get("before") or pad.get("after"))
+            for key in (obj + "|" + pad["name"], anchor_key):
+                if key in extra:
+                    pad = dict(pad, literals=list(pad.get("literals", [])) + extra[key])
+            pads.setdefault((pad.get("before") or pad.get("after"), pad.get("occ", 0), "before" in pad), []).append(pad)
+        orphan_literals(obj, extra, pads, self.emitted_order[obj])
+        unit_pads(obj, self.manifest.get("pad_units", {}), pads)
         pieces, position, emitted = [], 0, 0
 
         def bodies(lo, hi, at=None):
@@ -191,12 +408,16 @@ class Executable(dll_layout.Module):
                 pieces.append('\n#pragma optimize("",on)\n#pragma optimize("p",%s)\n#pragma auto_inline(on)\n' % defaults["opt_p"])
                 pieces.append(dll_layout.pragma_text(state) + "\n")
                 linkage = any(lo_ <= a < hi_ for lo_, hi_ in blocks)
+                k = source_occurrence[key[2]]
+                pieces.extend(text_pad(p) for p in pads.get((name, k, True), []))
+                pieces.extend(moved.pop(name, []))
                 if linkage:
                     pieces.append('extern "C" {\n' + text[a:e] + '\n}')
                 elif inside:
                     pieces.append('extern "C++" {\n' + text[a:e] + '\n}')
                 else:
                     pieces.append(text[a:e])
+                pieces.extend(text_pad(p) for p in pads.get((name, k, False), []))
 
         # String literals are COMDATs emitted in reverse front-end order, so the literals of a
         # file-scope initialiser belong between the bodies around it.  Before a declaration chunk
@@ -235,13 +456,23 @@ class Executable(dll_layout.Module):
                 pieces.append(prototype + ";\n")
             position = e
         bodies(emitted, len(ordered))
+        pieces.extend(trailing + [d for ds in moved.values() for d in ds])
         moved = sum(key[2] != index for index, (key, _) in enumerate(ordered))
         return "".join(pieces), moved
 
     # crt_order prefix -> (library, subdirectory of crt/, map tag)
     CRT_LIBRARIES = {"": ("LIBCMT.LIB", "", "LIBCMT:"),
                      "libcpmt:": ("LIBCPMT.LIB", "libcpmt", "libcpmt:"),
-                     "oldnames:": ("OLDNAMES.LIB", "oldnames", "OLDNAMES:")}
+                     "oldnames:": ("OLDNAMES.LIB", "oldnames", "OLDNAMES:"),
+                     "libwww:": ("libwww.lib", "libwww", "libwww:")}
+
+    def crt_archive(self, prefix, name):
+        """the archive of a crt_order prefix: the VC7 libraries, or (1.5, "libwww:<member>") the W3C
+        libwww static library build.py builds into build/$VC7_TAG/implib (not /GL: its members are
+        linked as plain objects in retail's library-search order)"""
+        if prefix == "libwww:":
+            return Path(vc7.libwww(vc7.env(), 6))
+        return Path(vc7.TOOLCHAIN) / "lib" / name
 
     @classmethod
     def crt_library(cls, entry):
@@ -264,7 +495,7 @@ class Executable(dll_layout.Module):
                 continue
             sub = dest / subdir
             sub.mkdir(exist_ok=True)
-            archive = Path(vc7.TOOLCHAIN) / "lib" / name
+            archive = self.crt_archive(prefix, name)
             pdb = sub / archive.with_suffix(".pdb").name.lower()
             if archive.with_suffix(".PDB").exists() and not pdb.exists():  # debug info for the members
                 dll_layout.shutil.copy2(archive.with_suffix(".PDB"), pdb)
@@ -339,6 +570,8 @@ class Executable(dll_layout.Module):
             return name, "libcpmt:"
         if p.parent.name.lower() == "oldnames":
             return name, "OLDNAMES:"
+        if p.parent.name.lower() == "libwww":
+            return name, "libwww:"
         if name.startswith("oldnames_"):
             return name[len("oldnames_"):], "OLDNAMES:"
         return self.crt_member(path), "LIBCMT:"
@@ -414,6 +647,13 @@ class Executable(dll_layout.Module):
 
     def link(self):
         vc7.implibs(vc7.env())
+        if self.emitted_order:
+            # per unit, the definitions in the order the generated source emits them (an incremental
+            # --only build updates the units it compiled)
+            path = self.work / "emitted_order.json"
+            order = json.loads(path.read_text()) if path.exists() else {}
+            order.update(self.emitted_order)
+            path.write_text(json.dumps(order, indent=0))
         target = dll_layout.OUT / self.target
         stem = target.with_suffix("")
         options = ["/nologo", "/LTCG", "/DEBUG", "/PDB:%s.pdb" % stem,
@@ -558,8 +798,7 @@ def main():
     args = parser.parse_args()
     module = Executable()
     if args.manifest:
-        module.manifest_path = args.manifest.resolve()
-        module.manifest = json.loads(module.manifest_path.read_text())
+        module.use_manifest(args.manifest)
     module.exclude_sources()
     os.environ["VC7_STORAGE"] = "1" if args.discover_storage or module.manifest.get("place_storage") else "0"
     if module.manifest.get("place_storage") and (args.only or args.link):

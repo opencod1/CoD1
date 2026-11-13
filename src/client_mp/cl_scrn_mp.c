@@ -167,8 +167,9 @@ void SCR_DrawConsoleString( int x, int y, const void *text, const float *color, 
 }
 
 void SCR_DrawDemoRecording( void ) {
-	char string[1024];
-	int  pos;
+	char   string[1024];
+	vec4_t color;
+	int    pos;
 
 	if ( !clc.demorecording )
 		return;
@@ -176,7 +177,8 @@ void SCR_DrawDemoRecording( void ) {
 	pos = FS_FTell( clc.demofile );
 	sprintf( string, "RECORDING %s: %ik", clc.demoName, pos / 1024 );
 
-	SCR_DrawSmallStringExt( string, g_color_table[7], 5, 470 );
+	CL_LookupColor( COLOR_WHITE, color );
+	re_Text_Paint( 5.0f, 479.0f, 5, 1.0f / 3.0f, color, string, 8.0f, 0, 0 );
 }
 
 void SCR_DebugGraph( float value, int color ) {
@@ -194,12 +196,14 @@ void SCR_DrawDebugGraph( void ) {
 	int    a, x, y, w, h;
 	float v;
 	float  fh;
+	vec4_t color;
 
 	w = cls.glconfig.vidWidth;
 	x = 0;
 	y = cls.glconfig.vidHeight;
 
-	re.SetColor( g_color_table[0] );
+	CL_LookupColor( COLOR_BLACK, color );
+	re.SetColor( color );
 	fh = (float)cl_graphheight->integer;
 	re.StretchPic( x, (float)y - fh, w, fh, 0.0f, 0.0f, 0.0f, 0.0f, cls.whiteShader );
 	re.SetColor( NULL );
@@ -307,7 +311,7 @@ void CL_CubeMapShot_f( void ) {
 
 	for ( i = 1; i <= 6; i++ ) {
 		re.BeginFrame( 0 );
-		VM_Call( cgvm, CG_DRAW_ACTIVE_FRAME, cl.serverTime, 0, clc.demoplaying, i, size );
+		VM_Call( cgvm, CG_DRAW_ACTIVE_FRAME, cl.serverTime, 0, clc.demoplaying, i, size, qtrue );
 		re.EndFrame( NULL, NULL );
 		re_CubemapShot( va( "env/%s%s.tga", basefilename, cl_cubemapFaceSuffixes[i - 1] ),
 		                size, i, n0, n1 );
@@ -335,11 +339,14 @@ This will be called twice if rendering in stereo mode
 =====================
 */
 static void SCR_DrawScreenField( int stereoFrame ) {
+	vec4_t color;
+
 	re.BeginFrame( stereoFrame );
 
 	if ( cls.state != CA_ACTIVE ) {
 		if ( cls.glconfig.vidWidth * 480 > cls.glconfig.vidHeight * 640 ) {
-			re.SetColor( g_color_table[0] );
+			CL_LookupColor( COLOR_BLACK, color );
+			re.SetColor( color );
 			re.StretchPic( 0.0f, 0.0f, cls.glconfig.vidWidth, cls.glconfig.vidHeight,
 			                   0.0f, 0.0f, 0.0f, 0.0f, cls.whiteShader );
 			re.SetColor( NULL );
@@ -377,14 +384,35 @@ static void SCR_DrawScreenField( int stereoFrame ) {
 
 		case CA_LOADING:
 		case CA_PRIMED:
-			CL_CGameRendering( stereoFrame );
+			CL_CGameRendering( stereoFrame, qtrue );
 			VM_Call( uivm, UI_REFRESH, cls.realtime );
 			VM_Call( uivm, UI_DRAW_CONNECT_SCREEN, qtrue );
 			break;
 
 		case CA_ACTIVE:
-			CL_CGameRendering( stereoFrame );
+			CL_CGameRendering( stereoFrame, qtrue );
 			SCR_DrawDemoRecording();
+			break;
+
+		default:
+			Com_Error( ERR_FATAL, "\x15SCR_DrawScreenField: bad cls.state" );
+			break;
+		}
+	} else {
+		/* a fullscreen menu covers the scene: the cgame still runs its frame but draws nothing */
+		switch ( cls.state ) {
+		case CA_DISCONNECTED:
+		case CA_CONNECTING:
+		case CA_CHALLENGING:
+		case CA_CONNECTED:
+		case CA_CINEMATIC:
+		case CA_LOGO:
+			break;
+
+		case CA_LOADING:
+		case CA_PRIMED:
+		case CA_ACTIVE:
+			CL_CGameRendering( stereoFrame, qfalse );
 			break;
 
 		default:

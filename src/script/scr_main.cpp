@@ -14,6 +14,9 @@
 
 int scr_developer;
 int scr_developer_script;
+#ifndef SINGLEPLAYER
+int scr_abort_on_error;
+#endif
 unsigned char g_animtree_loading;
 unsigned char g_script_loading;
 unsigned short         *g_canonicalStrings;

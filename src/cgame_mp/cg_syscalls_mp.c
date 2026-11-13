@@ -402,6 +402,10 @@ int trap_Key_GetKey( const char *binding ) {
 	return syscall( CG_KEY_GETKEY, binding );
 }
 
+void trap_CL_LookupColor( byte c, vec4_t color ) {
+	syscall( CG_CL_LOOKUPCOLOR, c, color );
+}
+
 int trap_PC_AddGlobalDefine( char *define ) {
 	return syscall( CG_PC_ADDGLOBALDEFINE, define );
 }
@@ -963,6 +967,10 @@ int trap_Reserved4( int arg ) {
 
 void trap_CapTurnRate( float maxPitchSpeed, float maxYawSpeed ) {
 	syscall( CG_CAPTURNRATE, PASSFLOAT( maxPitchSpeed ), PASSFLOAT( maxYawSpeed ) );
+}
+
+void trap_SetViewAngles( const vec3_t angles ) {
+	syscall( CG_SETVIEWANGLES, angles );
 }
 
 void trap_SyncTimes( void ) {

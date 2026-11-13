@@ -1310,6 +1310,36 @@ void PlayerCmd_FreezeControls( unsigned int entnum ) {
 
 /*
 ==============
+PlayerCmd_DisableWeapon
+
+Keep the player from using his weapon
+==============
+*/
+void PlayerCmd_DisableWeapon( unsigned int entnum ) {
+	gentity_t   *ent;
+
+	GET_PLAYER_ENTITY( ent, entnum );
+
+	ent->client->ps.pm_flags |= PMF_DISABLEWEAPON;
+}
+
+/*
+==============
+PlayerCmd_EnableWeapon
+
+Give the player his weapon back after disableWeapon
+==============
+*/
+void PlayerCmd_EnableWeapon( unsigned int entnum ) {
+	gentity_t   *ent;
+
+	GET_PLAYER_ENTITY( ent, entnum );
+
+	ent->client->ps.pm_flags &= ~PMF_DISABLEWEAPON;
+}
+
+/*
+==============
 PlayerCmd_SetReverb
 
 Set the reverb room type, wet level and fade time for the player
@@ -1413,6 +1443,62 @@ void PlayerCmd_SayTeam( unsigned int entnum ) {
 	G_Say( ent, NULL, SAY_TEAM, text );
 }
 
+/*
+==============
+PlayerCmd_AllowSpectateTeam
+
+Allow or forbid the player to spectate a team ("axis", "allies", "none"
+or "freelook")
+==============
+*/
+void PlayerCmd_AllowSpectateTeam( unsigned int entnum ) {
+	gentity_t   *ent;
+	unsigned short teamString;
+	int teamBit;
+
+	GET_PLAYER_ENTITY( ent, entnum );
+
+	teamString = Scr_GetConstString( 0 );
+	teamBit = 0;
+
+	if ( teamString == scr_const.axis ) {
+		teamBit = 1 << TEAM_AXIS;
+	} else if ( teamString == scr_const.allies ) {
+		teamBit = 1 << TEAM_ALLIES;
+	} else if ( teamString == scr_const.none ) {
+		teamBit = 1 << TEAM_FREE;
+	} else if ( teamString == scr_const.freelook ) {
+		teamBit = 1 << TEAM_NUM_TEAMS;
+	} else {
+		Scr_ParamError( 0, "team must be \"axis\", \"allies\", \"none\", or \"freelook\"" );
+	}
+
+	if ( Scr_GetBool( 1 ) ) {
+		ent->client->sess.noSpectate &= ~teamBit;
+	} else {
+		ent->client->sess.noSpectate |= teamBit;
+	}
+}
+
+/*
+==============
+PlayerCmd_GetGuid
+
+Returns the player's cd-key guid
+==============
+*/
+void PlayerCmd_GetGuid( unsigned int entnum ) {
+	gentity_t   *ent;
+
+	GET_PLAYER_ENTITY( ent, entnum );
+
+	if ( Scr_GetNumParam() ) {
+		Scr_Error( "USAGE: self getGuid()\n" );
+	}
+
+	Scr_AddInt( trap_GetGuid( entnum ) );
+}
+
 static const BuiltinMethodDef player_methods[] = {
 	{ "giveweapon",             PlayerCmd_giveWeapon },
 	{ "takeweapon",             PlayerCmd_takeWeapon },
@@ -1445,6 +1531,8 @@ static const BuiltinMethodDef player_methods[] = {
 	{ "openmenunomouse",        PlayerCmd_OpenMenuNoMouse },
 	{ "closemenu",              PlayerCmd_CloseMenu },
 	{ "freezecontrols",         PlayerCmd_FreezeControls },
+	{ "disableweapon",          PlayerCmd_DisableWeapon },
+	{ "enableweapon",           PlayerCmd_EnableWeapon },
 	{ "setreverb",              PlayerCmd_SetReverb },
 	{ "getweaponslotweapon",    PlayerCmd_GetWeaponSlotWeapon },
 	{ "setweaponslotweapon",    PlayerCmd_SetWeaponSlotWeapon },
@@ -1460,6 +1548,8 @@ static const BuiltinMethodDef player_methods[] = {
 	{ "setclientcvar",          PlayerCmd_SetClientCvar },
 	{ "islookingat",            ScrCmd_IsLookingAt },
 	{ "playlocalsound",         ScrCmd_PlayLocalSound },
+	{ "allowspectateteam",      PlayerCmd_AllowSpectateTeam },
+	{ "getguid",                PlayerCmd_GetGuid },
 };
 
 /*

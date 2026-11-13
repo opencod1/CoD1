@@ -10,9 +10,9 @@
 #define FX_CG_GET_DOBJ_ORIENTATION      11
 #define FX_CG_IMPACT_MARK               13
 #else
-#define FX_CG_DOBJ_CALC_BONE            11
-#define FX_CG_GET_DOBJ_ORIENTATION      12
-#define FX_CG_IMPACT_MARK               14
+#define FX_CG_DOBJ_CALC_BONE            12
+#define FX_CG_GET_DOBJ_ORIENTATION      13
+#define FX_CG_IMPACT_MARK               15
 #endif
 
 /* The scheduler's pools and the scheduler. */
@@ -783,7 +783,11 @@ void CFxScheduler::CreateEffect( CPrimitiveTemplate *fx, const SFxBoltInfo *bolt
 
 			tr.fraction = 1.0;
 			CM_Trace( &tr, org, temp,
+#ifdef SINGLEPLAYER
 			          NULL, NULL, 0, vec3_origin, 1, 0, NULL );
+#else
+			          NULL, NULL, 0, 1, 0, NULL );
+#endif
 			tr.entityNum = ENTITYNUM_WORLD;
 			if ( tr.fraction == 1.0 )
 				tr.entityNum = ENTITYNUM_NONE;

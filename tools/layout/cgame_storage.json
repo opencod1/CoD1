@@ -3,11 +3,11 @@
  "retail_data": {
   "start": "0x3006e000",
   "initialized_end": "0x30078000",
-  "end": "0x30560520"
+  "end": "0x30560680"
  },
- "retail_data_vsize": "0x4f2520",
- "bss_start": "0x30077d60",
- "bss_end": "0x30560520",
+ "retail_data_vsize": "0x4f2680",
+ "bss_start": "0x30077d80",
+ "bss_end": "0x30560680",
  "zero_storage": [
   {
    "key": "bg_animation:_parseEvent",
@@ -16,7 +16,7 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_animation.obj",
-   "address": "0x30077d60",
+   "address": "0x30077d80",
    "size": 4,
    "how": "code",
    "votes": 3,
@@ -29,7 +29,7 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_animation.obj",
-   "address": "0x30077d68",
+   "address": "0x30077d88",
    "size": 1152,
    "how": "code",
    "votes": 4,
@@ -42,7 +42,7 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_animation.obj",
-   "address": "0x300781e8",
+   "address": "0x30078208",
    "size": 4,
    "how": "code",
    "votes": 3,
@@ -55,7 +55,7 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_animation.obj",
-   "address": "0x300781ec",
+   "address": "0x3007820c",
    "size": 36,
    "how": "code",
    "votes": 6,
@@ -68,7 +68,7 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_animation.obj",
-   "address": "0x30078210",
+   "address": "0x30078230",
    "size": 1152,
    "how": "code",
    "votes": 3,
@@ -81,7 +81,7 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_animation.obj",
-   "address": "0x30078690",
+   "address": "0x300786b0",
    "size": 100000,
    "how": "code",
    "votes": 3,
@@ -94,7 +94,7 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_animation.obj",
-   "address": "0x30090d30",
+   "address": "0x30090d50",
    "size": 4,
    "how": "code",
    "votes": 5,
@@ -107,7 +107,7 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_animation.obj",
-   "address": "0x30090d34",
+   "address": "0x30090d54",
    "size": 4,
    "how": "code",
    "votes": 2,
@@ -120,7 +120,7 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_animation.obj",
-   "address": "0x30090d38",
+   "address": "0x30090d58",
    "size": 10000,
    "how": "code",
    "votes": 2,
@@ -133,7 +133,7 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_animation.obj",
-   "address": "0x30093448",
+   "address": "0x30093468",
    "size": 4,
    "how": "code",
    "votes": 9,
@@ -146,7 +146,7 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_weapon.obj",
-   "address": "0x30093450",
+   "address": "0x30093470",
    "size": 256,
    "how": "code",
    "votes": 7,
@@ -159,7 +159,7 @@
    "scope": null,
    "kind": "common",
    "obj": "bg_weapon.obj",
-   "address": "0x30093550",
+   "address": "0x30093570",
    "size": 256,
    "how": "code",
    "votes": 7,
@@ -172,7 +172,7 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_weapon.obj",
-   "address": "0x30093650",
+   "address": "0x30093670",
    "size": 256,
    "how": "code",
    "votes": 3,
@@ -185,7 +185,7 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_weapon.obj",
-   "address": "0x30093750",
+   "address": "0x30093770",
    "size": 4,
    "how": "code",
    "votes": 8,
@@ -198,7 +198,7 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_weapon.obj",
-   "address": "0x30093754",
+   "address": "0x30093774",
    "size": 4,
    "how": "code",
    "votes": 3,
@@ -211,7 +211,7 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_weapon.obj",
-   "address": "0x30093758",
+   "address": "0x30093778",
    "size": 4,
    "how": "code",
    "votes": 8,
@@ -224,7 +224,7 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_weapon.obj",
-   "address": "0x3009375c",
+   "address": "0x3009377c",
    "size": 4,
    "how": "code",
    "votes": 5,
@@ -237,7 +237,7 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_weapon.obj",
-   "address": "0x30093760",
+   "address": "0x30093780",
    "size": 256,
    "how": "code",
    "votes": 5,
@@ -250,7 +250,7 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_weapon.obj",
-   "address": "0x30093860",
+   "address": "0x30093880",
    "size": 256,
    "how": "code",
    "votes": 7,
@@ -263,7 +263,7 @@
    "scope": null,
    "kind": "common",
    "obj": "bg_weapon.obj",
-   "address": "0x30093960",
+   "address": "0x30093980",
    "size": 256,
    "how": "code",
    "votes": 9,
@@ -276,12 +276,11 @@
    "scope": null,
    "kind": "static",
    "obj": "cg_draw_mp.obj",
-   "address": "0x30093a60",
+   "address": "0x30093a80",
    "size": 128,
    "how": "code",
    "votes": 3,
-   "conflicting_votes": 0,
-   "comment": "0x30093a60"
+   "conflicting_votes": 0
   },
   {
    "key": "cg_draw_mp:_fadeLastTime",
@@ -290,12 +289,11 @@
    "scope": null,
    "kind": "static",
    "obj": "cg_draw_mp.obj",
-   "address": "0x30093ae0",
+   "address": "0x30093b00",
    "size": 4,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x30093ae0"
+   "conflicting_votes": 0
   },
   {
    "key": "cg_draw_mp:_index",
@@ -304,12 +302,11 @@
    "scope": null,
    "kind": "static",
    "obj": "cg_draw_mp.obj",
-   "address": "0x30093ae4",
+   "address": "0x30093b04",
    "size": 4,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 1,
-   "comment": "0x30093ae4"
+   "conflicting_votes": 1
   },
   {
    "key": "cg_draw_mp:_previous",
@@ -318,12 +315,11 @@
    "scope": null,
    "kind": "static",
    "obj": "cg_draw_mp.obj",
-   "address": "0x30093ae8",
+   "address": "0x30093b08",
    "size": 4,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 1,
-   "comment": "0x30093ae8"
+   "conflicting_votes": 1
   },
   {
    "key": "cg_draw_mp:_r_stats",
@@ -332,12 +328,11 @@
    "scope": null,
    "kind": "static",
    "obj": "cg_draw_mp.obj",
-   "address": "0x30093aec",
+   "address": "0x30093b0c",
    "size": 36,
    "how": "code",
    "votes": 12,
-   "conflicting_votes": 0,
-   "comment": "0x30093aec"
+   "conflicting_votes": 0
   },
   {
    "key": "cg_drawtools_mp:?color@?1??CG_FadeColor@@9@9",
@@ -346,7 +341,7 @@
    "scope": "CG_FadeColor",
    "kind": "local",
    "obj": "cg_drawtools_mp.obj",
-   "address": "0x30093b10",
+   "address": "0x30093b30",
    "size": 16,
    "how": "code",
    "votes": 5,
@@ -359,7 +354,7 @@
    "scope": "CG_SafeTranslateString_Internal",
    "kind": "local",
    "obj": "cg_main_mp.obj",
-   "address": "0x30093b20",
+   "address": "0x30093b40",
    "size": 1024,
    "how": "code",
    "votes": 10,
@@ -372,9 +367,9 @@
    "scope": "CG_TranslateMessage",
    "kind": "local",
    "obj": "cg_main_mp.obj",
-   "address": "0x30093f20",
+   "address": "0x30093f40",
    "size": 2048,
-   "how": "near",
+   "how": "code",
    "votes": 3,
    "conflicting_votes": 0
   },
@@ -385,7 +380,7 @@
    "scope": "CG_Argv",
    "kind": "local",
    "obj": "cg_main_mp.obj",
-   "address": "0x30094720",
+   "address": "0x30094740",
    "size": 1024,
    "how": "code",
    "votes": 78,
@@ -398,7 +393,7 @@
    "scope": "CG_LoadMenus",
    "kind": "local",
    "obj": "cg_main_mp.obj",
-   "address": "0x30094b20",
+   "address": "0x30094b40",
    "size": 4096,
    "how": "code",
    "votes": 4,
@@ -411,7 +406,7 @@
    "scope": null,
    "kind": "static",
    "obj": "cg_newDraw_mp.obj",
-   "address": "0x30095b20",
+   "address": "0x30095b40",
    "size": 1024,
    "how": "code",
    "votes": 10,
@@ -424,7 +419,7 @@
    "scope": null,
    "kind": "static",
    "obj": "cg_predict_mp.obj",
-   "address": "0x30095f20",
+   "address": "0x30095f40",
    "size": 1024,
    "how": "code",
    "votes": 2,
@@ -437,7 +432,7 @@
    "scope": null,
    "kind": "static",
    "obj": "cg_predict_mp.obj",
-   "address": "0x30096320",
+   "address": "0x30096340",
    "size": 4,
    "how": "code",
    "votes": 4,
@@ -450,7 +445,7 @@
    "scope": null,
    "kind": "static",
    "obj": "cg_predict_mp.obj",
-   "address": "0x30096324",
+   "address": "0x30096344",
    "size": 4,
    "how": "code",
    "votes": 6,
@@ -463,7 +458,7 @@
    "scope": null,
    "kind": "static",
    "obj": "cg_predict_mp.obj",
-   "address": "0x30096328",
+   "address": "0x30096348",
    "size": 1024,
    "how": "code",
    "votes": 3,
@@ -476,7 +471,7 @@
    "scope": null,
    "kind": "static",
    "obj": "cg_predict_mp.obj",
-   "address": "0x30096728",
+   "address": "0x30096748",
    "size": 248,
    "how": "code",
    "votes": 36,
@@ -489,7 +484,7 @@
    "scope": "CG_GetTranslatedVoiceChatString",
    "kind": "local",
    "obj": "cg_servercmds_mp.obj",
-   "address": "0x30096820",
+   "address": "0x30096840",
    "size": 1024,
    "how": "code",
    "votes": 10,
@@ -502,9 +497,9 @@
    "scope": null,
    "kind": "static",
    "obj": "cg_weapons_mp.obj",
-   "address": "0x30096c20",
+   "address": "0x30096c40",
    "size": 4,
-   "how": "near",
+   "how": "code",
    "votes": 18,
    "conflicting_votes": 0
   },
@@ -515,7 +510,7 @@
    "scope": "BoxOnPlaneSide",
    "kind": "local",
    "obj": "com_math.obj",
-   "address": "0x30096c24",
+   "address": "0x30096c44",
    "size": 4,
    "how": "code",
    "votes": 2,
@@ -528,7 +523,7 @@
    "scope": "BoxOnPlaneSide",
    "kind": "local",
    "obj": "com_math.obj",
-   "address": "0x30096c28",
+   "address": "0x30096c48",
    "size": 32,
    "how": "code",
    "votes": 9,
@@ -541,7 +536,7 @@
    "scope": null,
    "kind": "static",
    "obj": "q_parse.obj",
-   "address": "0x30096c48",
+   "address": "0x30096c68",
    "size": 4,
    "how": "code",
    "votes": 13,
@@ -554,7 +549,7 @@
    "scope": null,
    "kind": "static",
    "obj": "q_parse.obj",
-   "address": "0x30096c50",
+   "address": "0x30096c70",
    "size": 1024,
    "how": "code",
    "votes": 7,
@@ -567,7 +562,7 @@
    "scope": null,
    "kind": "static",
    "obj": "q_parse.obj",
-   "address": "0x30097050",
+   "address": "0x30097070",
    "size": 4,
    "how": "code",
    "votes": 7,
@@ -580,7 +575,7 @@
    "scope": null,
    "kind": "static",
    "obj": "q_parse.obj",
-   "address": "0x30097054",
+   "address": "0x30097074",
    "size": 4,
    "how": "code",
    "votes": 10,
@@ -593,7 +588,7 @@
    "scope": "Info_ValueForKey",
    "kind": "local",
    "obj": "q_shared.obj",
-   "address": "0x30097058",
+   "address": "0x30097078",
    "size": 16384,
    "how": "code",
    "votes": 2,
@@ -606,7 +601,7 @@
    "scope": null,
    "kind": "static",
    "obj": "q_shared.obj",
-   "address": "0x3009b058",
+   "address": "0x3009b078",
    "size": 4,
    "how": "code",
    "votes": 2,
@@ -619,7 +614,7 @@
    "scope": "va",
    "kind": "local",
    "obj": "q_shared.obj",
-   "address": "0x3009b060",
+   "address": "0x3009b080",
    "size": 32000,
    "how": "code",
    "votes": 1,
@@ -632,7 +627,7 @@
    "scope": null,
    "kind": "static",
    "obj": "q_shared.obj",
-   "address": "0x300a2d60",
+   "address": "0x300a2d80",
    "size": 4,
    "how": "code",
    "votes": 3,
@@ -645,7 +640,7 @@
    "scope": null,
    "kind": "static",
    "obj": "q_shared.obj",
-   "address": "0x300a2d64",
+   "address": "0x300a2d84",
    "size": 4,
    "how": "code",
    "votes": 2,
@@ -658,7 +653,7 @@
    "scope": "tv",
    "kind": "local",
    "obj": "q_shared.obj",
-   "address": "0x300a2d68",
+   "address": "0x300a2d88",
    "size": 4,
    "how": "code",
    "votes": 2,
@@ -671,7 +666,7 @@
    "scope": null,
    "kind": "static",
    "obj": "q_shared.obj",
-   "address": "0x300a2d6c",
+   "address": "0x300a2d8c",
    "size": 4,
    "how": "code",
    "votes": 3,
@@ -684,7 +679,7 @@
    "scope": "tv",
    "kind": "local",
    "obj": "q_shared.obj",
-   "address": "0x300a2d70",
+   "address": "0x300a2d90",
    "size": 96,
    "how": "code",
    "votes": 1,
@@ -697,7 +692,7 @@
    "scope": null,
    "kind": "static",
    "obj": "q_shared.obj",
-   "address": "0x300a2dd0",
+   "address": "0x300a2df0",
    "size": 4,
    "how": "code",
    "votes": 2,
@@ -710,7 +705,7 @@
    "scope": null,
    "kind": "static",
    "obj": "q_shared.obj",
-   "address": "0x300a2dd4",
+   "address": "0x300a2df4",
    "size": 4,
    "how": "code",
    "votes": 3,
@@ -723,7 +718,7 @@
    "scope": "va",
    "kind": "local",
    "obj": "q_shared.obj",
-   "address": "0x300a2dd8",
+   "address": "0x300a2df8",
    "size": 32000,
    "how": "code",
    "votes": 3,
@@ -736,7 +731,7 @@
    "scope": null,
    "kind": "static",
    "obj": "q_shared.obj",
-   "address": "0x300aaad8",
+   "address": "0x300aaaf8",
    "size": 4,
    "how": "code",
    "votes": 3,
@@ -749,7 +744,7 @@
    "scope": null,
    "kind": "static",
    "obj": "q_shared.obj",
-   "address": "0x300aaadc",
+   "address": "0x300aaafc",
    "size": 4,
    "how": "code",
    "votes": 3,
@@ -762,12 +757,11 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aaae0",
+   "address": "0x300aab00",
    "size": 20,
    "how": "code",
    "votes": 6,
-   "conflicting_votes": 0,
-   "comment": "0x300aaae0"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetBool",
@@ -776,12 +770,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aaaf8",
+   "address": "0x300aab18",
    "size": 4,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x300aaaf8"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetInt",
@@ -790,12 +783,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aaafc",
+   "address": "0x300aab1c",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aaafc"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetAnim",
@@ -804,12 +796,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab00",
+   "address": "0x300aab20",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aab00"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetAnimTree",
@@ -818,12 +809,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab04",
+   "address": "0x300aab24",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aab04"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetFloat",
@@ -832,12 +822,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab08",
+   "address": "0x300aab28",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aab08"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetString",
@@ -846,12 +835,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab0c",
+   "address": "0x300aab2c",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aab0c"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetConstString",
@@ -860,12 +848,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab10",
+   "address": "0x300aab30",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aab10"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetDebugString",
@@ -874,12 +861,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab14",
+   "address": "0x300aab34",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aab14"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetIString",
@@ -888,12 +874,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab18",
+   "address": "0x300aab38",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aab18"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetConstIString",
@@ -902,12 +887,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab1c",
+   "address": "0x300aab3c",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aab1c"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetVector",
@@ -916,12 +900,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab20",
+   "address": "0x300aab40",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aab20"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetFunc",
@@ -930,12 +913,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab24",
+   "address": "0x300aab44",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aab24"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetType",
@@ -944,12 +926,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab28",
+   "address": "0x300aab48",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aab28"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetPointerType",
@@ -958,12 +939,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab2c",
+   "address": "0x300aab4c",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aab2c"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetEntityNum",
@@ -972,12 +952,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab30",
+   "address": "0x300aab50",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aab30"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetNumParam",
@@ -986,12 +965,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab34",
+   "address": "0x300aab54",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aab34"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AddBool",
@@ -1000,12 +978,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab38",
+   "address": "0x300aab58",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aab38"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AddInt",
@@ -1014,12 +991,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab3c",
+   "address": "0x300aab5c",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aab3c"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AddFloat",
@@ -1028,12 +1004,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab40",
+   "address": "0x300aab60",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aab40"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AddAnim",
@@ -1042,12 +1017,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab44",
+   "address": "0x300aab64",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aab44"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AddUndefined",
@@ -1056,12 +1030,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab48",
+   "address": "0x300aab68",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aab48"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AddEntityNum",
@@ -1070,12 +1043,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab4c",
+   "address": "0x300aab6c",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aab4c"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AddStruct",
@@ -1084,12 +1056,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab50",
+   "address": "0x300aab70",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aab50"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AddString",
@@ -1098,12 +1069,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab54",
+   "address": "0x300aab74",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aab54"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AddIString",
@@ -1112,12 +1082,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab58",
+   "address": "0x300aab78",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aab58"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AddConstString",
@@ -1126,12 +1095,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab5c",
+   "address": "0x300aab7c",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aab5c"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AddVector",
@@ -1140,12 +1108,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab60",
+   "address": "0x300aab80",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aab60"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AddObject",
@@ -1154,12 +1121,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab64",
+   "address": "0x300aab84",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aab64"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AddArray",
@@ -1168,12 +1134,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab68",
+   "address": "0x300aab88",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aab68"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AddArrayStringIndexed",
@@ -1182,12 +1147,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab6c",
+   "address": "0x300aab8c",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aab6c"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_MakeArray",
@@ -1196,12 +1160,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab70",
+   "address": "0x300aab90",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aab70"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_BeginLoadScripts",
@@ -1210,12 +1173,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab74",
+   "address": "0x300aab94",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aab74"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_BeginLoadAnimTrees",
@@ -1224,12 +1186,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab78",
+   "address": "0x300aab98",
    "size": 4,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x300aab78"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_EndLoadScripts",
@@ -1238,12 +1199,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab7c",
+   "address": "0x300aab9c",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aab7c"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_EndLoadAnimTrees",
@@ -1252,12 +1212,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab80",
+   "address": "0x300aaba0",
    "size": 4,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x300aab80"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_PrecacheAnimTrees",
@@ -1266,12 +1225,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab84",
+   "address": "0x300aaba4",
    "size": 4,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x300aab84"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_FreeScripts",
@@ -1280,12 +1238,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab88",
+   "address": "0x300aaba8",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aab88"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_FreeGameVariable",
@@ -1294,12 +1251,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab8c",
+   "address": "0x300aabac",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aab8c"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_ShutdownSystem",
@@ -1308,12 +1264,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab90",
+   "address": "0x300aabb0",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aab90"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_IsSystemActive",
@@ -1322,12 +1277,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab94",
+   "address": "0x300aabb4",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aab94"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AddExecThread",
@@ -1336,12 +1290,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab98",
+   "address": "0x300aabb8",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aab98"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AddExecEntThreadNum",
@@ -1350,12 +1303,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aab9c",
+   "address": "0x300aabbc",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aab9c"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_ExecThread",
@@ -1364,12 +1316,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aaba0",
+   "address": "0x300aabc0",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aaba0"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_ExecEntThreadNum",
@@ -1378,12 +1329,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aaba4",
+   "address": "0x300aabc4",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aaba4"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_IsThreadAlive",
@@ -1392,12 +1342,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aaba8",
+   "address": "0x300aabc8",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aaba8"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_Error",
@@ -1406,12 +1355,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aabac",
+   "address": "0x300aabcc",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aabac"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_ErrorWithDialogMessage",
@@ -1420,12 +1368,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aabb0",
+   "address": "0x300aabd0",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aabb0"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_ParamError",
@@ -1434,12 +1381,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aabb4",
+   "address": "0x300aabd4",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aabb4"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_ObjectError",
@@ -1448,12 +1394,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aabb8",
+   "address": "0x300aabd8",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aabb8"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_SetDynamicEntityField",
@@ -1462,12 +1407,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aabbc",
+   "address": "0x300aabdc",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aabbc"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_FreeEntityNum",
@@ -1476,12 +1420,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aabc0",
+   "address": "0x300aabe0",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aabc0"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetEntityId",
@@ -1490,12 +1433,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aabc4",
+   "address": "0x300aabe4",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aabc4"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_SetClassMap",
@@ -1504,12 +1446,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aabc8",
+   "address": "0x300aabe8",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aabc8"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_RemoveClassMap",
@@ -1518,12 +1459,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aabcc",
+   "address": "0x300aabec",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aabcc"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_Reserved1",
@@ -1532,12 +1472,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aabd0",
+   "address": "0x300aabf0",
    "size": 4,
-   "how": "comment",
+   "how": "gap",
    "votes": 0,
-   "conflicting_votes": 0,
-   "comment": "0x300aabd0"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_Reserved2",
@@ -1546,12 +1485,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aabd4",
+   "address": "0x300aabf4",
    "size": 4,
-   "how": "comment",
+   "how": "gap",
    "votes": 0,
-   "conflicting_votes": 0,
-   "comment": "0x300aabd4"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AddClassField",
@@ -1560,12 +1498,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aabd8",
+   "address": "0x300aabf8",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aabd8"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AddFields",
@@ -1574,12 +1511,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aabdc",
+   "address": "0x300aabfc",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aabdc"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_FindField",
@@ -1588,12 +1524,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aabe0",
+   "address": "0x300aac00",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aabe0"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetOffset",
@@ -1602,12 +1537,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aabe4",
+   "address": "0x300aac04",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aabe4"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_CopyEntityNum",
@@ -1616,12 +1550,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aabe8",
+   "address": "0x300aac08",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aabe8"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_Init",
@@ -1630,12 +1563,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aabec",
+   "address": "0x300aac0c",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aabec"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_Shutdown",
@@ -1644,12 +1576,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aabf0",
+   "address": "0x300aac10",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aabf0"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_Abort",
@@ -1658,12 +1589,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aabf4",
+   "address": "0x300aac14",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aabf4"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_SetLoading",
@@ -1672,12 +1602,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aabf8",
+   "address": "0x300aac18",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aabf8"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AllocGameVariable",
@@ -1686,12 +1615,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aabfc",
+   "address": "0x300aac1c",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aabfc"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_InitSystem",
@@ -1700,12 +1628,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aac00",
+   "address": "0x300aac20",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aac00"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetChecksum",
@@ -1714,12 +1641,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aac04",
+   "address": "0x300aac24",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aac04"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_HasSourceFiles",
@@ -1728,12 +1654,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aac08",
+   "address": "0x300aac28",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aac08"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_SaveSource",
@@ -1742,12 +1667,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aac0c",
+   "address": "0x300aac2c",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aac0c"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_LoadSource",
@@ -1756,12 +1680,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aac10",
+   "address": "0x300aac30",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aac10"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_SkipSource",
@@ -1770,12 +1693,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aac14",
+   "address": "0x300aac34",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aac14"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_SavePre",
@@ -1784,12 +1706,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aac18",
+   "address": "0x300aac38",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aac18"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_SavePost",
@@ -1798,12 +1719,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aac1c",
+   "address": "0x300aac3c",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aac1c"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_SaveShutdown",
@@ -1812,12 +1732,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aac20",
+   "address": "0x300aac40",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aac20"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_Reserved3",
@@ -1826,12 +1745,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aac24",
+   "address": "0x300aac44",
    "size": 4,
-   "how": "comment",
+   "how": "gap",
    "votes": 0,
-   "conflicting_votes": 0,
-   "comment": "0x300aac24"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_LoadPre",
@@ -1840,12 +1758,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aac28",
+   "address": "0x300aac48",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aac28"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_LoadShutdown",
@@ -1854,12 +1771,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aac2c",
+   "address": "0x300aac4c",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aac2c"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_Reserved4",
@@ -1868,12 +1784,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aac30",
+   "address": "0x300aac50",
    "size": 4,
-   "how": "comment",
+   "how": "gap",
    "votes": 0,
-   "conflicting_votes": 0,
-   "comment": "0x300aac30"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_LoadScript",
@@ -1882,12 +1797,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aac34",
+   "address": "0x300aac54",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aac34"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_FindAnimTree",
@@ -1896,12 +1810,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aac38",
+   "address": "0x300aac58",
    "size": 4,
    "how": "code",
    "votes": 3,
-   "conflicting_votes": 0,
-   "comment": "0x300aac38"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_FindAnim",
@@ -1910,12 +1823,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aac3c",
+   "address": "0x300aac5c",
    "size": 4,
    "how": "code",
    "votes": 6,
-   "conflicting_votes": 0,
-   "comment": "0x300aac3c"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetFunctionHandle",
@@ -1924,12 +1836,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aac40",
+   "address": "0x300aac60",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aac40"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_FreeThread",
@@ -1938,12 +1849,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aac44",
+   "address": "0x300aac64",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aac44"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_ConvertThreadToSave",
@@ -1952,12 +1862,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aac48",
+   "address": "0x300aac68",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aac48"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_ConvertThreadFromLoad",
@@ -1966,12 +1875,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aac4c",
+   "address": "0x300aac6c",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aac4c"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_SetString",
@@ -1980,12 +1888,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aac50",
+   "address": "0x300aac70",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aac50"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AllocString",
@@ -1994,12 +1901,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aac54",
+   "address": "0x300aac74",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aac54"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_NotifyNum",
@@ -2008,12 +1914,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aac58",
+   "address": "0x300aac78",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aac58"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_NotifyId",
@@ -2022,12 +1927,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aac5c",
+   "address": "0x300aac7c",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aac5c"
+   "conflicting_votes": 0
   },
   {
    "key": "_SL_ConvertToStringImport",
@@ -2036,12 +1940,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aac60",
+   "address": "0x300aac80",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aac60"
+   "conflicting_votes": 0
   },
   {
    "key": "_SL_GetString",
@@ -2050,12 +1953,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aac64",
+   "address": "0x300aac84",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aac64"
+   "conflicting_votes": 0
   },
   {
    "key": "_SL_GetLowercaseString",
@@ -2064,12 +1966,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aac68",
+   "address": "0x300aac88",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aac68"
+   "conflicting_votes": 0
   },
   {
    "key": "_SL_FindLowercaseString",
@@ -2078,12 +1979,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aac6c",
+   "address": "0x300aac8c",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aac6c"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_CreateCanonicalFilename",
@@ -2092,12 +1992,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aac70",
+   "address": "0x300aac90",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aac70"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_SetTime",
@@ -2106,12 +2005,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aac74",
+   "address": "0x300aac94",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aac74"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_RunCurrentThreads",
@@ -2120,12 +2018,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aac78",
+   "address": "0x300aac98",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aac78"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_ResetTimeout",
@@ -2134,12 +2031,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aac7c",
+   "address": "0x300aac9c",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aac7c"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetAnimsIndex",
@@ -2148,12 +2044,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aac80",
+   "address": "0x300aaca0",
    "size": 4,
    "how": "code",
-   "votes": 5,
-   "conflicting_votes": 0,
-   "comment": "0x300aac80"
+   "votes": 6,
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetAnims",
@@ -2162,12 +2057,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aac84",
+   "address": "0x300aaca4",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aac84"
+   "conflicting_votes": 0
   },
   {
    "key": "_MT_Alloc",
@@ -2176,12 +2070,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aac88",
+   "address": "0x300aaca8",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aac88"
+   "conflicting_votes": 0
   },
   {
    "key": "_MT_Free",
@@ -2190,12 +2083,11 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_scr_main_mp.obj",
-   "address": "0x300aac8c",
+   "address": "0x300aacac",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300aac8c"
+   "conflicting_votes": 0
   },
   {
    "key": "ui_shared_mp:?string@?1??GetKeyBindingLocalizedString@@9@9",
@@ -2204,12 +2096,11 @@
    "scope": "GetKeyBindingLocalizedString",
    "kind": "local",
    "obj": "ui_shared_mp.obj",
-   "address": "0x300aac90",
+   "address": "0x300aacb0",
    "size": 256,
    "how": "code",
    "votes": 6,
-   "conflicting_votes": 0,
-   "comment": "0x300aac90"
+   "conflicting_votes": 0
   },
   {
    "key": "ui_shared_mp:?string@?1??PC_SourceWarning@@9@9",
@@ -2218,12 +2109,11 @@
    "scope": "PC_SourceWarning",
    "kind": "local",
    "obj": "ui_shared_mp.obj",
-   "address": "0x300aad90",
+   "address": "0x300aadb0",
    "size": 4096,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x300aad90"
+   "conflicting_votes": 0
   },
   {
    "key": "ui_shared_mp:_strHandle",
@@ -2232,12 +2122,11 @@
    "scope": null,
    "kind": "static",
    "obj": "ui_shared_mp.obj",
-   "address": "0x300abd90",
+   "address": "0x300abdb0",
    "size": 8192,
    "how": "code",
    "votes": 3,
-   "conflicting_votes": 0,
-   "comment": "0x300abd90"
+   "conflicting_votes": 0
   },
   {
    "key": "ui_shared_mp:_memoryPool",
@@ -2246,12 +2135,11 @@
    "scope": null,
    "kind": "static",
    "obj": "ui_shared_mp.obj",
-   "address": "0x300add90",
+   "address": "0x300addb0",
    "size": 131072,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300add90"
+   "conflicting_votes": 0
   },
   {
    "key": "ui_shared_mp:_g_keyBind1",
@@ -2260,12 +2148,11 @@
    "scope": null,
    "kind": "static",
    "obj": "ui_shared_mp.obj",
-   "address": "0x300cdd90",
+   "address": "0x300cddb0",
    "size": 128,
    "how": "code",
    "votes": 6,
-   "conflicting_votes": 0,
-   "comment": "0x300cdd90"
+   "conflicting_votes": 0
   },
   {
    "key": "ui_shared_mp:_strPool",
@@ -2274,12 +2161,11 @@
    "scope": null,
    "kind": "static",
    "obj": "ui_shared_mp.obj",
-   "address": "0x300cde10",
+   "address": "0x300cde30",
    "size": 131072,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x300cde10"
+   "conflicting_votes": 0
   },
   {
    "key": "ui_shared_mp:_allocPoint",
@@ -2288,12 +2174,11 @@
    "scope": null,
    "kind": "static",
    "obj": "ui_shared_mp.obj",
-   "address": "0x300ede10",
+   "address": "0x300ede30",
    "size": 4,
    "how": "code",
    "votes": 6,
-   "conflicting_votes": 0,
-   "comment": "0x300ede10"
+   "conflicting_votes": 0
   },
   {
    "key": "ui_shared_mp:_outOfMemory",
@@ -2302,12 +2187,11 @@
    "scope": null,
    "kind": "static",
    "obj": "ui_shared_mp.obj",
-   "address": "0x300ede14",
+   "address": "0x300ede34",
    "size": 4,
    "how": "code",
    "votes": 4,
-   "conflicting_votes": 0,
-   "comment": "0x300ede14"
+   "conflicting_votes": 0
   },
   {
    "key": "ui_shared_mp:?rect@?1??Item_CorrectedTextRect@@9@9",
@@ -2316,12 +2200,11 @@
    "scope": "Item_CorrectedTextRect",
    "kind": "local",
    "obj": "ui_shared_mp.obj",
-   "address": "0x300ede18",
+   "address": "0x300ede38",
    "size": 16,
    "how": "code",
    "votes": 14,
-   "conflicting_votes": 0,
-   "comment": "0x300ede18"
+   "conflicting_votes": 0
   },
   {
    "key": "ui_shared_mp:_scrollInfo",
@@ -2330,12 +2213,11 @@
    "scope": null,
    "kind": "static",
    "obj": "ui_shared_mp.obj",
-   "address": "0x300ede28",
+   "address": "0x300ede48",
    "size": 32,
    "how": "code",
    "votes": 12,
-   "conflicting_votes": 0,
-   "comment": "0x300ede28"
+   "conflicting_votes": 0
   },
   {
    "key": "ui_shared_mp:?string@?1??PC_SourceError@@9@9",
@@ -2344,12 +2226,11 @@
    "scope": "PC_SourceError",
    "kind": "local",
    "obj": "ui_shared_mp.obj",
-   "address": "0x300ede48",
+   "address": "0x300ede68",
    "size": 4096,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x300ede48"
+   "conflicting_votes": 0
   },
   {
    "key": "ui_shared_mp:_g_keyBind2",
@@ -2358,12 +2239,11 @@
    "scope": null,
    "kind": "static",
    "obj": "ui_shared_mp.obj",
-   "address": "0x300eee48",
+   "address": "0x300eee68",
    "size": 128,
    "how": "code",
    "votes": 3,
-   "conflicting_votes": 0,
-   "comment": "0x300eee48"
+   "conflicting_votes": 0
   },
   {
    "key": "ui_shared_mp:_captureFunc",
@@ -2372,12 +2252,11 @@
    "scope": null,
    "kind": "static",
    "obj": "ui_shared_mp.obj",
-   "address": "0x300eeec8",
+   "address": "0x300eeee8",
    "size": 4,
    "how": "code",
    "votes": 5,
-   "conflicting_votes": 0,
-   "comment": "0x300eeec8"
+   "conflicting_votes": 0
   },
   {
    "key": "ui_shared_mp:_captureData",
@@ -2386,12 +2265,11 @@
    "scope": null,
    "kind": "static",
    "obj": "ui_shared_mp.obj",
-   "address": "0x300eeecc",
+   "address": "0x300eeeec",
    "size": 4,
    "how": "code",
    "votes": 4,
-   "conflicting_votes": 0,
-   "comment": "0x300eeecc"
+   "conflicting_votes": 0
   },
   {
    "key": "ui_shared_mp:_itemCapture",
@@ -2400,12 +2278,11 @@
    "scope": null,
    "kind": "static",
    "obj": "ui_shared_mp.obj",
-   "address": "0x300eeed0",
+   "address": "0x300eeef0",
    "size": 4,
    "how": "code",
    "votes": 6,
-   "conflicting_votes": 0,
-   "comment": "0x300eeed0"
+   "conflicting_votes": 0
   },
   {
    "key": "_DC",
@@ -2414,12 +2291,11 @@
    "scope": null,
    "kind": "global",
    "obj": "ui_shared_mp.obj",
-   "address": "0x300eeed4",
+   "address": "0x300eeef4",
    "size": 4,
    "how": "code",
    "votes": 259,
-   "conflicting_votes": 0,
-   "comment": "0x300eeed4"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_waitingForKey",
@@ -2428,12 +2304,11 @@
    "scope": null,
    "kind": "global",
    "obj": "ui_shared_mp.obj",
-   "address": "0x300eeed8",
+   "address": "0x300eeef8",
    "size": 4,
    "how": "code",
    "votes": 8,
-   "conflicting_votes": 0,
-   "comment": "0x300eeed8"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_editingField",
@@ -2442,12 +2317,11 @@
    "scope": null,
    "kind": "global",
    "obj": "ui_shared_mp.obj",
-   "address": "0x300eeedc",
+   "address": "0x300eeefc",
    "size": 4,
    "how": "code",
    "votes": 6,
-   "conflicting_votes": 0,
-   "comment": "0x300eeedc"
+   "conflicting_votes": 0
   },
   {
    "key": "ui_shared_mp:_g_bindItem",
@@ -2456,12 +2330,11 @@
    "scope": null,
    "kind": "static",
    "obj": "ui_shared_mp.obj",
-   "address": "0x300eeee0",
+   "address": "0x300eef00",
    "size": 4,
    "how": "code",
    "votes": 4,
-   "conflicting_votes": 0,
-   "comment": "0x300eeee0"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_editItem",
@@ -2470,12 +2343,11 @@
    "scope": null,
    "kind": "global",
    "obj": "ui_shared_mp.obj",
-   "address": "0x300eeee4",
+   "address": "0x300eef04",
    "size": 4,
    "how": "code",
    "votes": 8,
-   "conflicting_votes": 0,
-   "comment": "0x300eeee4"
+   "conflicting_votes": 0
   },
   {
    "key": "_menuCount",
@@ -2484,12 +2356,11 @@
    "scope": null,
    "kind": "global",
    "obj": "ui_shared_mp.obj",
-   "address": "0x300eeee8",
+   "address": "0x300eef08",
    "size": 4,
    "how": "code",
    "votes": 18,
-   "conflicting_votes": 0,
-   "comment": "0x300eeee8"
+   "conflicting_votes": 0
   },
   {
    "key": "_openMenuCount",
@@ -2498,12 +2369,11 @@
    "scope": null,
    "kind": "global",
    "obj": "ui_shared_mp.obj",
-   "address": "0x300eeeec",
+   "address": "0x300eef0c",
    "size": 4,
    "how": "code",
    "votes": 23,
-   "conflicting_votes": 0,
-   "comment": "0x300eeeec"
+   "conflicting_votes": 0
   },
   {
    "key": "ui_shared_mp:_debugMode",
@@ -2512,12 +2382,11 @@
    "scope": null,
    "kind": "static",
    "obj": "ui_shared_mp.obj",
-   "address": "0x300eeef0",
+   "address": "0x300eef10",
    "size": 4,
    "how": "code",
    "votes": 8,
-   "conflicting_votes": 0,
-   "comment": "0x300eeef0"
+   "conflicting_votes": 0
   },
   {
    "key": "ui_shared_mp:_lastListBoxClickTime",
@@ -2526,12 +2395,11 @@
    "scope": null,
    "kind": "static",
    "obj": "ui_shared_mp.obj",
-   "address": "0x300eeef4",
+   "address": "0x300eef14",
    "size": 4,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x300eeef4"
+   "conflicting_votes": 0
   },
   {
    "key": "ui_shared_mp:_strPoolIndex",
@@ -2540,12 +2408,11 @@
    "scope": null,
    "kind": "static",
    "obj": "ui_shared_mp.obj",
-   "address": "0x300eeef8",
+   "address": "0x300eef18",
    "size": 4,
    "how": "code",
    "votes": 5,
-   "conflicting_votes": 0,
-   "comment": "0x300eeef8"
+   "conflicting_votes": 0
   },
   {
    "key": "ui_shared_mp:_strHandleCount",
@@ -2554,7 +2421,7 @@
    "scope": null,
    "kind": "static",
    "obj": "ui_shared_mp.obj",
-   "address": "0x300eeefc",
+   "address": "0x300eef1c",
    "size": 4,
    "how": "code",
    "votes": 1,
@@ -2567,12 +2434,11 @@
    "scope": "Menu_HandleKey",
    "kind": "local",
    "obj": "ui_shared_mp.obj",
-   "address": "0x300eef00",
+   "address": "0x300eef20",
    "size": 4,
    "how": "code",
    "votes": 3,
-   "conflicting_votes": 0,
-   "comment": "0x300eef00"
+   "conflicting_votes": 0
   },
   {
    "key": "q_shared:?index@?1??va@@9@9",
@@ -2581,7 +2447,7 @@
    "scope": "va",
    "kind": "local",
    "obj": "q_shared.obj",
-   "address": "0x300eef04",
+   "address": "0x300eef24",
    "size": 4,
    "how": "code",
    "votes": 2,
@@ -2594,7 +2460,7 @@
    "scope": "Info_ValueForKey",
    "kind": "local",
    "obj": "q_shared.obj",
-   "address": "0x300eef08",
+   "address": "0x300eef28",
    "size": 4,
    "how": "code",
    "votes": 2,
@@ -2607,9 +2473,9 @@
    "scope": null,
    "kind": "static",
    "obj": "cg_weapons_mp.obj",
-   "address": "0x300eef10",
+   "address": "0x300eef30",
    "size": 4,
-   "how": "near",
+   "how": "code",
    "votes": 3,
    "conflicting_votes": 0
   },
@@ -2620,9 +2486,9 @@
    "scope": null,
    "kind": "static",
    "obj": "cg_weapons_mp.obj",
-   "address": "0x300eef14",
+   "address": "0x300eef34",
    "size": 4,
-   "how": "near",
+   "how": "code",
    "votes": 4,
    "conflicting_votes": 0
   },
@@ -2633,7 +2499,7 @@
    "scope": null,
    "kind": "static",
    "obj": "cg_view_mp.obj",
-   "address": "0x300eef18",
+   "address": "0x300eef38",
    "size": 4,
    "how": "code",
    "votes": 3,
@@ -2646,10 +2512,10 @@
    "scope": null,
    "kind": "static",
    "obj": "cg_newDraw_mp.obj",
-   "address": "0x300eef1c",
+   "address": "0x300eef3c",
    "size": 4,
-   "how": "near",
-   "votes": 8,
+   "how": "code",
+   "votes": 9,
    "conflicting_votes": 0
   },
   {
@@ -2659,9 +2525,9 @@
    "scope": "CG_TranslateMessage",
    "kind": "local",
    "obj": "cg_main_mp.obj",
-   "address": "0x300eef20",
+   "address": "0x300eef40",
    "size": 4,
-   "how": "near",
+   "how": "code",
    "votes": 4,
    "conflicting_votes": 0
   },
@@ -2672,7 +2538,7 @@
    "scope": null,
    "kind": "global",
    "obj": "cg_localents_mp.obj",
-   "address": "0x300eef24",
+   "address": "0x300eef44",
    "size": 4,
    "how": "code",
    "votes": 10,
@@ -2685,7 +2551,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_info_mp.obj",
-   "address": "0x300eef28",
+   "address": "0x300eef48",
    "size": 4,
    "how": "code",
    "votes": 58,
@@ -2698,7 +2564,7 @@
    "scope": "CG_UpdateCompassOrientation",
    "kind": "local",
    "obj": "cg_drawtools_mp.obj",
-   "address": "0x300eef2c",
+   "address": "0x300eef4c",
    "size": 4,
    "how": "code",
    "votes": 3,
@@ -2711,7 +2577,7 @@
    "scope": "CG_UpdateCompPointerOrientation",
    "kind": "local",
    "obj": "cg_drawtools_mp.obj",
-   "address": "0x300eef30",
+   "address": "0x300eef50",
    "size": 4,
    "how": "code",
    "votes": 3,
@@ -2724,7 +2590,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_consolecmds_mp.obj",
-   "address": "0x300eef34",
+   "address": "0x300eef54",
    "size": 4,
    "how": "code",
    "votes": 1,
@@ -2737,10 +2603,10 @@
    "scope": null,
    "kind": "common",
    "obj": "bg_weapon.obj",
-   "address": "0x300eef38",
+   "address": "0x300eef58",
    "size": 4,
    "how": "code",
-   "votes": 54,
+   "votes": 58,
    "conflicting_votes": 0
   },
   {
@@ -2750,10 +2616,10 @@
    "scope": null,
    "kind": "common",
    "obj": "bg_weapon.obj",
-   "address": "0x300eef3c",
+   "address": "0x300eef5c",
    "size": 4,
    "how": "code",
-   "votes": 106,
+   "votes": 113,
    "conflicting_votes": 0
   },
   {
@@ -2763,10 +2629,10 @@
    "scope": null,
    "kind": "global",
    "obj": "bg_pmove.obj",
-   "address": "0x300eef40",
+   "address": "0x300eef60",
    "size": 4,
    "how": "code",
-   "votes": 17,
+   "votes": 15,
    "conflicting_votes": 0
   },
   {
@@ -2776,7 +2642,7 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_animation.obj",
-   "address": "0x300eef44",
+   "address": "0x300eef64",
    "size": 4,
    "how": "code",
    "votes": 39,
@@ -2789,23 +2655,10 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_animation.obj",
-   "address": "0x300eef48",
+   "address": "0x300eef68",
    "size": 4,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0
-  },
-  {
-   "key": "bg_animation:_weaponStringsInited",
-   "symbol": "_weaponStringsInited",
-   "source_name": "weaponStringsInited",
-   "scope": null,
-   "kind": "static",
-   "obj": "bg_animation.obj",
-   "address": "0x300eef4c",
-   "size": 4,
-   "how": "code",
-   "votes": 3,
    "conflicting_votes": 0
   },
   {
@@ -2815,7 +2668,7 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x300eef50",
+   "address": "0x300eef6c",
    "size": 4,
    "how": "gap-ambiguous",
    "votes": 0,
@@ -2829,10 +2682,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x300eef54",
+   "address": "0x300eef70",
    "size": 4,
    "how": "code",
-   "votes": 13,
+   "votes": 21,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -2843,10 +2696,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x300eef58",
+   "address": "0x300eef74",
    "size": 4,
    "how": "code",
-   "votes": 13,
+   "votes": 16,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -2857,10 +2710,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x300eef5c",
+   "address": "0x300eef78",
    "size": 4,
    "how": "code",
-   "votes": 12,
+   "votes": 13,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -2871,10 +2724,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x300eef60",
+   "address": "0x300eef7c",
    "size": 4,
    "how": "code",
-   "votes": 7,
+   "votes": 4,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -2885,7 +2738,7 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x300eef64",
+   "address": "0x300eef80",
    "size": 4,
    "how": "code",
    "votes": 4,
@@ -2899,7 +2752,7 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x300eef68",
+   "address": "0x300eef84",
    "size": 4,
    "how": "code",
    "votes": 3,
@@ -2913,10 +2766,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x300eef6c",
+   "address": "0x300eef88",
    "size": 4,
    "how": "code",
-   "votes": 5,
+   "votes": 8,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -2927,10 +2780,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x300eef70",
+   "address": "0x300eef8c",
    "size": 4,
    "how": "code",
-   "votes": 8,
+   "votes": 7,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -2941,10 +2794,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x300eef74",
+   "address": "0x300eef90",
    "size": 4,
    "how": "code",
-   "votes": 7,
+   "votes": 2,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -2955,10 +2808,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x300eef78",
+   "address": "0x300eef94",
    "size": 4,
    "how": "code",
-   "votes": 6,
+   "votes": 5,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -2969,10 +2822,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x300eef80",
+   "address": "0x300eefa0",
    "size": 257,
    "how": "code",
-   "votes": 14,
+   "votes": 13,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -2983,10 +2836,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x300ef084",
+   "address": "0x300ef0a4",
    "size": 4,
    "how": "code",
-   "votes": 10,
+   "votes": 8,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -2997,10 +2850,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x300ef090",
+   "address": "0x300ef0b0",
    "size": 12,
    "how": "code",
-   "votes": 4,
+   "votes": 3,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -3011,10 +2864,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x300ef0a0",
+   "address": "0x300ef0c0",
    "size": 256,
    "how": "code",
-   "votes": 5,
+   "votes": 4,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -3025,10 +2878,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x300ef1a0",
+   "address": "0x300ef1c0",
    "size": 4,
    "how": "code",
-   "votes": 1,
+   "votes": 2,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -3039,10 +2892,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x300ef1a4",
+   "address": "0x300ef1c4",
    "size": 4,
    "how": "code",
-   "votes": 2,
+   "votes": 3,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -3053,10 +2906,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x300ef1a8",
+   "address": "0x300ef1c8",
    "size": 4,
    "how": "code",
-   "votes": 5,
+   "votes": 4,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -3067,10 +2920,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x300ef1ac",
+   "address": "0x300ef1cc",
    "size": 4,
    "how": "code",
-   "votes": 3,
+   "votes": 6,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -3081,10 +2934,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x300ef1b0",
+   "address": "0x300ef1d0",
    "size": 4,
    "how": "code",
-   "votes": 2,
+   "votes": 4,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -3095,10 +2948,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x300ef1b4",
+   "address": "0x300ef1d4",
    "size": 4,
    "how": "code",
-   "votes": 10,
+   "votes": 3,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -3109,7 +2962,7 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x300ef1c0",
+   "address": "0x300ef1e0",
    "size": 4096,
    "how": "data",
    "votes": 2,
@@ -3123,10 +2976,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x300f01c0",
+   "address": "0x300f01e0",
    "size": 4,
    "how": "code",
-   "votes": 5,
+   "votes": 3,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -3137,10 +2990,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x300f01c4",
+   "address": "0x300f01e4",
    "size": 4,
    "how": "code",
-   "votes": 17,
+   "votes": 11,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -3151,10 +3004,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x300f01c8",
+   "address": "0x300f01e8",
    "size": 4,
    "how": "code",
-   "votes": 11,
+   "votes": 5,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -3165,10 +3018,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x300f01cc",
+   "address": "0x300f01ec",
    "size": 4,
    "how": "code",
-   "votes": 16,
+   "votes": 11,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -3179,10 +3032,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x300f01e0",
+   "address": "0x300f0200",
    "size": 256,
    "how": "code",
-   "votes": 28,
+   "votes": 23,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -3193,10 +3046,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x300f02e0",
+   "address": "0x300f0300",
    "size": 4,
    "how": "code",
-   "votes": 3,
+   "votes": 4,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -3207,7 +3060,7 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x300f02e4",
+   "address": "0x300f0304",
    "size": 4,
    "how": "code",
    "votes": 8,
@@ -3221,7 +3074,7 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x300f02e8",
+   "address": "0x300f0308",
    "size": 4,
    "how": "code",
    "votes": 9,
@@ -3235,10 +3088,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x300f02ec",
+   "address": "0x300f030c",
    "size": 4,
    "how": "code",
-   "votes": 3,
+   "votes": 4,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -3249,10 +3102,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x300f02f0",
+   "address": "0x300f0310",
    "size": 4,
    "how": "code",
-   "votes": 2,
+   "votes": 5,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -3263,10 +3116,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x300f02f4",
+   "address": "0x300f0314",
    "size": 4,
    "how": "code",
-   "votes": 1,
+   "votes": 3,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -3277,10 +3130,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x300f02f8",
+   "address": "0x300f0318",
    "size": 4,
-   "how": "gap-ambiguous",
-   "votes": 0,
+   "how": "code",
+   "votes": 1,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -3291,10 +3144,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x300f02fc",
+   "address": "0x300f031c",
    "size": 4,
-   "how": "gap-ambiguous",
-   "votes": 0,
+   "how": "code",
+   "votes": 1,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -3305,10 +3158,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x300f0300",
+   "address": "0x300f0320",
    "size": 4,
-   "how": "gap-ambiguous",
-   "votes": 0,
+   "how": "code",
+   "votes": 2,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -3319,10 +3172,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x300f0304",
+   "address": "0x300f0324",
    "size": 4,
-   "how": "gap-ambiguous",
-   "votes": 0,
+   "how": "code",
+   "votes": 2,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -3333,7 +3186,7 @@
    "scope": null,
    "kind": "common",
    "obj": "bg_animation.obj",
-   "address": "0x300f0310",
+   "address": "0x300f0330",
    "size": 12,
    "how": "code",
    "votes": 20,
@@ -3346,7 +3199,7 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_animation.obj",
-   "address": "0x300f0320",
+   "address": "0x300f0340",
    "size": 512,
    "how": "code",
    "votes": 5,
@@ -3359,10 +3212,10 @@
    "scope": null,
    "kind": "common",
    "obj": "bg_animation.obj",
-   "address": "0x300f0520",
-   "size": 706796,
+   "address": "0x300f0540",
+   "size": 707052,
    "how": "code",
-   "votes": 198,
+   "votes": 197,
    "conflicting_votes": 0
   },
   {
@@ -3372,7 +3225,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x3019ce20",
+   "address": "0x3019cf40",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -3385,7 +3238,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x3019cf40",
+   "address": "0x3019d060",
    "size": 272,
    "how": "code",
    "votes": 2,
@@ -3398,7 +3251,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x3019d060",
+   "address": "0x3019d180",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -3411,7 +3264,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x3019d180",
+   "address": "0x3019d2a0",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -3424,7 +3277,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x3019d2a0",
+   "address": "0x3019d3c0",
    "size": 272,
    "how": "code",
    "votes": 4,
@@ -3437,10 +3290,10 @@
    "scope": null,
    "kind": "common",
    "obj": "bg_pmove.obj",
-   "address": "0x3019d3c0",
-   "size": 136,
+   "address": "0x3019d4e0",
+   "size": 140,
    "how": "code",
-   "votes": 273,
+   "votes": 284,
    "conflicting_votes": 0
   },
   {
@@ -3450,7 +3303,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x3019d460",
+   "address": "0x3019d580",
    "size": 272,
    "how": "code",
    "votes": 7,
@@ -3463,10 +3316,10 @@
    "scope": null,
    "kind": "common",
    "obj": "bg_pmove.obj",
-   "address": "0x3019d570",
+   "address": "0x3019d690",
    "size": 4,
    "how": "code",
-   "votes": 158,
+   "votes": 161,
    "conflicting_votes": 0
   },
   {
@@ -3476,7 +3329,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x3019d580",
+   "address": "0x3019d6a0",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -3489,7 +3342,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x3019d6a0",
+   "address": "0x3019d7c0",
    "size": 272,
    "how": "code",
    "votes": 2,
@@ -3502,7 +3355,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x3019d7c0",
+   "address": "0x3019d8e0",
    "size": 272,
    "how": "code",
    "votes": 5,
@@ -3515,7 +3368,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x3019d8e0",
+   "address": "0x3019da00",
    "size": 272,
    "how": "code",
    "votes": 7,
@@ -3528,7 +3381,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x3019da00",
+   "address": "0x3019db20",
    "size": 272,
    "how": "code",
    "votes": 4,
@@ -3541,7 +3394,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x3019db20",
+   "address": "0x3019dc40",
    "size": 272,
    "how": "code",
    "votes": 3,
@@ -3554,7 +3407,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x3019dc40",
+   "address": "0x3019dd60",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -3567,7 +3420,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x3019dd60",
+   "address": "0x3019de80",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -3580,7 +3433,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x3019de80",
+   "address": "0x3019dfa0",
    "size": 272,
    "how": "code",
    "votes": 4,
@@ -3593,7 +3446,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x3019dfa0",
+   "address": "0x3019e0c0",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -3606,7 +3459,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x3019e0c0",
+   "address": "0x3019e1e0",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -3619,7 +3472,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_draw_mp.obj",
-   "address": "0x3019e1e0",
+   "address": "0x3019e300",
    "size": 1544,
    "how": "code",
    "votes": 23,
@@ -3632,12 +3485,11 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_newDraw_mp.obj",
-   "address": "0x3019e800",
+   "address": "0x3019e920",
    "size": 32,
    "how": "code",
    "votes": 7,
-   "conflicting_votes": 0,
-   "comment": "0x3019e800"
+   "conflicting_votes": 0
   },
   {
    "key": "cg_newDraw_mp:_teamChat1",
@@ -3646,12 +3498,11 @@
    "scope": null,
    "kind": "static",
    "obj": "cg_newDraw_mp.obj",
-   "address": "0x3019e820",
+   "address": "0x3019e940",
    "size": 256,
    "how": "code",
    "votes": 3,
-   "conflicting_votes": 0,
-   "comment": "0x3019e820"
+   "conflicting_votes": 0
   },
   {
    "key": "_numSortedTeamPlayers",
@@ -3660,12 +3511,11 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_newDraw_mp.obj",
-   "address": "0x3019e920",
+   "address": "0x3019ea40",
    "size": 4,
    "how": "code",
    "votes": 10,
-   "conflicting_votes": 0,
-   "comment": "0x3019e920"
+   "conflicting_votes": 0
   },
   {
    "key": "cg_newDraw_mp:_systemChat",
@@ -3674,12 +3524,11 @@
    "scope": null,
    "kind": "static",
    "obj": "cg_newDraw_mp.obj",
-   "address": "0x3019e940",
+   "address": "0x3019ea60",
    "size": 256,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x3019e940"
+   "conflicting_votes": 0
   },
   {
    "key": "cg_newDraw_mp:_teamChat2",
@@ -3688,12 +3537,11 @@
    "scope": null,
    "kind": "static",
    "obj": "cg_newDraw_mp.obj",
-   "address": "0x3019ea40",
+   "address": "0x3019eb60",
    "size": 256,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x3019ea40"
+   "conflicting_votes": 0
   },
   {
    "key": "_cg_localEntities",
@@ -3702,12 +3550,11 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_localents_mp.obj",
-   "address": "0x3019eb60",
+   "address": "0x3019ec80",
    "size": 30208,
    "how": "code",
    "votes": 4,
-   "conflicting_votes": 0,
-   "comment": "0x3019eb60"
+   "conflicting_votes": 0
   },
   {
    "key": "_cg_freeLocalEntities",
@@ -3716,12 +3563,11 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_localents_mp.obj",
-   "address": "0x301a6160",
+   "address": "0x301a6280",
    "size": 4,
    "how": "code",
    "votes": 10,
-   "conflicting_votes": 0,
-   "comment": "0x301a6160"
+   "conflicting_votes": 0
   },
   {
    "key": "_cg_activeLocalEntities",
@@ -3730,12 +3576,11 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_localents_mp.obj",
-   "address": "0x301a6180",
+   "address": "0x301a62a0",
    "size": 236,
    "how": "code",
    "votes": 11,
-   "conflicting_votes": 0,
-   "comment": "0x301a6180"
+   "conflicting_votes": 0
   },
   {
    "key": "_cg_marks",
@@ -3744,7 +3589,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301a6280",
+   "address": "0x301a63a0",
    "size": 272,
    "how": "code",
    "votes": 2,
@@ -3757,7 +3602,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301a63a0",
+   "address": "0x301a64c0",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -3770,7 +3615,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301a64c0",
+   "address": "0x301a65e0",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -3783,7 +3628,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301a65e0",
+   "address": "0x301a6700",
    "size": 272,
    "how": "code",
    "votes": 3,
@@ -3796,7 +3641,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301a6700",
+   "address": "0x301a6820",
    "size": 272,
    "how": "data",
    "votes": 1,
@@ -3809,7 +3654,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301a6820",
+   "address": "0x301a6940",
    "size": 272,
    "how": "code",
    "votes": 17,
@@ -3822,12 +3667,11 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301a6940",
+   "address": "0x301a6a60",
    "size": 26112,
    "how": "code",
-   "votes": 40,
-   "conflicting_votes": 2,
-   "comment": "0x301a6940"
+   "votes": 48,
+   "conflicting_votes": 2
   },
   {
    "key": "_cg_shock_volume_voice",
@@ -3836,7 +3680,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301acf40",
+   "address": "0x301ad060",
    "size": 272,
    "how": "code",
    "votes": 3,
@@ -3849,7 +3693,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301ad060",
+   "address": "0x301ad180",
    "size": 272,
    "how": "data",
    "votes": 1,
@@ -3862,7 +3706,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301ad180",
+   "address": "0x301ad2a0",
    "size": 272,
    "how": "code",
    "votes": 13,
@@ -3875,10 +3719,10 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301ad2a0",
+   "address": "0x301ad3c0",
    "size": 272,
    "how": "code",
-   "votes": 1,
+   "votes": 4,
    "conflicting_votes": 0
   },
   {
@@ -3888,7 +3732,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301ad3c0",
+   "address": "0x301ad4e0",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -3901,7 +3745,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301ad4e0",
+   "address": "0x301ad600",
    "size": 272,
    "how": "code",
    "votes": 5,
@@ -3914,7 +3758,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301ad600",
+   "address": "0x301ad720",
    "size": 272,
    "how": "code",
    "votes": 2,
@@ -3927,12 +3771,11 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301ad720",
+   "address": "0x301ad840",
    "size": 123872,
    "how": "code",
    "votes": 88,
-   "conflicting_votes": 0,
-   "comment": "0x301ad720"
+   "conflicting_votes": 0
   },
   {
    "key": "_cg_weaponSelect",
@@ -3941,10 +3784,10 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301cbb00",
+   "address": "0x301cbc20",
    "size": 272,
    "how": "code",
-   "votes": 19,
+   "votes": 24,
    "conflicting_votes": 0
   },
   {
@@ -3954,7 +3797,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301cbc20",
+   "address": "0x301cbd40",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -3967,7 +3810,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301cbd40",
+   "address": "0x301cbe60",
    "size": 272,
    "how": "code",
    "votes": 3,
@@ -3980,7 +3823,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301cbe60",
+   "address": "0x301cbf80",
    "size": 272,
    "how": "data",
    "votes": 1,
@@ -3993,7 +3836,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301cbf80",
+   "address": "0x301cc0a0",
    "size": 272,
    "how": "code",
    "votes": 3,
@@ -4006,12 +3849,11 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301cc0a0",
-   "size": 50812,
+   "address": "0x301cc1c0",
+   "size": 50844,
    "how": "code",
-   "votes": 626,
-   "conflicting_votes": 0,
-   "comment": "0x301cc0a0"
+   "votes": 677,
+   "conflicting_votes": 0
   },
   {
    "key": "_cg_drawFPS",
@@ -4020,7 +3862,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301d8720",
+   "address": "0x301d8860",
    "size": 272,
    "how": "code",
    "votes": 2,
@@ -4033,7 +3875,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301d8840",
+   "address": "0x301d8980",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -4046,7 +3888,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301d8960",
+   "address": "0x301d8aa0",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -4059,7 +3901,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301d8a80",
+   "address": "0x301d8bc0",
    "size": 272,
    "how": "code",
    "votes": 3,
@@ -4072,7 +3914,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301d8ba0",
+   "address": "0x301d8ce0",
    "size": 272,
    "how": "code",
    "votes": 18,
@@ -4085,7 +3927,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301d8cc0",
+   "address": "0x301d8e00",
    "size": 272,
    "how": "code",
    "votes": 2,
@@ -4098,7 +3940,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301d8de0",
+   "address": "0x301d8f20",
    "size": 272,
    "how": "data",
    "votes": 1,
@@ -4111,7 +3953,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301d8f00",
+   "address": "0x301d9040",
    "size": 272,
    "how": "code",
    "votes": 3,
@@ -4124,7 +3966,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301d9020",
+   "address": "0x301d9160",
    "size": 272,
    "how": "code",
    "votes": 3,
@@ -4137,7 +3979,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301d9140",
+   "address": "0x301d9280",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -4150,7 +3992,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301d9260",
+   "address": "0x301d93a0",
    "size": 272,
    "how": "code",
    "votes": 5,
@@ -4163,7 +4005,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301d9380",
+   "address": "0x301d94c0",
    "size": 272,
    "how": "code",
    "votes": 3,
@@ -4176,7 +4018,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301d94a0",
+   "address": "0x301d95e0",
    "size": 272,
    "how": "code",
    "votes": 5,
@@ -4189,7 +4031,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301d95c0",
+   "address": "0x301d9700",
    "size": 272,
    "how": "code",
    "votes": 17,
@@ -4202,7 +4044,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301d96e0",
+   "address": "0x301d9820",
    "size": 272,
    "how": "data",
    "votes": 1,
@@ -4215,10 +4057,10 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301d9800",
+   "address": "0x301d9940",
    "size": 272,
    "how": "code",
-   "votes": 1,
+   "votes": 4,
    "conflicting_votes": 0
   },
   {
@@ -4228,7 +4070,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301d9920",
+   "address": "0x301d9a60",
    "size": 272,
    "how": "code",
    "votes": 2,
@@ -4241,7 +4083,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301d9a40",
+   "address": "0x301d9b80",
    "size": 272,
    "how": "code",
    "votes": 4,
@@ -4254,7 +4096,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301d9b60",
+   "address": "0x301d9ca0",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -4267,7 +4109,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301d9c80",
+   "address": "0x301d9dc0",
    "size": 272,
    "how": "code",
    "votes": 2,
@@ -4280,7 +4122,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301d9da0",
+   "address": "0x301d9ee0",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -4293,7 +4135,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301d9ec0",
+   "address": "0x301da000",
    "size": 272,
    "how": "code",
    "votes": 3,
@@ -4306,7 +4148,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301d9fe0",
+   "address": "0x301da120",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -4319,7 +4161,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301da100",
+   "address": "0x301da240",
    "size": 272,
    "how": "code",
    "votes": 3,
@@ -4332,7 +4174,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301da220",
+   "address": "0x301da360",
    "size": 272,
    "how": "code",
    "votes": 3,
@@ -4345,7 +4187,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301da340",
+   "address": "0x301da480",
    "size": 272,
    "how": "data",
    "votes": 1,
@@ -4358,7 +4200,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301da460",
+   "address": "0x301da5a0",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -4371,7 +4213,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301da580",
+   "address": "0x301da6c0",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -4384,7 +4226,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301da6a0",
+   "address": "0x301da7e0",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -4397,7 +4239,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301da7c0",
+   "address": "0x301da900",
    "size": 272,
    "how": "code",
    "votes": 3,
@@ -4410,7 +4252,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301da8e0",
+   "address": "0x301daa20",
    "size": 272,
    "how": "data",
    "votes": 1,
@@ -4423,7 +4265,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301daa00",
+   "address": "0x301dab40",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -4436,7 +4278,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301dab20",
+   "address": "0x301dac60",
    "size": 272,
    "how": "code",
    "votes": 5,
@@ -4449,9 +4291,9 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301dac40",
+   "address": "0x301dad80",
    "size": 272,
-   "how": "data",
+   "how": "code",
    "votes": 1,
    "conflicting_votes": 0
   },
@@ -4462,7 +4304,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301dad60",
+   "address": "0x301daea0",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -4475,7 +4317,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301dae80",
+   "address": "0x301dafc0",
    "size": 272,
    "how": "code",
    "votes": 6,
@@ -4488,7 +4330,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301dafa0",
+   "address": "0x301db0e0",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -4501,7 +4343,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301db0c0",
+   "address": "0x301db200",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -4514,7 +4356,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301db1e0",
+   "address": "0x301db320",
    "size": 272,
    "how": "code",
    "votes": 2,
@@ -4527,7 +4369,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301db300",
+   "address": "0x301db440",
    "size": 272,
    "how": "data",
    "votes": 1,
@@ -4540,7 +4382,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301db420",
+   "address": "0x301db560",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -4553,10 +4395,10 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301db540",
+   "address": "0x301db680",
    "size": 272,
    "how": "code",
-   "votes": 1,
+   "votes": 4,
    "conflicting_votes": 0
   },
   {
@@ -4566,7 +4408,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301db660",
+   "address": "0x301db7a0",
    "size": 272,
    "how": "code",
    "votes": 2,
@@ -4579,7 +4421,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301db780",
+   "address": "0x301db8c0",
    "size": 272,
    "how": "code",
    "votes": 4,
@@ -4592,7 +4434,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301db8a0",
+   "address": "0x301db9e0",
    "size": 272,
    "how": "code",
    "votes": 6,
@@ -4605,7 +4447,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301db9c0",
+   "address": "0x301dbb00",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -4618,7 +4460,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301dbae0",
+   "address": "0x301dbc20",
    "size": 272,
    "how": "code",
    "votes": 3,
@@ -4631,7 +4473,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301dbc00",
+   "address": "0x301dbd40",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -4644,10 +4486,10 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301dbd20",
+   "address": "0x301dbe60",
    "size": 272,
-   "how": "data",
-   "votes": 1,
+   "how": "code",
+   "votes": 3,
    "conflicting_votes": 0
   },
   {
@@ -4657,7 +4499,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301dbe40",
+   "address": "0x301dbf80",
    "size": 272,
    "how": "code",
    "votes": 6,
@@ -4670,7 +4512,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301dbf60",
+   "address": "0x301dc0a0",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -4683,7 +4525,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301dc080",
+   "address": "0x301dc1c0",
    "size": 272,
    "how": "code",
    "votes": 2,
@@ -4696,7 +4538,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301dc1a0",
+   "address": "0x301dc2e0",
    "size": 272,
    "how": "code",
    "votes": 31,
@@ -4709,7 +4551,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301dc2c0",
+   "address": "0x301dc400",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -4722,12 +4564,11 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301dc3e0",
+   "address": "0x301dc520",
    "size": 9216,
    "how": "code",
    "votes": 8,
-   "conflicting_votes": 0,
-   "comment": "0x301dc3e0"
+   "conflicting_votes": 0
   },
   {
    "key": "_cg_gun_move_rate",
@@ -4736,7 +4577,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301de7e0",
+   "address": "0x301de920",
    "size": 272,
    "how": "code",
    "votes": 3,
@@ -4749,7 +4590,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301de900",
+   "address": "0x301dea40",
    "size": 272,
    "how": "code",
    "votes": 4,
@@ -4762,7 +4603,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301dea20",
+   "address": "0x301deb60",
    "size": 272,
    "how": "code",
    "votes": 2,
@@ -4775,7 +4616,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301deb40",
+   "address": "0x301dec80",
    "size": 272,
    "how": "code",
    "votes": 2,
@@ -4788,7 +4629,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301dec60",
+   "address": "0x301deda0",
    "size": 272,
    "how": "code",
    "votes": 2,
@@ -4801,7 +4642,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301ded80",
+   "address": "0x301deec0",
    "size": 272,
    "how": "code",
    "votes": 3,
@@ -4814,7 +4655,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301deea0",
+   "address": "0x301defe0",
    "size": 272,
    "how": "data",
    "votes": 1,
@@ -4827,7 +4668,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301defc0",
+   "address": "0x301df100",
    "size": 272,
    "how": "data",
    "votes": 1,
@@ -4840,10 +4681,10 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301df0e0",
+   "address": "0x301df220",
    "size": 272,
-   "how": "data",
-   "votes": 1,
+   "how": "code",
+   "votes": 3,
    "conflicting_votes": 0
   },
   {
@@ -4853,7 +4694,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301df200",
+   "address": "0x301df340",
    "size": 272,
    "how": "code",
    "votes": 2,
@@ -4866,7 +4707,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301df320",
+   "address": "0x301df460",
    "size": 272,
    "how": "code",
    "votes": 3,
@@ -4879,7 +4720,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301df440",
+   "address": "0x301df580",
    "size": 272,
    "how": "code",
    "votes": 2,
@@ -4892,7 +4733,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301df560",
+   "address": "0x301df6a0",
    "size": 272,
    "how": "code",
    "votes": 2,
@@ -4905,7 +4746,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301df680",
+   "address": "0x301df7c0",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -4918,7 +4759,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301df7a0",
+   "address": "0x301df8e0",
    "size": 272,
    "how": "code",
    "votes": 2,
@@ -4931,7 +4772,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301df8c0",
+   "address": "0x301dfa00",
    "size": 272,
    "how": "code",
    "votes": 4,
@@ -4944,7 +4785,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301df9e0",
+   "address": "0x301dfb20",
    "size": 272,
    "how": "code",
    "votes": 4,
@@ -4957,7 +4798,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301dfb00",
+   "address": "0x301dfc40",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -4970,7 +4811,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301dfc20",
+   "address": "0x301dfd60",
    "size": 272,
    "how": "code",
    "votes": 2,
@@ -4983,7 +4824,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301dfd40",
+   "address": "0x301dfe80",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -4996,7 +4837,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301dfe60",
+   "address": "0x301dffa0",
    "size": 272,
    "how": "code",
    "votes": 2,
@@ -5009,7 +4850,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301dff80",
+   "address": "0x301e00c0",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -5022,7 +4863,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301e00a0",
+   "address": "0x301e01e0",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -5035,7 +4876,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301e01c0",
+   "address": "0x301e0300",
    "size": 272,
    "how": "code",
    "votes": 2,
@@ -5048,7 +4889,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301e02e0",
+   "address": "0x301e0420",
    "size": 272,
    "how": "code",
    "votes": 4,
@@ -5061,7 +4902,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301e0400",
+   "address": "0x301e0540",
    "size": 272,
    "how": "code",
    "votes": 2,
@@ -5074,7 +4915,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301e0520",
+   "address": "0x301e0660",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -5087,7 +4928,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301e0640",
+   "address": "0x301e0780",
    "size": 272,
    "how": "data",
    "votes": 1,
@@ -5100,7 +4941,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301e0760",
+   "address": "0x301e08a0",
    "size": 272,
    "how": "code",
    "votes": 2,
@@ -5113,7 +4954,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301e0880",
+   "address": "0x301e09c0",
    "size": 272,
    "how": "code",
    "votes": 3,
@@ -5126,7 +4967,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301e09a0",
+   "address": "0x301e0ae0",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -5139,7 +4980,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301e0ac0",
+   "address": "0x301e0c00",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -5152,7 +4993,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301e0be0",
+   "address": "0x301e0d20",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -5165,7 +5006,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301e0d00",
+   "address": "0x301e0e40",
    "size": 272,
    "how": "code",
    "votes": 28,
@@ -5178,7 +5019,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301e0e20",
+   "address": "0x301e0f60",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -5191,7 +5032,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301e0f40",
+   "address": "0x301e1080",
    "size": 272,
    "how": "code",
    "votes": 2,
@@ -5204,7 +5045,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301e1060",
+   "address": "0x301e11a0",
    "size": 272,
    "how": "code",
    "votes": 3,
@@ -5217,7 +5058,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301e1180",
+   "address": "0x301e12c0",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -5230,7 +5071,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301e12a0",
+   "address": "0x301e13e0",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -5243,7 +5084,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301e13c0",
+   "address": "0x301e1500",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -5256,7 +5097,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301e14e0",
+   "address": "0x301e1620",
    "size": 272,
    "how": "code",
    "votes": 11,
@@ -5269,7 +5110,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301e1600",
+   "address": "0x301e1740",
    "size": 272,
    "how": "data",
    "votes": 1,
@@ -5282,7 +5123,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301e1720",
+   "address": "0x301e1860",
    "size": 272,
    "how": "code",
    "votes": 4,
@@ -5295,7 +5136,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301e1840",
+   "address": "0x301e1980",
    "size": 272,
    "how": "data",
    "votes": 1,
@@ -5308,7 +5149,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301e1960",
+   "address": "0x301e1aa0",
    "size": 272,
    "how": "code",
    "votes": 17,
@@ -5321,7 +5162,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301e1a80",
+   "address": "0x301e1bc0",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -5334,7 +5175,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301e1ba0",
+   "address": "0x301e1ce0",
    "size": 272,
    "how": "code",
    "votes": 4,
@@ -5347,7 +5188,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301e1cc0",
+   "address": "0x301e1e00",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -5360,7 +5201,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301e1de0",
+   "address": "0x301e1f20",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -5373,7 +5214,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301e1f00",
+   "address": "0x301e2040",
    "size": 272,
    "how": "code",
    "votes": 6,
@@ -5386,7 +5227,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301e2020",
+   "address": "0x301e2160",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -5399,12 +5240,11 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x301e2140",
-   "size": 177304,
+   "address": "0x301e2280",
+   "size": 177316,
    "how": "code",
-   "votes": 1622,
-   "conflicting_votes": 6,
-   "comment": "0x301e2140"
+   "votes": 1746,
+   "conflicting_votes": 0
   },
   {
    "key": "_cg_crosshairNoGun",
@@ -5413,7 +5253,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x3020d5e0",
+   "address": "0x3020d740",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -5426,7 +5266,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x3020d700",
+   "address": "0x3020d860",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -5439,7 +5279,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x3020d820",
+   "address": "0x3020d980",
    "size": 272,
    "how": "code",
    "votes": 4,
@@ -5452,10 +5292,10 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x3020d940",
+   "address": "0x3020daa0",
    "size": 272,
    "how": "code",
-   "votes": 21,
+   "votes": 22,
    "conflicting_votes": 0
   },
   {
@@ -5465,7 +5305,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x3020da60",
+   "address": "0x3020dbc0",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -5478,12 +5318,11 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x3020db80",
+   "address": "0x3020dce0",
    "size": 565248,
    "how": "code",
    "votes": 43,
-   "conflicting_votes": 1,
-   "comment": "0x3020db80"
+   "conflicting_votes": 1
   },
   {
    "key": "_pmove_fixed",
@@ -5492,7 +5331,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x30297b80",
+   "address": "0x30297ce0",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -5505,7 +5344,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x30297ca0",
+   "address": "0x30297e00",
    "size": 272,
    "how": "code",
    "votes": 3,
@@ -5518,7 +5357,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x30297dc0",
+   "address": "0x30297f20",
    "size": 272,
    "how": "code",
    "votes": 3,
@@ -5531,7 +5370,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x30297ee0",
+   "address": "0x30298040",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -5544,10 +5383,10 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x30298000",
+   "address": "0x30298160",
    "size": 272,
-   "how": "data",
-   "votes": 1,
+   "how": "code",
+   "votes": 3,
    "conflicting_votes": 0
   },
   {
@@ -5557,7 +5396,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x30298120",
+   "address": "0x30298280",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -5570,7 +5409,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x30298240",
+   "address": "0x302983a0",
    "size": 272,
    "how": "code",
    "votes": 2,
@@ -5583,7 +5422,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x30298360",
+   "address": "0x302984c0",
    "size": 272,
    "how": "code",
    "votes": 5,
@@ -5596,10 +5435,10 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x30298480",
+   "address": "0x302985e0",
    "size": 272,
    "how": "code",
-   "votes": 2,
+   "votes": 3,
    "conflicting_votes": 0
   },
   {
@@ -5609,7 +5448,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x302985a0",
+   "address": "0x30298700",
    "size": 272,
    "how": "code",
    "votes": 8,
@@ -5622,7 +5461,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x302986c0",
+   "address": "0x30298820",
    "size": 272,
    "how": "data",
    "votes": 1,
@@ -5635,7 +5474,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x302987e0",
+   "address": "0x30298940",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -5648,7 +5487,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x30298900",
+   "address": "0x30298a60",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -5661,7 +5500,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x30298a20",
+   "address": "0x30298b80",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -5674,7 +5513,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x30298b40",
+   "address": "0x30298ca0",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -5687,7 +5526,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x30298c60",
+   "address": "0x30298dc0",
    "size": 272,
    "how": "code",
    "votes": 2,
@@ -5700,7 +5539,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x30298d80",
+   "address": "0x30298ee0",
    "size": 272,
    "how": "code",
    "votes": 2,
@@ -5713,7 +5552,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x30298ea0",
+   "address": "0x30299000",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -5726,7 +5565,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x30298fc0",
+   "address": "0x30299120",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -5739,7 +5578,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x302990e0",
+   "address": "0x30299240",
    "size": 272,
    "how": "code",
    "votes": 2,
@@ -5752,7 +5591,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x30299200",
+   "address": "0x30299360",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -5765,7 +5604,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x30299320",
+   "address": "0x30299480",
    "size": 272,
    "how": "code",
    "votes": 2,
@@ -5778,7 +5617,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x30299440",
+   "address": "0x302995a0",
    "size": 272,
    "how": "code",
    "votes": 4,
@@ -5791,10 +5630,10 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x30299560",
+   "address": "0x302996c0",
    "size": 272,
-   "how": "data",
-   "votes": 1,
+   "how": "code",
+   "votes": 2,
    "conflicting_votes": 0
   },
   {
@@ -5804,7 +5643,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x30299680",
+   "address": "0x302997e0",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -5817,7 +5656,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x302997a0",
+   "address": "0x30299900",
    "size": 272,
    "how": "code",
    "votes": 1,
@@ -5830,7 +5669,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x302998c0",
+   "address": "0x30299a20",
    "size": 272,
    "how": "data",
    "votes": 1,
@@ -5843,7 +5682,7 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_main_mp.obj",
-   "address": "0x302999e0",
+   "address": "0x30299b40",
    "size": 272,
    "how": "code",
    "votes": 5,
@@ -5856,12 +5695,11 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_marks_mp.obj",
-   "address": "0x30299af0",
+   "address": "0x30299c50",
    "size": 4,
    "how": "code",
    "votes": 9,
-   "conflicting_votes": 0,
-   "comment": "0x30299af0"
+   "conflicting_votes": 0
   },
   {
    "key": "_cg_markPolys",
@@ -5870,12 +5708,11 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_marks_mp.obj",
-   "address": "0x30299b00",
+   "address": "0x30299c60",
    "size": 380928,
    "how": "code",
    "votes": 4,
-   "conflicting_votes": 0,
-   "comment": "0x30299b00"
+   "conflicting_votes": 0
   },
   {
    "key": "_cg_activeMarkPolys",
@@ -5884,12 +5721,11 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_marks_mp.obj",
-   "address": "0x302f6b00",
+   "address": "0x302f6c60",
    "size": 372,
    "how": "code",
    "votes": 12,
-   "conflicting_votes": 0,
-   "comment": "0x302f6b00"
+   "conflicting_votes": 0
   },
   {
    "key": "_voiceChatLists",
@@ -5898,12 +5734,11 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_servercmds_mp.obj",
-   "address": "0x302f7d80",
+   "address": "0x302f7ee0",
    "size": 2394688,
    "how": "code",
    "votes": 10,
-   "conflicting_votes": 0,
-   "comment": "0x302f7d80"
+   "conflicting_votes": 0
   },
   {
    "key": "_voiceChatBuffer",
@@ -5912,12 +5747,11 @@
    "scope": null,
    "kind": "common",
    "obj": "cg_servercmds_mp.obj",
-   "address": "0x305407c0",
+   "address": "0x30540920",
    "size": 10496,
    "how": "code",
-   "votes": 7,
-   "conflicting_votes": 0,
-   "comment": "0x305407c0"
+   "votes": 8,
+   "conflicting_votes": 0
   },
   {
    "key": "cg_weapons_mp:_cg_brassOrigin",
@@ -5926,10 +5760,10 @@
    "scope": null,
    "kind": "static",
    "obj": "cg_weapons_mp.obj",
-   "address": "0x305430c0",
+   "address": "0x30543220",
    "size": 12,
    "how": "code",
-   "votes": 2,
+   "votes": 5,
    "conflicting_votes": 0
   },
   {
@@ -5939,12 +5773,11 @@
    "scope": null,
    "kind": "static",
    "obj": "ui_shared_mp.obj",
-   "address": "0x305430e0",
+   "address": "0x30543240",
    "size": 2048,
    "how": "code",
    "votes": 4,
-   "conflicting_votes": 0,
-   "comment": "0x305430e0"
+   "conflicting_votes": 0
   },
   {
    "key": "_Menus",
@@ -5953,12 +5786,11 @@
    "scope": null,
    "kind": "common",
    "obj": "ui_shared_mp.obj",
-   "address": "0x305438e0",
+   "address": "0x30543a40",
    "size": 115456,
    "how": "code",
    "votes": 9,
-   "conflicting_votes": 2,
-   "comment": "0x305438e0"
+   "conflicting_votes": 1
   },
   {
    "key": "ui_shared_mp:_g_nameBind1",
@@ -5967,12 +5799,11 @@
    "scope": null,
    "kind": "static",
    "obj": "ui_shared_mp.obj",
-   "address": "0x3055fbe0",
+   "address": "0x3055fd40",
    "size": 128,
    "how": "code",
    "votes": 9,
-   "conflicting_votes": 0,
-   "comment": "0x3055fbe0"
+   "conflicting_votes": 0
   },
   {
    "key": "ui_shared_mp:_g_nameBind2",
@@ -5981,12 +5812,11 @@
    "scope": null,
    "kind": "static",
    "obj": "ui_shared_mp.obj",
-   "address": "0x3055fc60",
+   "address": "0x3055fdc0",
    "size": 128,
    "how": "code",
    "votes": 4,
-   "conflicting_votes": 0,
-   "comment": "0x3055fc60"
+   "conflicting_votes": 0
   },
   {
    "key": "ui_shared_mp:_menuParseKeywordHash",
@@ -5995,12 +5825,11 @@
    "scope": null,
    "kind": "static",
    "obj": "ui_shared_mp.obj",
-   "address": "0x3055fce0",
+   "address": "0x3055fe40",
    "size": 2048,
    "how": "code",
    "votes": 4,
-   "conflicting_votes": 0,
-   "comment": "0x3055fce0"
+   "conflicting_votes": 0
   },
   {
    "key": "_menuStack",
@@ -6009,80 +5838,75 @@
    "scope": null,
    "kind": "common",
    "obj": "ui_shared_mp.obj",
-   "address": "0x305604e0",
+   "address": "0x30560640",
    "size": 64,
    "how": "code",
    "votes": 30,
-   "conflicting_votes": 0,
-   "comment": "0x305604e0"
+   "conflicting_votes": 0
   }
  ],
  "unresolved": [],
  "notes": [],
  "gaps": [
   [
-   "0x30077d64",
+   "0x30077d84",
    4
   ],
   [
-   "0x3009344c",
+   "0x3009346c",
    4
   ],
   [
-   "0x30096c4c",
+   "0x30096c6c",
    4
   ],
   [
-   "0x3009b05c",
+   "0x3009b07c",
    4
   ],
   [
-   "0x300aaaf4",
+   "0x300aab14",
    4
   ],
   [
-   "0x300eef0c",
+   "0x300eef2c",
    4
   ],
   [
-   "0x300eef7c",
-   4
+   "0x300eef98",
+   8
   ],
   [
-   "0x300ef081",
+   "0x300ef0a1",
    3
   ],
   [
-   "0x300ef088",
+   "0x300ef0a8",
    8
   ],
   [
-   "0x300ef09c",
+   "0x300ef0bc",
    4
   ],
   [
-   "0x300ef1b8",
+   "0x300ef1d8",
    8
   ],
   [
-   "0x300f01d0",
+   "0x300f01f0",
    16
   ],
   [
-   "0x300f0308",
+   "0x300f0328",
    8
   ],
   [
-   "0x300f031c",
+   "0x300f033c",
    4
   ],
   [
-   "0x3019ce0c",
+   "0x3019cf2c",
    20
-  ],
-  [
-   "0x3019cf30",
-   16
   ],
   [
    "0x3019d050",
@@ -6101,16 +5925,16 @@
    16
   ],
   [
-   "0x3019d448",
-   24
-  ],
-  [
-   "0x3019d574",
-   12
-  ],
-  [
-   "0x3019d690",
+   "0x3019d4d0",
    16
+  ],
+  [
+   "0x3019d56c",
+   20
+  ],
+  [
+   "0x3019d694",
+   12
   ],
   [
    "0x3019d7b0",
@@ -6153,28 +5977,28 @@
    16
   ],
   [
-   "0x3019e7e8",
+   "0x3019e2f0",
+   16
+  ],
+  [
+   "0x3019e908",
    24
   ],
   [
-   "0x3019e924",
+   "0x3019ea44",
    28
   ],
   [
-   "0x3019eb40",
+   "0x3019ec60",
    32
   ],
   [
-   "0x301a6164",
+   "0x301a6284",
    28
   ],
   [
-   "0x301a626c",
+   "0x301a638c",
    20
-  ],
-  [
-   "0x301a6390",
-   16
   ],
   [
    "0x301a64b0",
@@ -6197,7 +6021,7 @@
    16
   ],
   [
-   "0x301ad050",
+   "0x301a6a50",
    16
   ],
   [
@@ -6225,7 +6049,7 @@
    16
   ],
   [
-   "0x301cbc10",
+   "0x301ad830",
    16
   ],
   [
@@ -6245,571 +6069,575 @@
    16
   ],
   [
-   "0x301d871c",
+   "0x301cc1b0",
+   16
+  ],
+  [
+   "0x301d885c",
    4
   ],
   [
-   "0x301d8830",
+   "0x301d8970",
    16
   ],
   [
-   "0x301d8950",
+   "0x301d8a90",
    16
   ],
   [
-   "0x301d8a70",
+   "0x301d8bb0",
    16
   ],
   [
-   "0x301d8b90",
+   "0x301d8cd0",
    16
   ],
   [
-   "0x301d8cb0",
+   "0x301d8df0",
    16
   ],
   [
-   "0x301d8dd0",
+   "0x301d8f10",
    16
   ],
   [
-   "0x301d8ef0",
+   "0x301d9030",
    16
   ],
   [
-   "0x301d9010",
+   "0x301d9150",
    16
   ],
   [
-   "0x301d9130",
+   "0x301d9270",
    16
   ],
   [
-   "0x301d9250",
+   "0x301d9390",
    16
   ],
   [
-   "0x301d9370",
+   "0x301d94b0",
    16
   ],
   [
-   "0x301d9490",
+   "0x301d95d0",
    16
   ],
   [
-   "0x301d95b0",
+   "0x301d96f0",
    16
   ],
   [
-   "0x301d96d0",
+   "0x301d9810",
    16
   ],
   [
-   "0x301d97f0",
+   "0x301d9930",
    16
   ],
   [
-   "0x301d9910",
+   "0x301d9a50",
    16
   ],
   [
-   "0x301d9a30",
+   "0x301d9b70",
    16
   ],
   [
-   "0x301d9b50",
+   "0x301d9c90",
    16
   ],
   [
-   "0x301d9c70",
+   "0x301d9db0",
    16
   ],
   [
-   "0x301d9d90",
+   "0x301d9ed0",
    16
   ],
   [
-   "0x301d9eb0",
+   "0x301d9ff0",
    16
   ],
   [
-   "0x301d9fd0",
+   "0x301da110",
    16
   ],
   [
-   "0x301da0f0",
+   "0x301da230",
    16
   ],
   [
-   "0x301da210",
+   "0x301da350",
    16
   ],
   [
-   "0x301da330",
+   "0x301da470",
    16
   ],
   [
-   "0x301da450",
+   "0x301da590",
    16
   ],
   [
-   "0x301da570",
+   "0x301da6b0",
    16
   ],
   [
-   "0x301da690",
+   "0x301da7d0",
    16
   ],
   [
-   "0x301da7b0",
+   "0x301da8f0",
    16
   ],
   [
-   "0x301da8d0",
+   "0x301daa10",
    16
   ],
   [
-   "0x301da9f0",
+   "0x301dab30",
    16
   ],
   [
-   "0x301dab10",
+   "0x301dac50",
    16
   ],
   [
-   "0x301dac30",
+   "0x301dad70",
    16
   ],
   [
-   "0x301dad50",
+   "0x301dae90",
    16
   ],
   [
-   "0x301dae70",
+   "0x301dafb0",
    16
   ],
   [
-   "0x301daf90",
+   "0x301db0d0",
    16
   ],
   [
-   "0x301db0b0",
+   "0x301db1f0",
    16
   ],
   [
-   "0x301db1d0",
+   "0x301db310",
    16
   ],
   [
-   "0x301db2f0",
+   "0x301db430",
    16
   ],
   [
-   "0x301db410",
+   "0x301db550",
    16
   ],
   [
-   "0x301db530",
+   "0x301db670",
    16
   ],
   [
-   "0x301db650",
+   "0x301db790",
    16
   ],
   [
-   "0x301db770",
+   "0x301db8b0",
    16
   ],
   [
-   "0x301db890",
+   "0x301db9d0",
    16
   ],
   [
-   "0x301db9b0",
+   "0x301dbaf0",
    16
   ],
   [
-   "0x301dbad0",
+   "0x301dbc10",
    16
   ],
   [
-   "0x301dbbf0",
+   "0x301dbd30",
    16
   ],
   [
-   "0x301dbd10",
+   "0x301dbe50",
    16
   ],
   [
-   "0x301dbe30",
+   "0x301dbf70",
    16
   ],
   [
-   "0x301dbf50",
+   "0x301dc090",
    16
   ],
   [
-   "0x301dc070",
+   "0x301dc1b0",
    16
   ],
   [
-   "0x301dc190",
+   "0x301dc2d0",
    16
   ],
   [
-   "0x301dc2b0",
+   "0x301dc3f0",
    16
   ],
   [
-   "0x301dc3d0",
+   "0x301dc510",
    16
   ],
   [
-   "0x301de8f0",
+   "0x301dea30",
    16
   ],
   [
-   "0x301dea10",
+   "0x301deb50",
    16
   ],
   [
-   "0x301deb30",
+   "0x301dec70",
    16
   ],
   [
-   "0x301dec50",
+   "0x301ded90",
    16
   ],
   [
-   "0x301ded70",
+   "0x301deeb0",
    16
   ],
   [
-   "0x301dee90",
+   "0x301defd0",
    16
   ],
   [
-   "0x301defb0",
+   "0x301df0f0",
    16
   ],
   [
-   "0x301df0d0",
+   "0x301df210",
    16
   ],
   [
-   "0x301df1f0",
+   "0x301df330",
    16
   ],
   [
-   "0x301df310",
+   "0x301df450",
    16
   ],
   [
-   "0x301df430",
+   "0x301df570",
    16
   ],
   [
-   "0x301df550",
+   "0x301df690",
    16
   ],
   [
-   "0x301df670",
+   "0x301df7b0",
    16
   ],
   [
-   "0x301df790",
+   "0x301df8d0",
    16
   ],
   [
-   "0x301df8b0",
+   "0x301df9f0",
    16
   ],
   [
-   "0x301df9d0",
+   "0x301dfb10",
    16
   ],
   [
-   "0x301dfaf0",
+   "0x301dfc30",
    16
   ],
   [
-   "0x301dfc10",
+   "0x301dfd50",
    16
   ],
   [
-   "0x301dfd30",
+   "0x301dfe70",
    16
   ],
   [
-   "0x301dfe50",
+   "0x301dff90",
    16
   ],
   [
-   "0x301dff70",
+   "0x301e00b0",
    16
   ],
   [
-   "0x301e0090",
+   "0x301e01d0",
    16
   ],
   [
-   "0x301e01b0",
+   "0x301e02f0",
    16
   ],
   [
-   "0x301e02d0",
+   "0x301e0410",
    16
   ],
   [
-   "0x301e03f0",
+   "0x301e0530",
    16
   ],
   [
-   "0x301e0510",
+   "0x301e0650",
    16
   ],
   [
-   "0x301e0630",
+   "0x301e0770",
    16
   ],
   [
-   "0x301e0750",
+   "0x301e0890",
    16
   ],
   [
-   "0x301e0870",
+   "0x301e09b0",
    16
   ],
   [
-   "0x301e0990",
+   "0x301e0ad0",
    16
   ],
   [
-   "0x301e0ab0",
+   "0x301e0bf0",
    16
   ],
   [
-   "0x301e0bd0",
+   "0x301e0d10",
    16
   ],
   [
-   "0x301e0cf0",
+   "0x301e0e30",
    16
   ],
   [
-   "0x301e0e10",
+   "0x301e0f50",
    16
   ],
   [
-   "0x301e0f30",
+   "0x301e1070",
    16
   ],
   [
-   "0x301e1050",
+   "0x301e1190",
    16
   ],
   [
-   "0x301e1170",
+   "0x301e12b0",
    16
   ],
   [
-   "0x301e1290",
+   "0x301e13d0",
    16
   ],
   [
-   "0x301e13b0",
+   "0x301e14f0",
    16
   ],
   [
-   "0x301e14d0",
+   "0x301e1610",
    16
   ],
   [
-   "0x301e15f0",
+   "0x301e1730",
    16
   ],
   [
-   "0x301e1710",
+   "0x301e1850",
    16
   ],
   [
-   "0x301e1830",
+   "0x301e1970",
    16
   ],
   [
-   "0x301e1950",
+   "0x301e1a90",
    16
   ],
   [
-   "0x301e1a70",
+   "0x301e1bb0",
    16
   ],
   [
-   "0x301e1b90",
+   "0x301e1cd0",
    16
   ],
   [
-   "0x301e1cb0",
+   "0x301e1df0",
    16
   ],
   [
-   "0x301e1dd0",
+   "0x301e1f10",
    16
   ],
   [
-   "0x301e1ef0",
+   "0x301e2030",
    16
   ],
   [
-   "0x301e2010",
+   "0x301e2150",
    16
   ],
   [
-   "0x301e2130",
+   "0x301e2270",
    16
   ],
   [
-   "0x3020d5d8",
-   8
+   "0x3020d724",
+   28
   ],
   [
-   "0x3020d6f0",
+   "0x3020d850",
    16
   ],
   [
-   "0x3020d810",
+   "0x3020d970",
    16
   ],
   [
-   "0x3020d930",
+   "0x3020da90",
    16
   ],
   [
-   "0x3020da50",
+   "0x3020dbb0",
    16
   ],
   [
-   "0x3020db70",
+   "0x3020dcd0",
    16
   ],
   [
-   "0x30297c90",
+   "0x30297df0",
    16
   ],
   [
-   "0x30297db0",
+   "0x30297f10",
    16
   ],
   [
-   "0x30297ed0",
+   "0x30298030",
    16
   ],
   [
-   "0x30297ff0",
+   "0x30298150",
    16
   ],
   [
-   "0x30298110",
+   "0x30298270",
    16
   ],
   [
-   "0x30298230",
+   "0x30298390",
    16
   ],
   [
-   "0x30298350",
+   "0x302984b0",
    16
   ],
   [
-   "0x30298470",
+   "0x302985d0",
    16
   ],
   [
-   "0x30298590",
+   "0x302986f0",
    16
   ],
   [
-   "0x302986b0",
+   "0x30298810",
    16
   ],
   [
-   "0x302987d0",
+   "0x30298930",
    16
   ],
   [
-   "0x302988f0",
+   "0x30298a50",
    16
   ],
   [
-   "0x30298a10",
+   "0x30298b70",
    16
   ],
   [
-   "0x30298b30",
+   "0x30298c90",
    16
   ],
   [
-   "0x30298c50",
+   "0x30298db0",
    16
   ],
   [
-   "0x30298d70",
+   "0x30298ed0",
    16
   ],
   [
-   "0x30298e90",
+   "0x30298ff0",
    16
   ],
   [
-   "0x30298fb0",
+   "0x30299110",
    16
   ],
   [
-   "0x302990d0",
+   "0x30299230",
    16
   ],
   [
-   "0x302991f0",
+   "0x30299350",
    16
   ],
   [
-   "0x30299310",
+   "0x30299470",
    16
   ],
   [
-   "0x30299430",
+   "0x30299590",
    16
   ],
   [
-   "0x30299550",
+   "0x302996b0",
    16
   ],
   [
-   "0x30299670",
+   "0x302997d0",
    16
   ],
   [
-   "0x30299790",
+   "0x302998f0",
    16
   ],
   [
-   "0x302998b0",
+   "0x30299a10",
    16
   ],
   [
-   "0x302999d0",
+   "0x30299b30",
    16
   ],
   [
-   "0x30299af4",
+   "0x30299c54",
    12
   ],
   [
-   "0x302f6c74",
+   "0x302f6dd4",
    4364
   ],
   [
-   "0x305430cc",
+   "0x3054322c",
    20
   ]
  ],
@@ -6817,7 +6645,7 @@
   {
    "symbol": "__aenvptr",
    "obj": "LIBCMT:dllcrt0.obj",
-   "retail": "0x30077904",
+   "retail": "0x30077924",
    "tree_size": 4,
    "how": "code"
   },
@@ -6831,30 +6659,30 @@
   {
    "symbol": "___error_mode",
    "obj": "LIBCMT:dllcrt0.obj",
-   "retail": "0x3007790c",
+   "retail": "0x3007792c",
    "tree_size": 4,
    "how": "code"
   },
   {
    "symbol": "___app_type",
    "obj": "LIBCMT:dllcrt0.obj",
-   "retail": "0x30077910",
+   "retail": "0x30077930",
    "tree_size": 20,
    "how": "code"
   },
   {
    "symbol": "___fastflag",
    "obj": "LIBCMT:fpinit.obj",
-   "retail": null,
+   "retail": "0x30077944",
    "tree_size": 4,
-   "how": null
+   "how": "code"
   },
   {
    "symbol": "__adjust_fdiv",
    "obj": "LIBCMT:fpinit.obj",
-   "retail": "0x30077928",
+   "retail": "0x30077948",
    "tree_size": 4,
-   "how": "near"
+   "how": "code"
   },
   {
    "symbol": "__umaskval",
@@ -6866,51 +6694,51 @@
   {
    "symbol": "__osplatform",
    "obj": "LIBCMT:crt0dat.obj",
-   "retail": "0x30077930",
+   "retail": "0x30077950",
    "tree_size": 4,
    "how": "code"
   },
   {
    "symbol": "__osver",
    "obj": "LIBCMT:crt0dat.obj",
-   "retail": null,
+   "retail": "0x30077954",
    "tree_size": 4,
-   "how": null
+   "how": "code"
   },
   {
    "symbol": "__winver",
    "obj": "LIBCMT:crt0dat.obj",
-   "retail": null,
+   "retail": "0x30077958",
    "tree_size": 4,
-   "how": null
+   "how": "code"
   },
   {
    "symbol": "__winmajor",
    "obj": "LIBCMT:crt0dat.obj",
-   "retail": "0x3007793c",
+   "retail": "0x3007795c",
    "tree_size": 4,
    "how": "code"
   },
   {
    "symbol": "__winminor",
    "obj": "LIBCMT:crt0dat.obj",
-   "retail": null,
+   "retail": "0x30077960",
    "tree_size": 4,
-   "how": null
+   "how": "code"
   },
   {
    "symbol": "___argc",
    "obj": "LIBCMT:crt0dat.obj",
-   "retail": null,
+   "retail": "0x30077964",
    "tree_size": 4,
-   "how": null
+   "how": "code"
   },
   {
    "symbol": "___argv",
    "obj": "LIBCMT:crt0dat.obj",
-   "retail": null,
+   "retail": "0x30077968",
    "tree_size": 4,
-   "how": null
+   "how": "code"
   },
   {
    "symbol": "___wargv",
@@ -6922,21 +6750,21 @@
   {
    "symbol": "__environ",
    "obj": "LIBCMT:crt0dat.obj",
-   "retail": "0x30077950",
+   "retail": "0x30077970",
    "tree_size": 4,
    "how": "code"
   },
   {
    "symbol": "___initenv",
    "obj": "LIBCMT:crt0dat.obj",
-   "retail": "0x30077954",
+   "retail": "0x30077974",
    "tree_size": 4,
    "how": "code"
   },
   {
    "symbol": "__wenviron",
    "obj": "LIBCMT:crt0dat.obj",
-   "retail": "0x30077958",
+   "retail": "0x30077978",
    "tree_size": 4,
    "how": "code"
   },
@@ -6950,9 +6778,9 @@
   {
    "symbol": "__pgmptr",
    "obj": "LIBCMT:crt0dat.obj",
-   "retail": null,
+   "retail": "0x30077980",
    "tree_size": 4,
-   "how": null
+   "how": "code"
   },
   {
    "symbol": "__wpgmptr",
@@ -6964,100 +6792,101 @@
   {
    "symbol": "__exitflag",
    "obj": "LIBCMT:crt0dat.obj",
-   "retail": "0x30077968",
+   "retail": "0x30077988",
    "tree_size": 4,
    "how": "code"
   },
   {
    "symbol": "__C_Termination_Done",
    "obj": "LIBCMT:crt0dat.obj",
-   "retail": "0x3007796c",
+   "retail": "0x3007798c",
    "tree_size": 4,
    "how": "code"
   },
   {
    "symbol": "__C_Exit_Done",
    "obj": "LIBCMT:crt0dat.obj",
-   "retail": "0x30077970",
+   "retail": "0x30077990",
    "tree_size": 276,
    "how": "code"
   },
   {
    "symbol": "__adbgmsg",
    "obj": "LIBCMT:crt0msg.obj",
-   "retail": "0x30077a84",
+   "retail": "0x30077aa4",
    "tree_size": 4,
    "how": "code"
   },
   {
    "symbol": "__cflush",
    "obj": "LIBCMT:_file.obj",
-   "retail": "0x30077a88",
+   "retail": "0x30077aa8",
    "tree_size": 8,
    "how": "code"
   },
   {
    "symbol": "___lconv_static_null",
    "obj": "LIBCMT:lconv.obj",
-   "retail": "0x30077a90",
+   "retail": "0x30077ab0",
    "tree_size": 4,
    "how": "data"
   },
   {
    "symbol": "___lc_time_intl",
    "obj": "LIBCMT:inittime.obj",
-   "retail": "0x30077a94",
+   "retail": "0x30077ab4",
    "tree_size": 4,
    "how": "code"
   },
   {
    "symbol": "___lconv_intl",
    "obj": "LIBCMT:initmon.obj",
-   "retail": "0x30077a98",
+   "retail": "0x30077ab8",
    "tree_size": 380,
    "how": "code"
   },
   {
    "symbol": "___lc_handle",
    "obj": "LIBCMT:nlsdata2.obj",
-   "retail": "0x30077c14",
+   "retail": "0x30077c34",
    "tree_size": 24,
    "how": "code"
   },
   {
    "symbol": "___lc_codepage",
    "obj": "LIBCMT:nlsdata2.obj",
-   "retail": "0x30077c2c",
+   "retail": "0x30077c4c",
    "tree_size": 4,
    "how": "code"
   },
   {
    "symbol": "___lc_collate_cp",
    "obj": "LIBCMT:nlsdata2.obj",
-   "retail": "0x30077c30",
+   "retail": "0x30077c50",
    "tree_size": 4,
    "how": "code"
   },
   {
    "symbol": "___lc_id",
    "obj": "LIBCMT:nlsdata3.obj",
-   "retail": "0x30077c34",
+   "retail": "0x30077c54",
    "tree_size": 40,
    "how": "code"
   },
   {
    "symbol": "?_pnhHeap@@3P6AHI@ZA",
    "obj": "LIBCMT:handler.obj",
-   "retail": "0x30077c5c",
+   "retail": "0x30077c7c",
    "tree_size": 4,
    "how": "code"
   },
   {
    "symbol": "__newmode",
    "obj": "LIBCMT:_newmode.obj",
-   "retail": "0x30077c60",
+   "retail": "0x30077c80",
    "tree_size": 256,
    "how": "code"
   }
- ]
+ ],
+ "plain_bss_lead": "0x0"
 }

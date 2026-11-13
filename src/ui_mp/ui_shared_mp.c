@@ -1976,7 +1976,7 @@ qboolean Item_ListBox_HandleKey( itemDef_t *item, int key, qboolean down, qboole
 			}
 		} else {
 			viewmax = ( item->window.rect.h / listPtr->elementHeight );
-			if ( key == K_UPARROW || key == K_KP_UPARROW ) {
+			if ( key == K_UPARROW || key == K_KP_UPARROW || key == K_MWHEELUP ) {
 				if ( !listPtr->notselectable ) {
 					item->cursorPos--;
 					if ( item->cursorPos < 0 ) {
@@ -1997,7 +1997,7 @@ qboolean Item_ListBox_HandleKey( itemDef_t *item, int key, qboolean down, qboole
 				}
 				return qtrue;
 			}
-			if ( key == K_DOWNARROW || key == K_KP_DOWNARROW ) {
+			if ( key == K_DOWNARROW || key == K_KP_DOWNARROW || key == K_MWHEELDOWN ) {
 				if ( !listPtr->notselectable ) {
 					item->cursorPos++;
 					if ( item->cursorPos < listPtr->startPos ) {
@@ -2769,11 +2769,13 @@ void  Menus_Open( menuDef_t *menu ) {
 	Display_MouseMove( NULL, DC->cursorx, DC->cursory );
 }
 
-void Menus_OpenByName( const char *p ) {
+qboolean Menus_OpenByName( const char *p ) {
 	menuDef_t *menu = Menus_FindByName( p );
-	if ( menu ) {
-		Menus_Open( menu );
+	if ( !menu ) {
+		return qfalse;
 	}
+	Menus_Open( menu );
+	return qtrue;
 }
 
 int Display_VisibleMenuCount( void ) {
@@ -4013,7 +4015,7 @@ void Item_ListBox_Paint( itemDef_t *item ) {
 					for ( j = 0; j < listPtr->numColumns; j++ ) {
 						text = DC->feederItemText( item->special, i, j, &optionalImage );
 						if ( optionalImage >= 0 ) {
-							DC->drawHandlePic( x + 4 + listPtr->columnInfo[j].pos, y - 1 + listPtr->elementHeight / 2, listPtr->columnInfo[j].width, listPtr->columnInfo[j].width, optionalImage );
+							DC->drawHandlePic( x + 2 + listPtr->columnInfo[j].pos, y + 3, listPtr->columnInfo[j].width, listPtr->columnInfo[j].width, optionalImage );
 						} else if ( text ) {
 							DC->drawText( x + 4 + listPtr->columnInfo[j].pos + item->textalignx, y + listPtr->elementHeight + item->textaligny, item->font, item->textscale, item->window.foreColor, text, 0, listPtr->columnInfo[j].maxChars, item->textStyle );
 						}

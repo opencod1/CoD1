@@ -4,7 +4,6 @@
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
-cvar_t      *sv_master[MAX_MASTER_SERVERS];
 int bSV_AllowedAllocSkel;
 
 serverStatic_t svs;             /* persistent server info */
@@ -34,6 +33,8 @@ cvar_t   *sv_reconnectlimit;
 cvar_t   *sv_showloss;
 cvar_t   *sv_padPackets;
 cvar_t   *sv_onlyVisibleClients;
+cvar_t   *sv_kickBanTime;
+cvar_t   *sv_packet_info;
 cvar_t   *sv_showAverageBPS;
 cvar_t   *sv_mapRotation;
 cvar_t   *sv_mapRotationCurrent;
@@ -56,8 +57,14 @@ void SVC_Status( netadr_t from ) {
 	char infostring[MAX_INFO_STRING];
 	char keywords[MAX_INFO_STRING];
 	const char  *value;
+	const char  *gamedir;
+	const char  *paks;
+	qboolean modded;
+	int count;
 
-	strcpy( infostring, Cvar_InfoString( CVAR_SERVERINFO ) );
+	modded = qfalse;
+
+	strcpy( infostring, Cvar_InfoString( CVAR_SERVERINFO | CVAR_SERVERINFO_NOUPDATE ) );
 
 	Info_SetValueForKey( infostring, "challenge", Cmd_Argv( 1 ) );
 
@@ -92,6 +99,25 @@ void SVC_Status( netadr_t from ) {
 		Info_SetValueForKey( infostring, "pswrd", "0" );
 	}
 
+	// a mod directory, an unpure server or a non-id pak makes the server modded
+	gamedir = Cvar_VariableString( "fs_game" );
+	if ( !sv_pure->integer || ( gamedir && gamedir[0] ) ) {
+		modded = qtrue;
+	} else {
+		paks = Cvar_VariableString( "sv_referencedPakNames" );
+		if ( paks && paks[0] ) {
+			Cmd_TokenizeString( paks );
+			count = Cmd_Argc();
+			for ( i = 0 ; i < count ; i++ ) {
+				if ( !FS_idPak( Cmd_Argv( i ), "main" ) ) {
+					modded = qtrue;
+					break;
+				}
+			}
+		}
+	}
+	Info_SetValueForKey( infostring, "mod", va( "%i", modded ) );
+
 	NET_OutOfBandPrint( NS_SERVER, from, "statusResponse\n%s\n%s",
 						infostring, status );
 }
@@ -106,7 +132,7 @@ void SVC_GameCompleteStatus( netadr_t from ) {
 	char infostring[MAX_INFO_STRING];
 	char keywords[MAX_INFO_STRING];
 
-	strcpy( infostring, Cvar_InfoString( CVAR_SERVERINFO ) );
+	strcpy( infostring, Cvar_InfoString( CVAR_SERVERINFO | CVAR_SERVERINFO_NOUPDATE ) );
 
 	Info_SetValueForKey( infostring, "challenge", Cmd_Argv( 1 ) );
 
@@ -141,8 +167,13 @@ void SVC_GameCompleteStatus( netadr_t from ) {
 void SVC_Info( netadr_t from ) {
 	int i;
 	int count;
-	char infostring[MAX_INFO_STRING];
+	int numPaks;
+	qboolean modded;
+	const char  *gamedir;
 	const char  *value;
+	char infostring[MAX_INFO_STRING];
+
+	modded = qfalse;
 
 	count = 0;
 	for ( i = sv_privateClients->integer ; i < sv_maxclients->integer ; i++ ) {
@@ -158,12 +189,17 @@ void SVC_Info( netadr_t from ) {
 	Info_SetValueForKey( infostring, "protocol", va( "%i", PROTOCOL_VERSION ) );
 	Info_SetValueForKey( infostring, "hostname", sv_hostname->string );
 	Info_SetValueForKey( infostring, "mapname", sv_mapname->string );
-	Info_SetValueForKey( infostring, "clients", va( "%i", count ) );
-	Info_SetValueForKey( infostring, "sv_maxclients",
-						 va( "%i", sv_maxclients->integer
-									- sv_privateClients->integer ) );
+	if ( count ) {
+		Info_SetValueForKey( infostring, "clients", va( "%i", count ) );
+	}
+	count = sv_maxclients->integer - sv_privateClients->integer;
+	if ( count > 0 ) {
+		Info_SetValueForKey( infostring, "sv_maxclients", va( "%i", count ) );
+	}
 	Info_SetValueForKey( infostring, "gametype", sv_gametype->string );
-	Info_SetValueForKey( infostring, "pure", va( "%i", sv_pure->integer ) );
+	if ( sv_pure->integer ) {
+		Info_SetValueForKey( infostring, "pure", va( "%i", sv_pure->integer ) );
+	}
 
 	if ( sv_minPing->integer ) {
 		Info_SetValueForKey( infostring, "minPing", va( "%i", sv_minPing->integer ) );
@@ -172,20 +208,53 @@ void SVC_Info( netadr_t from ) {
 		Info_SetValueForKey( infostring, "maxPing", va( "%i", sv_maxPing->integer ) );
 	}
 
-	value = Cvar_VariableString( "fs_game" );
-	if ( value[0] ) {
-		Info_SetValueForKey( infostring, "game", value );
+	gamedir = Cvar_VariableString( "fs_game" );
+	if ( gamedir && gamedir[0] ) {
+		Info_SetValueForKey( infostring, "game", gamedir );
 	}
 
-	Info_SetValueForKey( infostring, "sv_allowAnonymous",
-						 va( "%i", sv_allowAnonymous->integer ) );
+	if ( sv_allowAnonymous->integer ) {
+		Info_SetValueForKey( infostring, "sv_allowAnonymous", va( "%i", sv_allowAnonymous->integer ) );
+	}
 
 	value = Cvar_VariableString( "g_password" );
 	if ( value && value[0] ) {
 		Info_SetValueForKey( infostring, "pswrd", "1" );
-	} else {
-		Info_SetValueForKey( infostring, "pswrd", "0" );
 	}
+
+	value = Cvar_VariableString( "scr_friendlyfire" );
+	if ( value && atoi( value ) ) {
+		Info_SetValueForKey( infostring, "ff", value );
+	}
+
+	value = Cvar_VariableString( "scr_killcam" );
+	if ( value && atoi( value ) ) {
+		Info_SetValueForKey( infostring, "kc", value );
+	}
+
+	if ( com_dedicated && com_dedicated->integer ) {
+		Info_SetValueForKey( infostring, "hw", va( "%i", 2 ) );
+	} else {
+		Info_SetValueForKey( infostring, "hw", va( "%i", 4 ) );
+	}
+
+	// a mod directory, an unpure server or a non-id pak makes the server modded
+	if ( !sv_pure->integer || ( gamedir && gamedir[0] ) ) {
+		modded = qtrue;
+	} else {
+		value = Cvar_VariableString( "sv_referencedPakNames" );
+		if ( value && value[0] ) {
+			Cmd_TokenizeString( value );
+			numPaks = Cmd_Argc();
+			for ( i = 0 ; i < numPaks ; i++ ) {
+				if ( !FS_idPak( Cmd_Argv( i ), "main" ) ) {
+					modded = qtrue;
+					break;
+				}
+			}
+		}
+	}
+	Info_SetValueForKey( infostring, "mod", va( "%i", modded ) );
 
 	NET_OutOfBandPrint( NS_SERVER, from, "infoResponse\n%s", infostring );
 }
@@ -247,8 +316,6 @@ void SV_FreeClientScriptId( client_t *client ) {
 	client->scriptId = 0;
 }
 
-netadr_t sv_masterAdr[MAX_MASTER_SERVERS];
-static netadr_t sv_masterGcsAdr[MAX_MASTER_SERVERS];
 
 char *SV_ExpandNewlines( const char *string ) {
 	static char buf[1024];
@@ -453,8 +520,46 @@ static qboolean SV_ResolveMaster( cvar_t *master, netadr_t *adr ) {
 	return qtrue;
 }
 
+#define MASTER_SERVER_NAME  "codmaster.activision.com"
+
+/*
+================
+SV_MasterAddress
+
+Resolves the master server on first use
+================
+*/
+const netadr_t *SV_MasterAddress( void ) {
+	static netadr_t masterAddress;
+
+	if ( masterAddress.type == NA_BOT ) {
+		Com_Printf( "Resolving %s\n", MASTER_SERVER_NAME );
+		if ( !NET_StringToAdr( MASTER_SERVER_NAME, &masterAddress ) ) {
+			Com_Printf( "Couldn't resolve address: " MASTER_SERVER_NAME "\n" );
+			return &masterAddress;
+		}
+		if ( !strstr( ":", MASTER_SERVER_NAME ) ) {
+			masterAddress.port = BigShort( PORT_MASTER );
+		}
+		Com_Printf( MASTER_SERVER_NAME " resolved to %i.%i.%i.%i:%i\n",
+					masterAddress.ip[0], masterAddress.ip[1], masterAddress.ip[2], masterAddress.ip[3],
+					BigShort( masterAddress.port ) );
+	}
+
+	return &masterAddress;
+}
+
+#define HEARTBEAT_MSEC          180000
+
+/*
+================
+SV_MasterHeartbeat
+
+Sends a heartbeat to the master server
+================
+*/
 void SV_MasterHeartbeat( const char *hbname ) {
-	int i;
+	const netadr_t  *adr;
 
 	if ( !com_dedicated || com_dedicated->integer != 2 ) {
 		return;
@@ -462,62 +567,24 @@ void SV_MasterHeartbeat( const char *hbname ) {
 	if ( svs.time < svs.nextHeartbeatTime ) {
 		return;
 	}
-	svs.nextHeartbeatTime = svs.time + 180000;
+	svs.nextHeartbeatTime = svs.time + HEARTBEAT_MSEC;
 
-	for ( i = 0 ; i < MAX_MASTER_SERVERS ; i++ ) {
-		if ( !sv_master[i]->string[0] ) {
-			continue;
-		}
-		if ( sv_master[i]->modified ) {
-			sv_master[i]->modified = qfalse;
-			Com_Printf( "Resolving %s\n", sv_master[i]->string );
-			if ( !NET_StringToAdr( sv_master[i]->string, &sv_masterAdr[i] ) ) {
-				Com_Printf( "Couldn't resolve address: %s\n", sv_master[i]->string );
-				Cvar_Set( sv_master[i]->name, "" );
-				sv_master[i]->modified = qfalse;
-				continue;
-			}
-			if ( !strstr( ":", sv_master[i]->string ) ) {
-				sv_masterAdr[i].port = BigShort( PORT_MASTER );
-			}
-			Com_Printf( "%s resolved to %i.%i.%i.%i:%i\n", sv_master[i]->string,
-				sv_masterAdr[i].ip[0], sv_masterAdr[i].ip[1], sv_masterAdr[i].ip[2], sv_masterAdr[i].ip[3], BigShort( sv_masterAdr[i].port ) );
-		}
-
-		Com_Printf( "Sending heartbeat to %s\n", sv_master[i]->string );
-		NET_OutOfBandPrint( NS_SERVER, sv_masterAdr[i], "heartbeat %s\n", hbname );
-	}
+	adr = SV_MasterAddress();
+	Com_Printf( "Sending heartbeat to " MASTER_SERVER_NAME "\n" );
+	NET_OutOfBandPrint( NS_SERVER, *adr, "heartbeat %s\n", hbname );
 }
 
 void SV_MasterGameCompleteStatus( void ) {
-	int i;
+	const netadr_t  *adr;
 
 	if ( !com_dedicated || com_dedicated->integer != 2 ) {
 		return;
 	}
 
-	for ( i = 0 ; i < MAX_MASTER_SERVERS ; i++ ) {
-		if ( !sv_master[i]->string[0] ) {
-			continue;
-		}
-		if ( sv_master[i]->modified ) {
-			sv_master[i]->modified = qfalse;
-			Com_Printf( "Resolving %s\n", sv_master[i]->string );
-			if ( !NET_StringToAdr( sv_master[i]->string, &sv_masterGcsAdr[i] ) ) {
-				Com_Printf( "Couldn't resolve address: %s\n", sv_master[i]->string );
-				Cvar_Set( sv_master[i]->name, "" );
-				sv_master[i]->modified = qfalse;
-				continue;
-			}
-			if ( !strstr( ":", sv_master[i]->string ) ) {
-				sv_masterGcsAdr[i].port = BigShort( PORT_MASTER );
-			}
-			Com_Printf( "%s resolved to %i.%i.%i.%i:%i\n", sv_master[i]->string,
-				sv_masterGcsAdr[i].ip[0], sv_masterGcsAdr[i].ip[1], sv_masterGcsAdr[i].ip[2], sv_masterGcsAdr[i].ip[3], BigShort( sv_masterGcsAdr[i].port ) );
-		}
-
-		Com_Printf( "Sending gameCompleteStatus to %s\n", sv_master[i]->string );
-		SVC_GameCompleteStatus( sv_masterGcsAdr[i] );
+	adr = SV_MasterAddress();
+	if ( adr->type != NA_BAD ) {
+		Com_Printf( "Sending gameCompleteStatus to " MASTER_SERVER_NAME "\n" );
+		SVC_GameCompleteStatus( *adr );
 	}
 }
 
@@ -555,7 +622,9 @@ void SV_ConnectionlessPacket( netadr_t from, msg_t *msg ) {
 	Cmd_TokenizeString( s );
 	c = Cmd_Argv( 0 );
 
-	Com_DPrintf( "SV packet %s : %s\n", NET_AdrToString( from ), c );
+	if ( sv_packet_info->integer ) {
+		Com_Printf( "SV packet %s : %s\n", NET_AdrToString( from ), c );
+	}
 
 	if ( !Q_stricmp( c, "getstatus" ) ) {
 		SVC_Status( from );
@@ -897,9 +966,9 @@ void SV_Frame( int msec ) {
 
 	XAnimSetUser( 1 );
 
-	if ( cvar_modifiedFlags & CVAR_SERVERINFO ) {
-		SV_SetConfigstring( CS_SERVERINFO, Cvar_InfoString( CVAR_SERVERINFO ) );
-		cvar_modifiedFlags &= ~CVAR_SERVERINFO;
+	if ( cvar_modifiedFlags & ( CVAR_SERVERINFO | CVAR_SERVERINFO_NOUPDATE ) ) {
+		SV_SetConfigstring( CS_SERVERINFO, Cvar_InfoString( CVAR_SERVERINFO | CVAR_SERVERINFO_NOUPDATE ) );
+		cvar_modifiedFlags &= ~( CVAR_SERVERINFO | CVAR_SERVERINFO_NOUPDATE );
 	}
 	if ( cvar_modifiedFlags & CVAR_SYSTEMINFO ) {
 		SV_SetConfigstring( CS_SYSTEMINFO, Cvar_InfoString_Big( CVAR_SYSTEMINFO ) );

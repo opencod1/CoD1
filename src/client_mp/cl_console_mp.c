@@ -71,7 +71,7 @@ void Con_MessageMode2_f( void ) {
 }
 
 void Con_MessageMode3_f( void ) {
-	chat_playerNum = VM_Call( cgvm, 4 );
+	chat_playerNum = VM_Call( cgvm, CG_CROSSHAIR_PLAYER );
 	if ( chat_playerNum < 0 || chat_playerNum >= 64 ) {
 		chat_playerNum = -1;
 		return;
@@ -391,8 +391,8 @@ int CL_ConsolePrint_AddLine(
 	s       = txt;
 
 	while ( ( c = *s ) != 0 ) {
-		if ( *s == '^' && s[1] != 0 && s[1] != '^' && s[1] >= '0' && s[1] <= '7' ) {
-			color = s[1] & 7;
+		if ( *s == '^' && s[1] != 0 && s[1] != '^' && s[1] >= '0' && s[1] <= '9' ) {
+			color = (byte)ColorIndex( s[1] );
 			s += 2;
 			continue;
 		}
@@ -441,9 +441,6 @@ int CL_ConsolePrint_AddLine(
 	return color;
 }
 
-#define COLOR_WHITE      '7'
-#define ColorIndex( c )  ( ( (c) - '0' ) & 7 )
-
 void CL_AddConsoleInfoChar( int ch, int color ) {
 	con.text[( con.current % con.totallines ) * con.linewidth + con.display] =
 			(short)( ( color << 8 ) | ch );
@@ -476,9 +473,9 @@ void CL_AddDeathMessageText( const char *txt, int color ) {
 	row = con.current % con.totallines;
 
 	while ( ( c = *txt ) != 0 ) {
-		if ( *txt == '^' && txt[1] != 0 && txt[1] != '^' && txt[1] >= '0' && txt[1] <= '7' ) {
+		if ( *txt == '^' && txt[1] != 0 && txt[1] != '^' && txt[1] >= '0' && txt[1] <= '9' ) {
 			if ( color < 0 )
-				col = txt[1] & 7;
+				col = (byte)ColorIndex( txt[1] );
 			txt += 2;
 		} else {
 			txt++;
@@ -810,7 +807,6 @@ void Con_DrawSolidConsole( float frac ) {
 	int         row;
 	int         lines;
 	vec4_t      color;
-	const char *version;
 
 	lines = (int)( (double)cls.glconfig.vidHeight * frac );
 	if ( lines <= 0 )
@@ -834,9 +830,9 @@ void Con_DrawSolidConsole( float frac ) {
 	SCR_FillRect( color, 0, (float)y, 640, 2 );
 
 	/* draw the version number */
-	version = com_version->string;
-	SCR_DrawSmallStringExt( version, g_color_table[7],
-	                        cls.glconfig.vidWidth - 8 * (int)strlen( version ), lines - 18 );
+	i = strlen( com_version->string );
+	CL_LookupColor( COLOR_WHITE, color );
+	SCR_DrawSmallStringExt( com_version->string, color, cls.glconfig.vidWidth - 8 * i, lines - 18 );
 
 	/* draw the text */
 	con.vislines = lines;
@@ -846,7 +842,8 @@ void Con_DrawSolidConsole( float frac ) {
 	/* draw from the bottom up */
 	if ( con.displayLine != con.current ) {
 		/* draw arrows to show the buffer is backscrolled */
-		re.SetColor( g_color_table[7] );
+		CL_LookupColor( COLOR_WHITE, color );
+		re.SetColor( color );
 		for ( x = 0; x < con.linewidth; x += 4 )
 			SCR_DrawSmallChar( '^', (int)con.xadjust + ( x + 1 ) * 8, y );
 		y -= 16;
@@ -857,6 +854,8 @@ void Con_DrawSolidConsole( float frac ) {
 	if ( con.display == 0 )
 		row--;
 
+	CL_LookupColor( COLOR_WHITE, color );
+
 	for ( i = 0; i < rows; i++, y -= 16, row-- ) {
 		if ( row < 0 )
 			break;
@@ -865,7 +864,7 @@ void Con_DrawSolidConsole( float frac ) {
 
 		SCR_DrawConsoleString( (int)con.xadjust, y,
 		                       &con.text[( row % con.totallines ) * con.linewidth],
-		                       g_color_table[7], con.linewidth );
+		                       color, con.linewidth );
 	}
 
 	/* draw the input prompt, user text, and cursor if desired */

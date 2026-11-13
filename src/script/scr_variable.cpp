@@ -203,10 +203,18 @@ void Scr_DumpScriptThreads( void ) {
 
 		Com_Printf( "count: %d, var usage: %d, endon usage: %d\n",
 					count, (int)threadVarUsage, (int)endonUsage );
+#ifdef SINGLEPLAYER
 		Scr_PrintPrevCodePos( pInfo->pos[0], 0 );
+#else
+		Scr_PrintPrevCodePos( PRINT_MSG_DEFAULT, pInfo->pos[0], 0 );
+#endif
 		for ( j = 1; j < pInfo->posSize; j++ ) {
 			Com_Printf( "called from:\n" );
+#ifdef SINGLEPLAYER
 			Scr_PrintPrevCodePos( pInfo->pos[j], 0 );
+#else
+			Scr_PrintPrevCodePos( PRINT_MSG_DEFAULT, pInfo->pos[j], 0 );
+#endif
 		}
 	}
 	Z_FreeInternal( threadInfo );
@@ -1305,7 +1313,11 @@ unsigned short EvalArrayRef( unsigned short id, VariableValue *index ) {
 add_index:
 	if ( index->type == VAR_INTEGER ) {
 		if ( IsValidArrayIndex( index->u.uintValue ) ) {
+#ifdef SINGLEPLAYER
 			return scrVarIndirections[ GetArrayVariableIndex( resolvedArray.u.halfword.lo, index->u.uintValue ) ].id;
+#else
+			return GetArrayVariable( resolvedArray.u.halfword.lo, index->u.uintValue );
+#endif
 		}
 		Scr_Error( va( "array index %d out of range", index->u.intValue ) );
 	}
@@ -1453,8 +1465,8 @@ void Scr_AddClassField( unsigned short classId, const char *name, unsigned short
 	SL_RemoveRefToString( handle );
 
 	node = &scrVarNodes[childId];
-	VAR_KVOFFSET( node ) = offset;
 	node->status = ( node->status & ~VAR_STATUS_TYPE_MASK ) | VAR_INTEGER;
+	VAR_KVOFFSET( node ) = offset;
 }
 
 int Scr_GetOffset( unsigned short classId, const char *name ) {

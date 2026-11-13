@@ -1,8 +1,8 @@
-# Reproducing the retail 1.1 images
+# Reproducing the retail 1.2 images
 
-This tag (`v1.1`) rebuilds Call of Duty 1.1 byte for byte with the compiler the game was built with,
-Visual C++ 7.0 (Visual Studio .NET 2002): the four images of the 1.1 multiplayer and the four of the
-single player that the 1.0, 1.1 and 1.2 releases ship.
+This tag (`v1.2`) rebuilds Call of Duty 1.2 byte for byte with the compiler the game was built with,
+Visual C++ 7.0 (Visual Studio .NET 2002): the four images of the 1.2 multiplayer (protocol 2, Jan
+2004) and the four of the single player that the 1.0, 1.1 and 1.2 releases ship.
 
 Run every command below from the root of your checkout of this tag, wherever it is. Getting the
 source and the Visual Studio build are in [README.md](README.md).
@@ -15,7 +15,7 @@ source and the Visual Studio build are in [README.md](README.md).
   SDK). It is Microsoft's and not redistributable, so the repository does not include it: step 1
   sets it up from your own copy of the media. You are responsible for your right to use it and for
   where it comes from.
-* Nothing from the game. Your own retail 1.1 files are only needed if you want to compare the result
+* Nothing from the game. Your own retail 1.2 files are only needed if you want to compare the result
   with them (step 3).
 
 ## 1. Set up the compiler (once)
@@ -53,20 +53,20 @@ When it ends it lists each image with its sha256, and every line should end in `
 recorded original`: the hashes are the ones in the tables below. The exit status is 1 if any image
 failed to build or differs.
 
-The result is in `release/1.1/`, laid out like the game folder, with each image's PDB and map:
+The result is in `release/1.2/`, laid out like the game folder, with each image's PDB and map:
 
 | file | where it goes |
 | --- | --- |
 | `CoDMP.exe`, `CoDSP.exe`, `gamex86.dll`, `cgamex86.dll`, `uix86.dll` | the game folder |
 | `main/game_mp_x86.dll`, `main/cgame_mp_x86.dll`, `main/ui_mp_x86.dll` | the game's `main/` folder |
 
-Each image's build log is in `release/1.1/logs/`. The intermediate build folders are removed when
+Each image's build log is in `release/1.2/logs/`. The intermediate build folders are removed when
 the build ends (`--keep` keeps them).
 
 ## 3. Compare with your own game (optional)
 
 ```
-python -I tools/build.py --original "<your Call of Duty 1.1 folder>"
+python -I tools/build.py --original "<your Call of Duty 1.2 folder>"
 ```
 
 The folder holds `CoDMP.exe` and the three `*_mp_x86.dll` (flat or under `main/`), and the
@@ -77,14 +77,14 @@ not comparable: the retail file is encrypted (see below). Nothing from the game 
 
 ## The expected hashes
 
-Multiplayer 1.1:
+Multiplayer 1.2:
 
-| image | sha256 of the retail 1.1 file (and of the rebuilt one) |
+| image | sha256 of the retail 1.2 file (and of the rebuilt one) |
 | --- | --- |
-| CoDMP.exe | `8ea7dee4299d92599f0b0ea79dbe762e584092bb71debd93365ed54b3177a6f2` |
-| game_mp_x86.dll | `8a1df2b8b5f39a23346173bcd9abf4fedef61af3b43726f5d73b585bc3cbb44a` |
-| cgame_mp_x86.dll | `f95680cde27623dfdce619e153b09e3dcebf1415de3954e44b75bcb3dcdc466a` |
-| ui_mp_x86.dll | `913e2bfdc65bdfe0ee83dc71cdd0634fb7cf7465d1a7966ecac64e69e74a0004` |
+| CoDMP.exe | `9f7884eb80b7623fea59c7d64f63fa0f6f5dbb39f1989a36407abb6256444f49` |
+| game_mp_x86.dll | `b9080aff3a2ceac582cc530141d44057c12569591c0f1e9348c73846a872cea4` |
+| cgame_mp_x86.dll | `fd487a4de4248731582b638bc97753db57fe28919affd75fc129659fe8317f07` |
+| ui_mp_x86.dll | `85a19af103dc8a0753cf4c48958c70ed571e706f659b4a408a7a8f055c66dbac` |
 
 Single player (the 1.0-1.2 releases):
 
@@ -141,9 +141,8 @@ images compile from a copy of the source with the single-player blocks taken out
 multiplayer source, and both sides from copies without the blocks marked "newer compilers only".
 Nothing on the single-player side of a shared file can move a multiplayer byte.
 
-**This patch.** `tools/layout/VERSION` is absent, which means multiplayer 1.1.
-`tools/layout/SP_VERSION` is absent too, which means the single player of the 1.0-1.2 releases (the
-tools call it 1.1).
+**This patch.** `tools/layout/VERSION` (1.2) names the multiplayer patch. `tools/layout/SP_VERSION`
+is absent, which means the single player of the 1.0-1.2 releases (the tools call it 1.1).
 
 ## What the tree holds
 

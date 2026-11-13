@@ -6,13 +6,11 @@
 
 #define MAX_TOTAL_ENT_LEAFS         128
 
-#define GAME_DOBJ_CALC_POSE         13
+#define GAME_DOBJ_CALC_POSE         15
 
 #define SVF_USE_CLIP_BOUNDS         0x00000002
 #define SVF_USE_MODEL_BOUNDS        0x00000004
 #define SVF_DOBJ_BOUNDS_MASK        ( SVF_USE_CLIP_BOUNDS | SVF_USE_MODEL_BOUNDS )
-
-#define GAME_DOBJ_CALC_POSE         13
 
 typedef struct svOrientation_t {
 	vec3_t axis[3];
@@ -77,6 +75,7 @@ void SV_LinkEntity( sharedEntity_t *gent ) {
 	int packed;
 	float *angles;
 
+	i = num = 0;
 	svEnt = SV_SvEntityForGentity( gent );
 
 	if ( gent->r.bmodel ) {
@@ -89,7 +88,7 @@ void SV_LinkEntity( sharedEntity_t *gent ) {
 			i = 255;
 		}
 
-		j = (int)( -gent->r.mins[2] );
+		j = (int)( 1 - gent->r.mins[2] );
 		if ( j < 1 ) {
 			j = 1;
 		} else if ( j > 255 ) {

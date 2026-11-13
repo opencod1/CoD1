@@ -1,10 +1,15 @@
 """Layout build for the retail CoD 1.1 game and cgame DLLs (cf. ui_layout.py).
 
-usage: python tools/layout/dll_layout.py <game|cgame> [--align] [--jobs N]
+usage: python tools/layout/dll_layout.py <game|cgame> [--align | --metadata] [--stamp] [--jobs N]
 
-  --align   record the retail placement of the current tree's definitions
-            (tools/layout/<module>_layout.json "functions") from a regular build
-            (build/$VC7_ALIGN_TAG, default vc7) and its bytediff pairing.
+  --align     record the retail placement of the current tree's definitions
+              (tools/layout/<module>_layout.json "functions") from a regular build
+              (build/$VC7_ALIGN_TAG, default vc7) and its bytediff pairing.
+  --metadata  record the retail image's timestamps, PDB identity, Rich records and
+              PE header offset (manifest "historical_metadata", used by --stamp).
+
+Manifest "crt_mode": "library" (1.5) links LIBCMT as a library after the project's
+import libraries instead of the explicit 1.1 member list ("crt_order", "link_libs").
 
 Without --align it builds build/$VC7_TAG (default vc7_<module>_layout): each
 translation unit is preprocessed, its function definitions are emitted in
@@ -205,7 +210,7 @@ class Module:
             prev = key
         ordered = [f for k, f in sorted(zip(keys, functions), key=lambda kf: kf[0])]
         if [f[2] for f in ordered] == [f[2] for f in functions]:
-            return text, 0
+            return text + self.unit_pads(obj), 0
         pieces, pos = [], 0
         moved = 0
         for i, (oa, oe, on, ob, ost) in enumerate(functions):
@@ -232,7 +237,7 @@ class Module:
                 pieces.append("\n" + transition(est, eost) + "\n")
             pos = oe
         pieces.append(text[pos:])
-        return "".join(pieces), moved
+        return "".join(pieces) + self.unit_pads(obj), moved
 
     def compile(self, f, obj, text):
         stem = obj[:-4]
@@ -246,6 +251,16 @@ class Module:
                  self.work / (obj + ".compile.log"))
         return moved
 
+    def unit_pads(self, obj):
+        """manifest "pad_units" {"<obj>": n}: n empty naked functions at the end of the unit (no code
+        bytes, two LTCG symbol units each; cf. exe_layout.py).  VC7 breaks some scheduling ties by the
+        program-wide symbol numbers (tools/layout/tie_probe.py), and retail numbered more units before
+        some boundaries than the tree defines (code the linker dropped, symbols that leave no trace in
+        the image), so the counts are fitted to retail's tie states after the unit."""
+        n = self.manifest.get("pad_units", {}).get(obj, 0)
+        return "".join("\n__declspec(naked) void __cdecl RetailSymbolUnits_%s_%d(void)\n{\n}\n" % (obj[:-4], k)
+                       for k in range(n))
+
     def link(self):
         target = OUT / self.target
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -257,13 +272,24 @@ class Module:
         if meta:
             options += ['/PDBALTPATH:"' + meta["pdb_path"] + '"']
         options += [str(self.work / o) for o in self.link_order()]
-        if getattr(self, "storage", None):
-            options += self.storage.objects_for_link()
-        # Retail game/cgame searched KERNEL32 only as LIBCMT's /defaultlib,
-        # i.e. after OLDNAMES: the empty 16-aligned .text of the OLDNAMES alias
-        # member then precedes the import thunks (manifest "link_libs").
-        options += self.manifest.get("link_libs", self.proj["libs"])
-        options += self.extract_crt()
+        if self.manifest.get("crt_mode") == "library":
+            # 1.5 (manifest "crt_mode": "library", as ui_layout.py): LIBCMT stays a library,
+            # searched after the project's import libraries as in a regular link, so its
+            # members and the kernel32 imports they pull load in retail order. The storage
+            # module is a library member searched after LIBCMT (Storage.libraries_for_link):
+            # its CRT communal definitions then do not change which LIBCMT member a
+            # reference loads.
+            options += self.proj["libs"] + ["LIBCMT.lib"]
+            if getattr(self, "storage", None):
+                options += self.storage.libraries_for_link()
+        else:
+            if getattr(self, "storage", None):
+                options += self.storage.objects_for_link()
+            # Retail game/cgame searched KERNEL32 only as LIBCMT's /defaultlib,
+            # i.e. after OLDNAMES: the empty 16-aligned .text of the OLDNAMES alias
+            # member then precedes the import thunks (manifest "link_libs").
+            options += self.manifest.get("link_libs", self.proj["libs"])
+            options += self.extract_crt()
         rsp = self.work / "link.rsp"
         rsp.write_text("\n".join('"' + x + '"' if " " in x and not x.startswith("/DEF:") else x for x in options) + "\n")
         self.run([vc7.tool("link"), "@" + str(rsp)], self.work / "link.log")
@@ -280,7 +306,7 @@ class Module:
     def extract_crt(self):
         """LIBCMT members in retail order (manifest "crt_order"), linked as objects."""
         order = self.manifest.get("crt_order", [])
-        if not order:
+        if not order or self.manifest.get("crt_mode") == "library":
             return []
         dest = self.work / "crt"
         dest.mkdir(exist_ok=True)
@@ -355,10 +381,18 @@ def main():
     ap.add_argument("--jobs", type=int, default=6)
     ap.add_argument("--no-report", action="store_true")
     ap.add_argument("--stamp", action="store_true", help="apply historical metadata (only succeeds on a native payload match)")
+    ap.add_argument("--metadata", action="store_true",
+                    help="record the retail image's historical metadata in the manifest (ui_manifest.read_metadata)")
     a = ap.parse_args()
     m = Module(a.module)
     if a.align:
         m.align(a.jobs, os.environ.get("VC7_ALIGN_TAG", "vc7"))
+        return
+    if a.metadata:
+        from ui_manifest import read_metadata
+        m.manifest["historical_metadata"] = read_metadata(ROOT / retail.DIR / Path(m.target).name)
+        m.manifest_path.write_text(json.dumps(m.manifest, indent=1) + "\n")
+        print(json.dumps(m.manifest["historical_metadata"], indent=1))
         return
     target = m.build(a.jobs)
     print("linked", target)

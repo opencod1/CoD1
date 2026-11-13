@@ -52,7 +52,6 @@ cvar_t *cl_trn;
 cvar_t *cl_showTimeDelta;
 cvar_t *cl_showMouseRate;
 cvar_t *cl_shownuments;
-cvar_t *cl_timeNudge;
 cvar_t *cl_timeout;
 cvar_t *cl_updateavailable;
 cvar_t *cl_updatefiles;
@@ -92,13 +91,14 @@ void CL_ServerInfoPacket( netadr_t from, msg_t *msg );
 #define MAX_VIDEO_HANDLES   16
 #define RETRANSMIT_TIMEOUT  3000
 
-#define PROTOCOL_VERSION    1
+#define PROTOCOL_VERSION    2
+
+/* demo files carry their own version in the extension */
+#define DEMO_PROTOCOL_VERSION   2
 
 ping_t cl_pinglist[MAX_PINGREQUESTS];
 
 
-#define MAX_OTHER_SERVERS   128
-#define MAX_GLOBAL_SERVERS  2048
 #define MAX_SERVERSPERPACKET    256
 
 #define AS_LOCAL            0
@@ -236,14 +236,14 @@ void CL_Record_f( void ) {
 	if ( Cmd_Argc() == 2 ) {
 		Q_strncpyz( demoName, Cmd_Argv( 1 ), 64 );
 		Com_sprintf( name, sizeof( name ), "demos/%s.dm_%d", demoName,
-					 PROTOCOL_VERSION );
+					 DEMO_PROTOCOL_VERSION );
 	} else {
 		int number;
 
 		for ( number = 0; number <= 9999; number++ ) {
 			CL_DemoFilename( number, demoName );
 			Com_sprintf( name, sizeof( name ), "demos/%s.dm_%d", demoName,
-						 PROTOCOL_VERSION );
+						 DEMO_PROTOCOL_VERSION );
 
 			len = FS_ReadFile( name, NULL );
 			if ( len <= 0 ) {
@@ -322,6 +322,11 @@ void CL_DemoCompleted( void ) {
 		}
 	}
 
+	if ( clc.timeDemoLog ) {
+		FS_FCloseFile( clc.timeDemoLog );
+		clc.timeDemoLog = 0;
+	}
+
 	CL_Disconnect( qtrue );
 	CL_NextDemo();
 }
@@ -385,11 +390,11 @@ void CL_PlayDemo_f( void ) {
 	CL_Disconnect( qtrue );
 
 	arg = Cmd_Argv( 1 );
-	Com_sprintf( extension, sizeof( extension ), ".dm_%d", PROTOCOL_VERSION );
+	Com_sprintf( extension, sizeof( extension ), ".dm_%d", DEMO_PROTOCOL_VERSION );
 	if ( !Q_stricmp( arg + strlen( arg ) - strlen( extension ), extension ) ) {
 		Com_sprintf( name, sizeof( name ), "demos/%s", arg );
 	} else {
-		Com_sprintf( name, sizeof( name ), "demos/%s.dm_%d", arg, PROTOCOL_VERSION );
+		Com_sprintf( name, sizeof( name ), "demos/%s.dm_%d", arg, DEMO_PROTOCOL_VERSION );
 	}
 
 	FS_FOpenFileRead( name, &clc.demofile, qtrue );
@@ -542,7 +547,6 @@ void CL_RequestMotd( void ) {
 	Com_sprintf( cls.updateChallenge, sizeof( cls.updateChallenge ), "%i", rand() );
 
 	Info_SetValueForKey( info, "challenge", cls.updateChallenge );
-	Info_SetValueForKey( info, "renderer", cls.glconfig.renderer_string );
 	Info_SetValueForKey( info, "version", ( (cvar_t *)com_shortversion )->string );
 
 	NET_OutOfBandPrint( NS_CLIENT, cls.updateServer, "getmotd \"%s\"\n", info );
@@ -605,7 +609,7 @@ void CL_ForwardToServer_f( void ) {
 	if ( cls.state != CA_ACTIVE || clc.demoplaying ) {
 		Com_Printf( "Not connected to a server.\n" );
 	} else if ( Cmd_Argc() > 1 ) {
-		CL_AddReliableCommand( Cmd_Args() );
+		CL_AddReliableCommand( Cmd_Args( 1 ) );
 	}
 }
 
@@ -1142,7 +1146,7 @@ void CL_CheckForResend( void ) {
 
 	userinfo = Cvar_InfoString( CVAR_USERINFO );
 	Q_strncpyz( info, userinfo, 1024 );
-	Info_SetValueForKey( info, "protocol", va( "%i", 1 ) );
+	Info_SetValueForKey( info, "protocol", va( "%i", PROTOCOL_VERSION ) );
 	Info_SetValueForKey( info, "qport", va( "%i", (int)qport ) );
 	Info_SetValueForKey( info, "challenge", va( "%i", clc.challenge ) );
 
@@ -1406,7 +1410,7 @@ void CL_ConnectionlessPacket( netadr_t from, msg_t *msg ) {
 	if ( !Q_stricmp( c, "print" ) ) {
 		s = MSG_ReadBigString( msg );
 		Q_strncpyz( clc.serverMessage, s, 256 );
-		Com_Printf( "%s", s );
+		Com_PrintMessage( 0, s );
 		return;
 	}
 	if ( !Q_stricmp( c, "error" ) ) {
@@ -1608,7 +1612,7 @@ void CL_CheckAutoUpdate( void ) {
 					 BigShort( cls.autoupdateServer.port ) );
 
 		NET_OutOfBandPrint( NS_CLIENT, cls.autoupdateServer,
-							"getUpdateInfo \"%s\" \"%s\"\n", "1.1", "win-x86" );
+							"getUpdateInfo \"%s\" \"%s\"\n", "1.2", "win-x86" );
 
 		CL_RequestMotd();
 	}
@@ -1632,11 +1636,11 @@ int CL_ScaledMilliseconds( void ) {
 }
 
 void *CG_GetGameModel( int handle ) {
-	return (void *)VM_Call( cgvm, 9, (short)handle );
+	return (void *)VM_Call( cgvm, CG_GET_GAME_MODEL, (short)handle );
 }
 
 void CG_DObjCalcPose( struct centity_s *cent, struct DObj_s *dobj, int *partBits ) {
-	VM_Call( cgvm, 10, cent, dobj, partBits );
+	VM_Call( cgvm, CG_DOBJ_CALC_POSE, cent, dobj, partBits );
 }
 
 fontInfo_t *CL_GetFontInfo( int font, float scale ) {
@@ -1785,16 +1789,21 @@ void CL_SetServerInfo( serverInfo_t *server, const char *info, int ping ) {
 	if ( server ) {
 		if ( info ) {
 			server->clients = atoi( Info_ValueForKey( info, "clients" ) );
-			Q_strncpyz( server->hostName, Info_ValueForKey( info, "hostname" ), MAX_NAME_LENGTH );
-			Q_strncpyz( server->mapName, Info_ValueForKey( info, "mapname" ), MAX_NAME_LENGTH );
+			Q_strncpyz( server->hostName, Info_ValueForKey( info, "hostname" ), sizeof( server->hostName ) );
+			Q_strncpyz( server->mapName, Info_ValueForKey( info, "mapname" ), sizeof( server->mapName ) );
 			server->maxClients = atoi( Info_ValueForKey( info, "sv_maxclients" ) );
-			Q_strncpyz( server->game, Info_ValueForKey( info, "game" ), MAX_NAME_LENGTH );
-			Q_strncpyz( server->gameType, Info_ValueForKey( info, "gametype" ), MAX_NAME_LENGTH );
+			Q_strncpyz( server->game, Info_ValueForKey( info, "game" ), sizeof( server->game ) );
+			Q_strncpyz( server->gameType, Info_ValueForKey( info, "gametype" ), sizeof( server->gameType ) );
 			server->netType = atoi( Info_ValueForKey( info, "nettype" ) );
 			server->minPing = atoi( Info_ValueForKey( info, "minping" ) );
 			server->maxPing = atoi( Info_ValueForKey( info, "maxping" ) );
 			server->allowAnonymous = atoi( Info_ValueForKey( info, "sv_allowAnonymous" ) );
 			server->password = atoi( Info_ValueForKey( info, "pswrd" ) );
+			server->pure = atoi( Info_ValueForKey( info, "pure" ) );
+			server->friendlyfire = atoi( Info_ValueForKey( info, "ff" ) );
+			server->killcam = atoi( Info_ValueForKey( info, "kc" ) );
+			server->hardware = atoi( Info_ValueForKey( info, "hw" ) );
+			server->mod = atoi( Info_ValueForKey( info, "mod" ) );
 		}
 		server->ping = ping;
 	}
@@ -1802,6 +1811,8 @@ void CL_SetServerInfo( serverInfo_t *server, const char *info, int ping ) {
 
 void CL_SetServerInfoByAddress( netadr_t from, const char *info, int ping ) {
 	int i;
+
+	Com_PumpMessageLoop();
 
 	for ( i = 0; i < MAX_OTHER_SERVERS; i++ ) {
 		if ( NET_CompareAdr( from, cls.localServers[i].adr ) ) {
@@ -1940,7 +1951,7 @@ void CL_UpdateInfoPacket( netadr_t from ) {
 		 && !Q_stricmp( cl_updateavailable->string, "1" ) ) {
 		Cvar_Set( "cl_updatefiles", Cmd_Argv( 2 ) );
 		Cvar_Set( "cl_updateversion", Cmd_Argv( 3 ) );
-		Cvar_Set( "cl_updateoldversion", "1.1" );
+		Cvar_Set( "cl_updateoldversion", "1.2" );
 	}
 }
 
@@ -2472,7 +2483,7 @@ qboolean CL_CDKeyValidate( const char *key, const char *checksum ) {
 	crc = 0;
 	for ( i = 0; i < 16; i++ ) {
 		crc ^= key[i];
-		for ( bit = 0; bit < 8; bit++ ) {
+		for ( bit = 8; bit > 0; bit-- ) {
 			if ( crc & 1 ) {
 				crc = ( crc ^ 0x14002 ) >> 1;
 			} else {
@@ -2483,7 +2494,7 @@ qboolean CL_CDKeyValidate( const char *key, const char *checksum ) {
 
 	sprintf( chs, "%04x", crc );
 
-	if ( checksum && !Q_stricmp( chs, checksum ) ) {
+	if ( checksum && !Q_stricmpn( chs, checksum, 4 ) ) {
 		return qtrue;
 	}
 
@@ -2733,6 +2744,8 @@ void CL_Frame( int msec ) {
 		return;
 	}
 
+	CL_UpdateColor();
+
 	XAnimSetUser( 0 );
 
 	if ( cls.cddialog ) {
@@ -2797,7 +2810,6 @@ void CL_Init( void ) {
 	cl_noprint = Cvar_Get( "cl_noprint", "0", 0 );
 	cl_motd = Cvar_Get( "cl_motd", "1", 0 );
 	cl_timeout = Cvar_Get( "cl_timeout", "200", 0 );
-	cl_timeNudge = Cvar_Get( "cl_timeNudge", "0", CVAR_TEMP );
 	cl_shownet = Cvar_Get( "cl_shownet", "0", CVAR_TEMP );
 	cl_shownuments = Cvar_Get( "cl_shownuments", "0", CVAR_TEMP );
 	cl_visibleClients = Cvar_Get( "cl_visibleClients", "0", CVAR_TEMP );

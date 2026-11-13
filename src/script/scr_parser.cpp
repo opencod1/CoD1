@@ -369,8 +369,14 @@ missing:
 }
 
 /* prints the source line, with a '*' under the position */
+#ifdef SINGLEPLAYER
 static void PrintSourcePos( const char *filename, const char *source,
-							unsigned int sourcePos ) {
+							unsigned int sourcePos )
+#else
+static void PrintSourcePos( print_msg_type_t channel, const char *filename,
+							const char *source, unsigned int sourcePos )
+#endif
+{
 	const char     *lineStart;
 	int             line;
 	int             lineLen;
@@ -398,27 +404,48 @@ static void PrintSourcePos( const char *filename, const char *source,
 		buffer[i] = ( c == '\t' ) ? ' ' : c;
 	}
 
+#ifdef SINGLEPLAYER
 	Com_Printf( "(file '%s'%s, line %d)\n",
 				filename,
 				g_saveSourceBufferLookup ? " (savegame)" : "",
 				line );
 	Com_Printf( "%s\n", buffer );
+#else
+	Com_PrintMessage( channel, va( "(file '%s'%s, line %d)\n",
+								   filename,
+								   g_saveSourceBufferLookup ? " (savegame)" : "",
+								   line ) );
+	Com_PrintMessage( channel, va( "%s\n", buffer ) );
+#endif
 
 	column = source - lineStart;
 	caret = (char *)_alloca( column + 2 );
 	Com_Memset( caret, ' ', column );
 	caret[column]     = '*';
 	caret[column + 1] = '\0';
+#ifdef SINGLEPLAYER
 	Com_Printf( "%s\n", caret );
+#else
+	Com_PrintMessage( channel, va( "%s\n", caret ) );
+#endif
 }
 
-void Scr_PrintPrevCodePos( const char *codePos, int offset ) {
+#ifdef SINGLEPLAYER
+void Scr_PrintPrevCodePos( const char *codePos, int offset )
+#else
+void Scr_PrintPrevCodePos( print_msg_type_t channel, const char *codePos, int offset )
+#endif
+{
 	int                 isDeveloper;
 	int                 i;
 	const char         *start;
 
 	if ( !scr_developer ) {
+#ifdef SINGLEPLAYER
 		Com_Printf( "@ %d\n", (int)( codePos - (const char *)scr_programBuffer ) );
+#else
+		Com_PrintMessage( channel, va( "@ %d\n", (int)( codePos - (const char *)scr_programBuffer ) ) );
+#endif
 		return;
 	}
 
@@ -431,7 +458,11 @@ void Scr_PrintPrevCodePos( const char *codePos, int offset ) {
 		}
 	}
 
+#ifdef SINGLEPLAYER
 	PrintSourcePos( g_sourceBufferLookup[i].buf, g_sourceBufferLookup[i].sourceBuf,
+#else
+	PrintSourcePos( channel, g_sourceBufferLookup[i].buf, g_sourceBufferLookup[i].sourceBuf,
+#endif
 					GetPrevSourcePos( codePos, offset ) );
 }
 
@@ -450,7 +481,11 @@ void QDECL CompileError( unsigned int sourcePos, const char *format, ... ) {
 		Com_Printf( "%s\n", buffer );
 	} else {
 		Com_Printf( "%s: ", buffer );
+#ifdef SINGLEPLAYER
 		PrintSourcePos( (const char *)g_scriptfilename,
+#else
+		PrintSourcePos( PRINT_MSG_DEFAULT, (const char *)g_scriptfilename,
+#endif
 						(const char *)g_sourceBuf, sourcePos );
 	}
 	Com_Printf( "************************************\n" );
@@ -469,19 +504,42 @@ void QDECL CompileError2( const char *codePos, const char *format, ... ) {
 	va_end( argptr );
 
 	Com_Printf( "%s: ", buffer );
+#ifdef SINGLEPLAYER
 	Scr_PrintPrevCodePos( codePos, 0 );
+#else
+	Scr_PrintPrevCodePos( PRINT_MSG_DEFAULT, codePos, 0 );
+#endif
 	Com_Printf( "************************************\n" );
 	Com_Error( ERR_DROP, "\x15script compile error\n(see console for details)" );
 }
 
-void RuntimeError( const char *dialogMessage, const char *codePos, int offset,
-				   const char *message ) {
+#ifndef SINGLEPLAYER
+static void RuntimeErrorInternal( print_msg_type_t channel, const char *codePos,
+								  unsigned int offset, const char *message,
+								  const char *dialogMessage ) {
 	int             i;
 
+	Com_PrintMessage( channel, va( "\n******* script runtime error *******\n%s: ", message ) );
+	Scr_PrintPrevCodePos( channel, codePos, offset );
+
+	for ( i = g_function_count - 1; i >= 0; i-- ) {
+		Com_PrintMessage( channel, "called from:\n" );
+		Scr_PrintPrevCodePos( channel, ( (const char **)&g_function_pos )[i], 0 );
+	}
+	Com_PrintMessage( channel, "************************************\n" );
+}
+#endif
+void RuntimeError( const char *dialogMessage, const char *codePos, int offset,
+				   const char *message ) {
+#ifdef SINGLEPLAYER
+	int             i;
+
+#endif
 	if ( !scr_developer && !g_terminal_error ) {
 		return;
 	}
 
+#ifdef SINGLEPLAYER
 	Com_Printf( "\n" );
 	Com_Printf( "******* script runtime error *******\n" );
 	Com_Printf( "%s: ", message );
@@ -492,6 +550,13 @@ void RuntimeError( const char *dialogMessage, const char *codePos, int offset,
 		Scr_PrintPrevCodePos( ( (const char **)&g_function_pos )[i], 0 );
 	}
 	Com_Printf( "************************************\n" );
+#else
+	RuntimeErrorInternal( scr_abort_on_error ? PRINT_MSG_DEFAULT : PRINT_MSG_LOGFILE_ONLY,
+						  codePos, offset, message, dialogMessage );
+	if ( !scr_abort_on_error ) {
+		return;
+	}
+#endif
 
 	Com_Error( g_terminal_error ? ERR_DROP : ERR_SCRIPT,
 			   "\x15script runtime error\n(see console for details)%s%s",

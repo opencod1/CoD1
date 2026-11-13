@@ -5,7 +5,7 @@
 #include "../game_mp/g_public.h"
 #include "../client_mp/cl_refapi.h"
 
-#define PROTOCOL_VERSION        1
+#define PROTOCOL_VERSION        2
 
 #define MAX_MASTER_SERVERS      5
 #define MAX_ENT_CLUSTERS        16
@@ -87,6 +87,7 @@ typedef struct server_t {
 	int ubpsMaxBytes;
 	float ucompAve;
 	int ucompNum;
+	char gametype[MAX_QPATH];       /* g_gametype as the map was started, lowercase */
 } server_t;
 
 typedef struct clientSnapshot_t {
@@ -155,6 +156,8 @@ typedef struct client_t {
 
 	netchan_t netchan;
 
+	int guid;
+
 	unsigned short scriptId;
 	int bIsTestClient;
 	int serverId;
@@ -168,7 +171,16 @@ typedef struct challenge_t {
 	int firstTime;
 	int firstPing;
 	qboolean connected;
+	int guid;
 } challenge_t;
+
+/* a guid kicked for cheating, refused until banTime has passed */
+typedef struct tempBanSlot_s {
+	int guid;
+	int banTime;
+} tempBanSlot_t;
+
+#define MAX_TEMPBANS            16
 
 /* where an archived snapshot is in the archive buffer */
 typedef struct archivedSnapshot_s {
@@ -238,6 +250,7 @@ typedef struct serverStatic_t {
 	netadr_t redirectAddress;
 	netadr_t authorizeAddress;
 	netProfileInfo_t *pOOBProf;
+	tempBanSlot_t tempBans[MAX_TEMPBANS];
 } serverStatic_t;
 
 extern server_t sv;                     /* local to the server */
@@ -264,20 +277,19 @@ extern cvar_t   *sv_showloss;
 extern cvar_t   *sv_padPackets;
 extern cvar_t   *sv_killserver;
 extern cvar_t   *sv_onlyVisibleClients;
+extern cvar_t   *sv_kickBanTime;
+extern cvar_t   *sv_packet_info;
 extern cvar_t   *sv_showAverageBPS;
 extern cvar_t   *sv_mapRotation;
 extern cvar_t   *sv_mapRotationCurrent;
-
-extern cvar_t   *sv_master[MAX_MASTER_SERVERS];
-
-/* resolved master addresses, one per sv_masterN */
-extern netadr_t sv_masterAdr[MAX_MASTER_SERVERS];
 
 extern int sv_rollingServerId;
 extern int sv_rconLastTime;               /* time of the last rcon packet */
 
 void Scr_SetLoading( int bLoading );
 
+const char *SV_GetMapBaseName( const char *mapname );
+qboolean SV_MapExists( const char *name );
 void SV_SetConfigstring( unsigned int index, const char *val );
 void SV_GetConfigstring( unsigned int index, char *buffer, int bufferSize );
 const char *SV_GetConfigstringConst( int start, const char *key, int max );
@@ -291,9 +303,11 @@ void SV_SetExpectedHunkUsage( const char *mapname );
 void SV_ClearServer( void );
 void SV_EnableArchivedSnapshot( qboolean enable );
 void SV_InitArchivedSnapshot( void );
+void SV_InitCvar( void );
 void SV_FreeArchivedSnapshot( void );
 void SV_SpawnServer( const char *server );
 void SV_FinalMessage( const char *message );
+void SV_FreeClient( client_t *cl );
 void SV_FreeClients( void );
 
 char *SV_ExpandNewlines( const char *string );
@@ -302,6 +316,7 @@ int SV_CanReplaceServerCommand( client_t *client, const char *cmd );
 void SV_CullIgnorableServerCommands( client_t *client );
 void SV_AddServerCommand( client_t *client, int isReliable, const char *cmd );
 void QDECL SV_SendServerCommand( client_t *client, int isReliable, const char *fmt, ... );
+const netadr_t *SV_MasterAddress( void );
 void SV_MasterHeartbeat( const char *hbname );
 void SV_MasterGameCompleteStatus( void );
 void SV_MasterShutdown( void );
@@ -317,6 +332,12 @@ void SV_BotUserMove( client_t *client );
 void SV_UpdateBots( void );
 
 void SV_AddOperatorCommands( void );
+void SV_RemoveOperatorCommands( void );
+void SV_BanGuidBriefly( int guid );
+void SV_BanClient( client_t *cl );
+void SV_UnbanClient( const char *name );
+qboolean SV_IsBannedGuid( int guid );
+qboolean SV_IsTempBannedGuid( int guid );
 void SV_DropClient( client_t *drop, const char *reason );
 void SV_ClientThink( client_t *cl, usercmd_t *cmd );
 void SV_ExecuteClientMessage( client_t *cl, msg_t *msg );
@@ -335,6 +356,7 @@ void SVC_GameCompleteStatus( netadr_t from );
 void SVC_Info( netadr_t from );
 void SVC_RemoteCommand( netadr_t from, msg_t *msg );
 void SV_GetChallenge( netadr_t from );
+void SV_AuthorizeRequest( netadr_t from, int challenge );
 void SV_DirectConnect( netadr_t from );
 void SV_AuthorizeIpPacket( netadr_t from );
 void SV_Netchan_Decode( client_t *client, byte *data, int len );

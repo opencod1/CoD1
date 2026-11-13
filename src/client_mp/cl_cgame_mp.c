@@ -10,7 +10,6 @@
 
 char bigConfigString[8192];
 
-
 void CL_GetGameState( gameState_t *gs );
 static void CL_GetGlconfig( glconfig_t *config );
 void CL_FirstSnapshot( void );
@@ -259,6 +258,7 @@ rescan:
 		Cmd_TokenizeString2( s, 3 );
 		return qtrue;
 
+	case 'B':
 	case 'n':
 		Con_ClearNotify();
 		Con_ClearSubtitles();
@@ -780,6 +780,9 @@ int CL_CgameSystemCalls( int *args ) {
 			return 0;
 		case CG_KEY_GETKEY:
 			return Key_GetKey( (const char *)args[1] );
+		case CG_CL_LOOKUPCOLOR:
+			CL_LookupColor( (byte)args[1], (float *)args[2] );
+			return 0;
 		case CG_MEMSET:
 			return (int)memset( (void *)args[1], args[2], args[3] );
 		case CG_MEMCPY:
@@ -849,30 +852,33 @@ int CL_CgameSystemCalls( int *args ) {
 			const char *menu;
 
 			if ( cls.state == CA_ACTIVE && !clc.demoplaying ) {
+				/* no popups over a full screen menu */
+				if ( VM_Call( uivm, UI_IS_FULLSCREEN ) )
+					return 0;
 				menu = (const char *)args[1];
-				if ( menu ) {
-					if ( !Q_stricmp( menu, "UIMENU_WM_QUICKMESSAGE" ) ) {
-						VM_Call( uivm, UI_SET_ACTIVE_MENU, UIMENU_WM_QUICKMESSAGE );
-					} else if ( !Q_stricmp( menu, "UIMENU_WM_AUTOUPDATE" ) ) {
-						VM_Call( uivm, UI_SET_ACTIVE_MENU, UIMENU_WM_AUTOUPDATE );
-					} else if ( !Q_stricmpn( menu, "UIMENU_SCRIPT_POPUP", 19 ) ) {
-						if ( !Q_stricmp( menu, "UIMENU_SCRIPT_POPUP_NO_MOUSE" ) )
-							return VM_Call( uivm, UI_SET_ACTIVE_MENU, UIMENU_SCRIPT_POPUP_NO_MOUSE );
-						return VM_Call( uivm, UI_SET_ACTIVE_MENU, UIMENU_SCRIPT_POPUP );
-					}
+				if ( !Q_stricmp( menu, "UIMENU_WM_QUICKMESSAGE" ) ) {
+					VM_Call( uivm, UI_SET_ACTIVE_MENU, UIMENU_WM_QUICKMESSAGE );
+				} else if ( !Q_stricmp( menu, "UIMENU_WM_AUTOUPDATE" ) ) {
+					VM_Call( uivm, UI_SET_ACTIVE_MENU, UIMENU_WM_AUTOUPDATE );
+				} else if ( !Q_stricmpn( menu, "UIMENU_SCRIPT_POPUP", 19 ) ) {
+					if ( !Q_stricmp( menu, "UIMENU_SCRIPT_POPUP_NO_MOUSE" ) )
+						return VM_Call( uivm, UI_SET_ACTIVE_MENU, UIMENU_SCRIPT_POPUP_NO_MOUSE );
+					return VM_Call( uivm, UI_SET_ACTIVE_MENU, UIMENU_SCRIPT_POPUP );
 				}
+				return 1;
 			}
-			return 1;
+			return 0;
 		}
 		case CG_UI_CLOSEPOPUP:
-			if ( args[1]
-				&& ( ( !Q_stricmp( (const char *)args[1], "UIMENU_SCRIPT_POPUP_NO_MOUSE" ) && VM_Call( uivm, UI_GET_ACTIVE_MENU ) == UIMENU_SCRIPT_POPUP )
-					|| ( !Q_stricmp( (const char *)args[1], "UIMENU_SCRIPT_POPUP" ) && VM_Call( uivm, UI_GET_ACTIVE_MENU ) == UIMENU_SCRIPT_POPUP ) ) ) {
+			if ( VM_Call( uivm, UI_IS_FULLSCREEN ) )
+				return 0;
+			if ( ( !Q_stricmp( (const char *)args[1], "UIMENU_SCRIPT_POPUP_NO_MOUSE" ) && VM_Call( uivm, UI_GET_ACTIVE_MENU ) == UIMENU_SCRIPT_POPUP )
+				|| ( !Q_stricmp( (const char *)args[1], "UIMENU_SCRIPT_POPUP" ) && VM_Call( uivm, UI_GET_ACTIVE_MENU ) == UIMENU_SCRIPT_POPUP ) ) {
 				VM_Call( uivm, UI_KEY_EVENT, 27, 1 );
 			}
 			return 0;
 		case CG_UI_CLOSEALLMENUS:
-			if ( VM_Call( uivm, UI_GET_ACTIVE_MENU ) == UIMENU_MAIN )
+			if ( VM_Call( uivm, UI_IS_FULLSCREEN ) )
 				return 0;
 			VM_Call( uivm, UI_KEY_EVENT, 27, 1 );
 			VM_Call( uivm, UI_KEY_EVENT, 27, 1 );
@@ -1172,6 +1178,9 @@ int CL_CgameSystemCalls( int *args ) {
 			cl.cgameMaxPitchSpeed = VMF( 1 );
 			cl.cgameMaxYawSpeed = VMF( 2 );
 			return 0;
+		case CG_SETVIEWANGLES:
+			VectorCopy( (const float *)args[1], cl.viewangles );
+			return 0;
 		case CG_SYNCTIMES:
 			if ( cls.state == CA_ACTIVE )
 				CL_FirstSnapshot();
@@ -1270,6 +1279,7 @@ void CL_InitCGame( void ) {
 	int msec;
 	const char *info;
 	const char *mapname;
+	int apiVersion;
 
 	start = Sys_Milliseconds();
 
@@ -1288,6 +1298,11 @@ void CL_InitCGame( void ) {
 	cgvm = VM_Create( "cgame", CL_CgameSystemCalls );
 	if ( !cgvm ) {
 		Com_Error( ERR_DROP, "\x15VM_Create on cgame failed" );
+	}
+
+	apiVersion = VM_Call( cgvm, CG_GETAPIVERSION );
+	if ( apiVersion != CG_API_VERSION ) {
+		Com_Error( ERR_FATAL, "\x15" "cgame is version %d, expected %d", apiVersion, CG_API_VERSION );
 	}
 
 	cls.state = CA_LOADING;
@@ -1320,8 +1335,8 @@ qboolean CL_GameCommand( void ) {
 	return VM_Call( cgvm, CG_CONSOLE_COMMAND );
 }
 
-void CL_CGameRendering( int stereoFrame ) {
-	VM_Call( cgvm, CG_DRAW_ACTIVE_FRAME, cl.serverTime, stereoFrame, clc.demoplaying, 0, 0 );
+void CL_CGameRendering( int stereoFrame, qboolean draw ) {
+	VM_Call( cgvm, CG_DRAW_ACTIVE_FRAME, cl.serverTime, stereoFrame, clc.demoplaying, 0, 0, draw );
 }
 
 #define RESET_TIME              500
@@ -1331,6 +1346,7 @@ void CL_CGameRendering( int stereoFrame ) {
 void CL_AdjustTimeDelta( void ) {
 	int newDelta;
 	int deltaDelta;
+	int frameTime;
 
 	cl.newSnapshots = qfalse;
 
@@ -1339,7 +1355,20 @@ void CL_AdjustTimeDelta( void ) {
 	}
 
 	newDelta = cl.snap.serverTime - cls.realtime;
-	deltaDelta = abs( newDelta - cl.serverTimeDelta );
+	deltaDelta = newDelta - cl.serverTimeDelta;
+
+	if ( deltaDelta > 0 ) {
+		// a late snapshot only counts for the time it was late by
+		frameTime = cl.snap.serverTime - cl.oldSnapServerTime;
+		if ( (unsigned)frameTime <= RESET_TIME ) {
+			deltaDelta -= frameTime;
+			if ( deltaDelta < 0 ) {
+				deltaDelta = 0;
+			}
+		}
+	} else {
+		deltaDelta = -deltaDelta;
+	}
 
 	if ( deltaDelta > RESET_TIME ) {
 		cl.serverTimeDelta = newDelta;
@@ -1383,13 +1412,69 @@ void CL_FirstSnapshot( void ) {
 
 	if ( *cl_activeAction->string ) {
 		Cbuf_AddText( cl_activeAction->string );
+		Cbuf_AddText( "\n" );
 		Cvar_Set( "activeAction", "" );
 	}
 }
 
-void CL_SetCGameTime( void ) {
-	int tn;
+/*
+==================
+CL_TimeDemoLogBaseName
 
+The map name without its path and extension
+==================
+*/
+static const char *CL_TimeDemoLogBaseName( void ) {
+	const char *walk;
+	const char *basename;
+	const char *ext;
+	char *result;
+
+	ext = NULL;
+	basename = cl.mapname;
+	for ( walk = cl.mapname; *walk; walk++ ) {
+		if ( *walk == '/' || *walk == '\\' ) {
+			basename = walk + 1;
+			ext = NULL;
+		} else if ( *walk == '.' ) {
+			ext = walk;
+		}
+	}
+	if ( !ext ) {
+		return basename;
+	}
+	result = va( "%s", basename );
+	result[ext - basename] = 0;
+	return result;
+}
+
+/*
+==================
+CL_UpdateTimeDemo
+
+Logs the time of every timedemo frame to demos/timedemo_<map>_mode_<mode>.csv
+==================
+*/
+void CL_UpdateTimeDemo( void ) {
+	int now;
+
+	if ( !clc.timeDemoLog ) {
+		clc.timeDemoLog = FS_FOpenFileWrite( va( "demos/timedemo_%s_mode_%i.csv",
+			CL_TimeDemoLogBaseName(), Cvar_VariableIntegerValue( "r_mode" ) ) );
+	}
+
+	now = Sys_Milliseconds();
+	if ( !clc.timeDemoStart ) {
+		clc.timeDemoStart = now;
+	} else {
+		FS_Printf( clc.timeDemoLog, "%i,%i\n", clc.timeDemoFrames, now - clc.timeDemoPrev );
+	}
+	clc.timeDemoPrev = now;
+	clc.timeDemoFrames++;
+	cl.serverTime = clc.timeDemoBaseTime + clc.timeDemoFrames * 50;
+}
+
+void CL_SetCGameTime( void ) {
 	if ( cls.state != CA_ACTIVE ) {
 		if ( cls.state != CA_PRIMED ) {
 			return;
@@ -1430,14 +1515,7 @@ void CL_SetCGameTime( void ) {
 
 	if ( clc.demoplaying && cl_freezeDemo->integer ) {
 	} else {
-		tn = cl_timeNudge->integer;
-		if ( tn < -30 ) {
-			tn = -30;
-		} else if ( tn > 30 ) {
-			tn = 30;
-		}
-
-		cl.serverTime = cls.realtime + cl.serverTimeDelta - tn;
+		cl.serverTime = cls.realtime + cl.serverTimeDelta;
 
 		if ( cl.serverTime < cl.oldServerTime ) {
 			cl.serverTime = cl.oldServerTime;
@@ -1458,11 +1536,7 @@ void CL_SetCGameTime( void ) {
 	}
 
 	if ( cl_timedemo->integer ) {
-		if ( !clc.timeDemoStart ) {
-			clc.timeDemoStart = Sys_Milliseconds();
-		}
-		( clc.timeDemoFrames )++;
-		cl.serverTime = clc.timeDemoBaseTime + clc.timeDemoFrames * 50;
+		CL_UpdateTimeDemo();
 	}
 
 	while ( cl.serverTime >= cl.snap.serverTime ) {
@@ -1504,16 +1578,70 @@ int CL_RestoreCgameState( void *buffer, int size ) {
 	return used + VM_Call( cgvm, CG_RESTORE_STATE, (char *)buffer + used, size - used );
 }
 
+/*
+====================
+CL_LookupColor
 
-void CL_SwapShort( void ) {
+Color codes 0 to 7 come from the color table; 8 and 9 are the team colors
+====================
+*/
+void CL_LookupColor( byte c, vec4_t color ) {
+	unsigned int index;
+
+	index = (byte)ColorIndex( c );
+	if ( index < 8 ) {
+		Vector4Copy( g_color_table[index], color );
+		return;
+	}
+
+	switch ( c ) {
+		case COLOR_ALLIES:
+			Vector4Copy( cl.color_allies, color );
+			break;
+		case COLOR_AXIS:
+			Vector4Copy( cl.color_axis, color );
+			break;
+		default:
+			color[0] = 1.0f;
+			color[1] = 1.0f;
+			color[2] = 1.0f;
+			color[3] = 1.0f;
+			break;
+	}
 }
 
-void CL_SwapLong( void ) {
+static void CL_UpdateColorInternal( const char *cvarName, float *color ) {
+	char buffer[MAX_STRING_CHARS];
+	int  i;
+
+	Cvar_VariableStringBuffer( cvarName, buffer, sizeof( buffer ) );
+	if ( buffer[0] ) {
+		sscanf( buffer, "%f %f %f", &color[0], &color[1], &color[2] );
+	} else {
+		color[0] = 1.0f;
+		color[1] = 1.0f;
+		color[2] = 1.0f;
+	}
+	color[3] = 1.0f;
+
+	for ( i = 0; i < 3; i++ ) {
+		color[i] = color[i] < 0.0f ? 0.0f : ( color[i] > 1.0f ? 1.0f : color[i] );
+	}
 }
 
-float CL_SwapFloat( float f ) {
-	return f;
+/*
+====================
+CL_UpdateColor
+
+Reads the team colors the game sets in g_TeamColor_Allies and g_TeamColor_Axis
+====================
+*/
+void CL_UpdateColor( void ) {
+	CL_UpdateColorInternal( "g_TeamColor_Allies", cl.color_allies );
+	CL_UpdateColorInternal( "g_TeamColor_Axis", cl.color_axis );
+	RB_UpdateColor( cl.color_allies, cl.color_axis );
 }
+
 
 void CL_GetGameState( gameState_t *gs ) {
 	*gs = cl.gameState;
@@ -1524,6 +1652,8 @@ static void CL_GetGlconfig( glconfig_t *config ) {
 }
 
 void CL_ShutdownCGame( void ) {
+	Com_UnloadSoundAliases( SND_LOCALE_INGAME );
+
 	cls.keyCatchers &= ~KEYCATCH_CGAME;
 
 	if ( !cgvm ) {
@@ -1533,6 +1663,4 @@ void CL_ShutdownCGame( void ) {
 	VM_Call( cgvm, CG_SHUTDOWN );
 	VM_Free( cgvm );
 	cgvm = NULL;
-
-	Com_UnloadSoundAliases( SND_LOCALE_INGAME );
 }

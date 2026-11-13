@@ -64,10 +64,19 @@ unsigned int            g_time;
 
 #define SCR_PROGRAM_BASE        ( (const char *)scr_programBuffer )
 #define SCR_DEV_PATCH_TABLE     ( (unsigned char **)g_dev_op_lookup )
+#ifdef SINGLEPLAYER
 #define SCR_DEVELOPER           scr_developer
+#endif
 
 /* the import table has no prototypes */
 #define SCR_OBJECT_FIELD_FN( fn )  ( (int (*)( unsigned int, int, int ))(fn) )
+
+/* a binary operator's two operands, at top and top + 1 */
+#ifdef SINGLEPLAYER
+#define CastWeakerStackPair( top )  CastWeakerPair( top, top + 1 )
+#else
+#define CastWeakerStackPair( top )  CastWeakerPair( top )
+#endif
 
 extern int              g_loading;
 #ifdef SINGLEPLAYER
@@ -443,6 +452,12 @@ bool CastWeakerPair( VariableValue *left, VariableValue *right ) {
 		UnmatchingTypesError( left, right ); return 0;
 	}
 }
+
+#ifndef SINGLEPLAYER
+bool CastWeakerPair( VariableValue *values ) {
+	return CastWeakerPair( values, values+1 );
+}
+#endif
 
 
 bool CheckEquality( VariableValue *left, VariableValue *right ) {
@@ -2287,15 +2302,30 @@ builtin_return:
 				goto next_opcode;
 			}
 			if ( g_loading ) {
+#ifdef SINGLEPLAYER
 				Com_Printf( "WARNING: potential infinite loop in script.\n" );
 				Scr_PrintPrevCodePos( codePos, 0 );
+#else
+				Com_Printf( "script runtime warning: potential infinite loop in script.\n" );
+				Scr_PrintPrevCodePos( PRINT_MSG_DEFAULT, codePos, 0 );
+#endif
 				codePos += *(const int *)codePos;
 				g_starttime = Scr_ReadTsc();
 				goto next_opcode;
 			}
-			if ( !SCR_DEVELOPER ) {
+#ifdef SINGLEPLAYER
+			if ( !SCR_DEVELOPER )
+#else
+			if ( !scr_abort_on_error )
+#endif
+			{
+#ifdef SINGLEPLAYER
 				Com_Printf( "ERROR: potential infinite loop in script - killing thread.\n" );
 				Scr_PrintPrevCodePos( codePos, 0 );
+#else
+				Com_Printf( "script runtime error: potential infinite loop in script - killing thread.\n" );
+				Scr_PrintPrevCodePos( PRINT_MSG_DEFAULT, codePos, 0 );
+#endif
 				g_starttime = Scr_ReadTsc();
 
 		thread_end:
@@ -2342,7 +2372,7 @@ builtin_return:
 
 		case OP_BitOr:
 			top--;
-			CastWeakerPair( top, top + 1 );
+			CastWeakerStackPair( top );
 			if ( top->type == VAR_INTEGER ) {
 				top->u.intValue |= top[1].u.intValue;
 				goto next_opcode;
@@ -2351,7 +2381,7 @@ builtin_return:
 
 		case OP_BitXor:
 			top--;
-			CastWeakerPair( top, top + 1 );
+			CastWeakerStackPair( top );
 			if ( top->type == VAR_INTEGER ) {
 				top->u.intValue ^= top[1].u.intValue;
 				goto next_opcode;
@@ -2360,7 +2390,7 @@ builtin_return:
 
 		case OP_BitAnd:
 			top--;
-			CastWeakerPair( top, top + 1 );
+			CastWeakerStackPair( top );
 			if ( top->type == VAR_INTEGER ) {
 				top->u.intValue &= top[1].u.intValue;
 				goto next_opcode;
@@ -2376,7 +2406,7 @@ builtin_return:
 
 		case OP_Inequality:
 			top--;
-			if ( CastWeakerPair( top, top + 1 ) ) {
+			if ( CastWeakerStackPair( top ) ) {
 				switch ( top->type ) {
 				case VAR_UNDEFINED:
 					top->type = VAR_INTEGER;
@@ -2425,7 +2455,7 @@ builtin_return:
 
 		case OP_Less:
 			top--;
-			CastWeakerPair( top, top + 1 );
+			CastWeakerStackPair( top );
 			switch ( top->type ) {
 			case VAR_INTEGER:
 				top->u.intValue = top->u.intValue < top[1].u.intValue;
@@ -2440,7 +2470,7 @@ builtin_return:
 
 		case OP_Greater:
 			top--;
-			CastWeakerPair( top, top + 1 );
+			CastWeakerStackPair( top );
 			switch ( top->type ) {
 			case VAR_INTEGER:
 				top->u.intValue = top->u.intValue > top[1].u.intValue;
@@ -2455,7 +2485,7 @@ builtin_return:
 
 		case OP_LessEqual:
 			top--;
-			CastWeakerPair( top, top + 1 );
+			CastWeakerStackPair( top );
 			switch ( top->type ) {
 			case VAR_INTEGER:
 				top->u.intValue = top->u.intValue <= top[1].u.intValue;
@@ -2470,7 +2500,7 @@ builtin_return:
 
 		case OP_GreaterEqual:
 			top--;
-			CastWeakerPair( top, top + 1 );
+			CastWeakerStackPair( top );
 			switch ( top->type ) {
 			case VAR_INTEGER:
 				top->u.intValue = top->u.intValue >= top[1].u.intValue;
@@ -2485,7 +2515,7 @@ builtin_return:
 
 		case OP_ShiftLeft:
 			top--;
-			CastWeakerPair( top, top + 1 );
+			CastWeakerStackPair( top );
 			if ( top->type == VAR_INTEGER ) {
 				top->u.intValue <<= top[1].u.intValue;
 				goto next_opcode;
@@ -2494,7 +2524,7 @@ builtin_return:
 
 		case OP_ShiftRight:
 			top--;
-			CastWeakerPair( top, top + 1 );
+			CastWeakerStackPair( top );
 			if ( top->type == VAR_INTEGER ) {
 				top->u.intValue >>= top[1].u.intValue;
 				goto next_opcode;
@@ -2503,7 +2533,7 @@ builtin_return:
 
 		case OP_Plus:
 			top--;
-			CastWeakerPair( top, top + 1 );
+			CastWeakerStackPair( top );
 			switch ( top->type ) {
 			case VAR_INTEGER:
 				top->u.intValue += top[1].u.intValue;
@@ -2532,7 +2562,7 @@ builtin_return:
 
 		case OP_Minus:
 			top--;
-			CastWeakerPair( top, top + 1 );
+			CastWeakerStackPair( top );
 			switch ( top->type ) {
 			case VAR_INTEGER:
 				top->u.intValue -= top[1].u.intValue;
@@ -2555,7 +2585,7 @@ builtin_return:
 
 		case OP_Multiply:
 			top--;
-			CastWeakerPair( top, top + 1 );
+			CastWeakerStackPair( top );
 			switch ( top->type ) {
 			case VAR_INTEGER:
 				top->u.intValue *= top[1].u.intValue;
@@ -2569,7 +2599,7 @@ builtin_return:
 
 		case OP_Divide:
 			top--;
-			CastWeakerPair( top, top + 1 );
+			CastWeakerStackPair( top );
 			switch ( top->type ) {
 			case VAR_INTEGER:
 				if ( top[1].u.intValue ) {
@@ -2591,7 +2621,7 @@ builtin_return:
 
 		case OP_Modulus:
 			top--;
-			CastWeakerPair( top, top + 1 );
+			CastWeakerStackPair( top );
 			if ( top->type == VAR_INTEGER ) {
 				if ( top[1].u.intValue ) {
 					top->u.intValue %= top[1].u.intValue;
@@ -2928,7 +2958,11 @@ builtin_return:
 		case OP_WaitTillMatch:
 		case OP_WaitTill:
 		case OP_EndOn:
+#ifdef SINGLEPLAYER
 			RemoveRefToValue( top );
+#else
+			RemoveRefToValue( top->type, top->u );
+#endif
 			top--;
 			RemoveRefToValue( top );
 			top--;
@@ -3174,9 +3208,17 @@ unsigned char   g_bInited;
 
 int             g_loading;
 
-void Scr_Init( int developer, int developerScript ) {
+#ifdef SINGLEPLAYER
+void Scr_Init( int developer, int developerScript )
+#else
+void Scr_Init( int developer, int developerScript, int abortOnError )
+#endif
+{
 	scr_developer = developer;
 	scr_developer_script = developerScript;
+#ifndef SINGLEPLAYER
+	scr_abort_on_error = abortOnError;
+#endif
 
 	Var_Init();
 	VM_Init();
@@ -3209,6 +3251,8 @@ qboolean Scr_IsSystemActive( void ) {
 	return g_timeArrayId != 0 ? qtrue : qfalse;
 }
 
+#ifdef SINGLEPLAYER
 bool CastWeakerPair( VariableValue *values ) {
 	return CastWeakerPair( values, values+1 );
 }
+#endif

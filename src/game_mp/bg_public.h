@@ -156,8 +156,10 @@ typedef enum surfaceType_e {
 #define PMF_IGNORE_INPUT        0x00004000  // also blocks weapon changes
 #define PMF_PRONE_BLOCKED       0x00008000  // cleared every frame
 #define PMF_FOLLOW              0x00010000  // spectate following another player
-#define PMF_FOLLOWLOCKED        0x00020000  // spectator is locked to a forced client
-#define PMF_INWORLD             0x00040000  // client is actually in the world
+#define PMF_INWORLD             0x00020000  // client is actually in the world
+#define PMF_SPECTATOR_FOLLOW    0x00040000  // spectator may cycle through the players to follow
+#define PMF_SPECTATOR_FREE      0x00080000  // spectator may stop following and move freely
+#define PMF_DISABLEWEAPON       0x00100000  // set by the disableWeapon script command
 #define PMF_FIRSTPERSON         ( PMF_FOLLOW | PMF_INWORLD )    // the view is a player's eye
 
 #define VectorLength( v ) ( (float)sqrt( DotProduct( v, v ) ) )
@@ -808,6 +810,9 @@ typedef struct weaponFileInfo_t {
 	qboolean semiAuto;
 	qboolean boltAction;
 	qboolean aimDownSight;
+	qboolean rechamberWhileAds;
+	float adsViewErrorMin;
+	float adsViewErrorMax;
 	qboolean cookOffHold;
 	qboolean clipOnly;
 	qboolean wideListIcon;
@@ -1173,6 +1178,7 @@ typedef struct clientInfo_t {
 	int clientNum;
 	char name[32];
 	team_t team;
+	team_t oldteam;                                 // team before the latest snapshot
 	int score;
 	int location;
 	int health;
@@ -1307,5 +1313,7 @@ int         BG_GetEmptySlotForWeapon( const playerState_t *ps, int weapon );
 int         BG_GetStackSlotForWeapon( const playerState_t *ps, int weapon, int preferredSlot );
 int         BG_GetMaxPickupableAmmo( const playerState_t *ps, int weapon );
 double      BG_GetMinSpreadForWeapon( int time, const playerState_t *ps, int weaponIndex );
+float       BG_GetVerticalBobFactor( const playerState_t *ps, float phase, float amplitude, float maxAmplitude );
+float       BG_GetHorizontalBobFactor( const playerState_t *ps, float phase, float amplitude, float maxAmplitude );
 
 #endif /* __BG_PUBLIC_H__ */

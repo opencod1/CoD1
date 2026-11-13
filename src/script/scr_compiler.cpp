@@ -564,6 +564,7 @@ static void EmitAnimation( sval_u string, sval_u sourcePos ) {
 	EmitInteger( -1 );
 	AddOpcodePos( sourcePos.sourcePosValue );
 
+#ifdef SINGLEPLAYER
 	if ( !g_animTreeNames ) {
 		CompileError( sourcePos.sourcePosValue, "#using_animtree was not specified" );
 	} else {
@@ -572,6 +573,9 @@ static void EmitAnimation( sval_u string, sval_u sourcePos ) {
 								   g_animTreeNames,
 								   sourcePos.sourcePosValue );
 	}
+#else
+	Scr_EmitAnimation( (char *)g_codePos, (unsigned short)string.stringValue, sourcePos.sourcePosValue );
+#endif
 	CompileRemoveRefToString( (unsigned short)string.stringValue );
 }
 
@@ -698,9 +702,6 @@ static unsigned short AddFilePrecache( unsigned short filename, unsigned int sou
 }
 
 static void EmitFunction( sval_u func, sval_u sourcePos ) {
-#ifndef SINGLEPLAYER
-	sval_u             *n = func.node;
-#endif
 	unsigned short      functionObject;
 	unsigned short      functionName;
 	unsigned short      functionHandle;
@@ -710,7 +711,7 @@ static void EmitFunction( sval_u func, sval_u sourcePos ) {
 #ifdef SINGLEPLAYER
 	bool                loadedScript;
 #else
-	unsigned short      loadedScript;
+	bool                bLoaded;
 #endif
 	unsigned short      scriptRoot;
 	unsigned short      countSlot;
@@ -720,36 +721,19 @@ static void EmitFunction( sval_u func, sval_u sourcePos ) {
 	VariableValue       referenceValue;
 
 	if ( g_developer_statement == SCR_CODEGEN_DISCARD ) {
-#ifdef SINGLEPLAYER
 		CompileRemoveRefToString( func.node[1].stringValue );
 		if ( func.node[0].type == SVAL_SCRIPT_FUNCTION_REF ) {
 			CompileRemoveRefToString( func.node[2].stringValue );
 			g_far_function_count--;
 		}
-#else
-		CompileRemoveRefToString( n[1].stringValue );
-		if ( n[0].type == SVAL_SCRIPT_FUNCTION_REF ) {
-			CompileRemoveRefToString( n[2].stringValue );
-			g_far_function_count--;
-		}
-#endif
 		return;
 	}
 
 	functionObject = 0;
 
-#ifdef SINGLEPLAYER
-	switch ( func.node[0].type )
-#else
-	switch ( n[0].type )
-#endif
-	{
+	switch ( func.node[0].type ) {
 	case SVAL_FUNCTION_REF:
-#ifdef SINGLEPLAYER
 		functionName   = func.node[1].stringValue;
-#else
-		functionName   = n[1].stringValue;
-#endif
 		functionHandle = FindVariable( g_fileId,
 									   functionName );
 		CompileTransferRefToString( functionName, SCR_STRING_USAGE_FUNCTION );
@@ -760,31 +744,26 @@ static void EmitFunction( sval_u func, sval_u sourcePos ) {
 		functionObject = FindObject( functionHandle );
 		break;
 	case SVAL_SCRIPT_FUNCTION_REF:
-#ifdef SINGLEPLAYER
 		scriptFilename = func.node[1].stringValue;
-#else
-		scriptFilename = n[1].stringValue;
-#endif
 
 		canonical = Scr_CreateCanonicalFilename( SL_ConvertToString( scriptFilename ) );
-#ifdef SINGLEPLAYER
 		CompileRemoveRefToString( func.node[1].stringValue );
 
+#ifdef SINGLEPLAYER
 		loadedScript = FindVariable( g_loadedscripts, canonical ) != 0;
 #else
-		CompileRemoveRefToString( n[1].stringValue );
-
-		loadedScript = FindVariable( g_loadedscripts, canonical );
+		bLoaded    = FindVariable( g_loadedscripts, canonical ) != 0;
 #endif
 		scriptRoot   = AddFilePrecache( canonical, sourcePos.sourcePosValue );
 		CompileRemoveRefToString( canonical );
 
-		if ( loadedScript ) {
 #ifdef SINGLEPLAYER
-			scriptFunctionName = func.node[2].stringValue;
+		if ( loadedScript )
 #else
-			scriptFunctionName = n[2].stringValue;
+		if ( bLoaded )
 #endif
+		{
+			scriptFunctionName = func.node[2].stringValue;
 			functionHandle = FindVariable( scriptRoot, scriptFunctionName );
 			CompileTransferRefToString( scriptFunctionName, SCR_STRING_USAGE_FUNCTION );
 			if ( !functionHandle ) {
@@ -792,13 +771,8 @@ static void EmitFunction( sval_u func, sval_u sourcePos ) {
 				return;
 			}
 		} else {
-#ifdef SINGLEPLAYER
 			functionHandle = GetVariable( scriptRoot, func.node[2].stringValue );
 			CompileTransferRefToString( func.node[2].stringValue, SCR_STRING_USAGE_FUNCTION );
-#else
-			functionHandle = GetVariable( scriptRoot, n[2].stringValue );
-			CompileTransferRefToString( n[2].stringValue, SCR_STRING_USAGE_FUNCTION );
-#endif
 		}
 
 		GetVariableValue( functionHandle, &functionValue );

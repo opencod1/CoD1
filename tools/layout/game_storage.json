@@ -3,11 +3,11 @@
  "retail_data": {
   "start": "0x20064000",
   "initialized_end": "0x2006e000",
-  "end": "0x202cd600"
+  "end": "0x202cf9a2"
  },
- "retail_data_vsize": "0x269600",
- "bss_start": "0x2006d5e0",
- "bss_end": "0x202cd600",
+ "retail_data_vsize": "0x26b9a2",
+ "bss_start": "0x2006d660",
+ "bss_end": "0x202cf9a2",
  "zero_storage": [
   {
    "key": "bg_animation:_parseEvent",
@@ -16,12 +16,11 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_animation.obj",
-   "address": "0x2006d5e0",
+   "address": "0x2006d660",
    "size": 4,
    "how": "code",
    "votes": 3,
-   "conflicting_votes": 0,
-   "comment": "0x2006d5e0"
+   "conflicting_votes": 0
   },
   {
    "key": "bg_animation:_defineStr",
@@ -30,12 +29,11 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_animation.obj",
-   "address": "0x2006d5e8",
+   "address": "0x2006d668",
    "size": 1152,
    "how": "code",
    "votes": 4,
-   "conflicting_votes": 0,
-   "comment": "0x2006d5e8"
+   "conflicting_votes": 0
   },
   {
    "key": "bg_animation:_parseMovetype",
@@ -44,12 +42,11 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_animation.obj",
-   "address": "0x2006da68",
+   "address": "0x2006dae8",
    "size": 4,
    "how": "code",
    "votes": 3,
-   "conflicting_votes": 0,
-   "comment": "0x2006da68"
+   "conflicting_votes": 0
   },
   {
    "key": "bg_animation:_numDefines",
@@ -58,12 +55,11 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_animation.obj",
-   "address": "0x2006da6c",
+   "address": "0x2006daec",
    "size": 36,
    "how": "code",
    "votes": 6,
-   "conflicting_votes": 0,
-   "comment": "0x2006da6c"
+   "conflicting_votes": 0
   },
   {
    "key": "bg_animation:_defineBits",
@@ -72,12 +68,11 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_animation.obj",
-   "address": "0x2006da90",
+   "address": "0x2006db10",
    "size": 1152,
    "how": "code",
    "votes": 3,
-   "conflicting_votes": 0,
-   "comment": "0x2006da90"
+   "conflicting_votes": 0
   },
   {
    "key": "bg_animation:_globalScriptText",
@@ -86,12 +81,11 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_animation.obj",
-   "address": "0x2006df10",
+   "address": "0x2006df90",
    "size": 100000,
    "how": "code",
    "votes": 3,
-   "conflicting_votes": 0,
-   "comment": "0x2006df10"
+   "conflicting_votes": 0
   },
   {
    "key": "bg_animation:_globalNumAnims",
@@ -100,12 +94,11 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_animation.obj",
-   "address": "0x200865b0",
+   "address": "0x20086630",
    "size": 4,
    "how": "code",
    "votes": 5,
-   "conflicting_votes": 0,
-   "comment": "0x200865b0"
+   "conflicting_votes": 0
   },
   {
    "key": "bg_animation:_defineStringsOffset",
@@ -114,12 +107,11 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_animation.obj",
-   "address": "0x200865b4",
+   "address": "0x20086634",
    "size": 4,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x200865b4"
+   "conflicting_votes": 0
   },
   {
    "key": "bg_animation:_defineStrings",
@@ -128,12 +120,11 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_animation.obj",
-   "address": "0x200865b8",
+   "address": "0x20086638",
    "size": 10000,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x200865b8"
+   "conflicting_votes": 0
   },
   {
    "key": "bg_animation:_globalAnims",
@@ -142,12 +133,11 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_animation.obj",
-   "address": "0x20088cc8",
+   "address": "0x20088d48",
    "size": 4,
    "how": "code",
    "votes": 9,
-   "conflicting_votes": 0,
-   "comment": "0x20088cc8"
+   "conflicting_votes": 0
   },
   {
    "key": "bg_weapon:_bg_ammoClipNames",
@@ -156,7 +146,7 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_weapon.obj",
-   "address": "0x20088cd0",
+   "address": "0x20088d50",
    "size": 256,
    "how": "code",
    "votes": 7,
@@ -169,7 +159,7 @@
    "scope": null,
    "kind": "common",
    "obj": "bg_weapon.obj",
-   "address": "0x20088dd0",
+   "address": "0x20088e50",
    "size": 256,
    "how": "code",
    "votes": 11,
@@ -182,7 +172,7 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_weapon.obj",
-   "address": "0x20088ed0",
+   "address": "0x20088f50",
    "size": 256,
    "how": "code",
    "votes": 3,
@@ -195,7 +185,7 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_weapon.obj",
-   "address": "0x20088fd0",
+   "address": "0x20089050",
    "size": 4,
    "how": "code",
    "votes": 8,
@@ -208,7 +198,7 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_weapon.obj",
-   "address": "0x20088fd4",
+   "address": "0x20089054",
    "size": 4,
    "how": "code",
    "votes": 3,
@@ -221,7 +211,7 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_weapon.obj",
-   "address": "0x20088fd8",
+   "address": "0x20089058",
    "size": 4,
    "how": "code",
    "votes": 8,
@@ -234,7 +224,7 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_weapon.obj",
-   "address": "0x20088fdc",
+   "address": "0x2008905c",
    "size": 4,
    "how": "code",
    "votes": 6,
@@ -247,7 +237,7 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_weapon.obj",
-   "address": "0x20088fe0",
+   "address": "0x20089060",
    "size": 256,
    "how": "code",
    "votes": 5,
@@ -260,7 +250,7 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_weapon.obj",
-   "address": "0x200890e0",
+   "address": "0x20089160",
    "size": 256,
    "how": "code",
    "votes": 7,
@@ -273,7 +263,7 @@
    "scope": null,
    "kind": "common",
    "obj": "bg_weapon.obj",
-   "address": "0x200891e0",
+   "address": "0x20089260",
    "size": 256,
    "how": "code",
    "votes": 18,
@@ -286,7 +276,7 @@
    "scope": "BoxOnPlaneSide",
    "kind": "local",
    "obj": "com_math.obj",
-   "address": "0x200892e0",
+   "address": "0x20089360",
    "size": 4,
    "how": "code",
    "votes": 2,
@@ -299,7 +289,7 @@
    "scope": "BoxOnPlaneSide",
    "kind": "local",
    "obj": "com_math.obj",
-   "address": "0x200892e4",
+   "address": "0x20089364",
    "size": 32,
    "how": "code",
    "votes": 9,
@@ -312,12 +302,11 @@
    "scope": "ConcatArgs",
    "kind": "local",
    "obj": "g_cmds_mp.obj",
-   "address": "0x20089308",
+   "address": "0x20089388",
    "size": 1024,
    "how": "code",
    "votes": 4,
-   "conflicting_votes": 0,
-   "comment": "0x20089308"
+   "conflicting_votes": 0
   },
   {
    "key": "_hitLocationConstStrings",
@@ -326,12 +315,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_combat_mp.obj",
-   "address": "0x20089708",
+   "address": "0x20089788",
    "size": 38,
    "how": "code",
    "votes": 6,
-   "conflicting_votes": 0,
-   "comment": "0x20089708"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_turrets",
@@ -340,12 +328,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_misc_mp.obj",
-   "address": "0x20089730",
+   "address": "0x200897b0",
    "size": 2048,
    "how": "code",
    "votes": 3,
-   "conflicting_votes": 0,
-   "comment": "0x20089730"
+   "conflicting_votes": 0
   },
   {
    "key": "_pushed_p",
@@ -354,12 +341,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_mover_mp.obj",
-   "address": "0x20089f30",
+   "address": "0x20089fb0",
    "size": 4,
    "how": "code",
    "votes": 5,
-   "conflicting_votes": 0,
-   "comment": "0x20089f30"
+   "conflicting_votes": 0
   },
   {
    "key": "g_spawn_mp:_fieldValue",
@@ -368,7 +354,7 @@
    "scope": null,
    "kind": "static",
    "obj": "g_spawn_mp.obj",
-   "address": "0x20089f34",
+   "address": "0x20089fb4",
    "size": 4,
    "how": "code",
    "votes": 2,
@@ -381,7 +367,7 @@
    "scope": null,
    "kind": "static",
    "obj": "g_spawn_mp.obj",
-   "address": "0x20089f38",
+   "address": "0x20089fb8",
    "size": 4,
    "how": "code",
    "votes": 2,
@@ -394,12 +380,11 @@
    "scope": null,
    "kind": "static",
    "obj": "g_svcmds_mp.obj",
-   "address": "0x20089f3c",
+   "address": "0x20089fbc",
    "size": 4,
    "how": "code",
    "votes": 7,
-   "conflicting_votes": 0,
-   "comment": "0x20089f3c"
+   "conflicting_votes": 0
   },
   {
    "key": "g_svcmds_mp:_ipFilters",
@@ -408,12 +393,11 @@
    "scope": null,
    "kind": "static",
    "obj": "g_svcmds_mp.obj",
-   "address": "0x20089f40",
+   "address": "0x20089fc0",
    "size": 8192,
    "how": "code",
    "votes": 9,
-   "conflicting_votes": 0,
-   "comment": "0x20089f40"
+   "conflicting_votes": 0
   },
   {
    "key": "g_utils_mp:_s_modelIndexXModels",
@@ -422,7 +406,7 @@
    "scope": null,
    "kind": "static",
    "obj": "g_utils_mp.obj",
-   "address": "0x2008bf40",
+   "address": "0x2008bfc0",
    "size": 1024,
    "how": "code",
    "votes": 4,
@@ -435,7 +419,7 @@
    "scope": "vtosf",
    "kind": "local",
    "obj": "g_utils_mp.obj",
-   "address": "0x2008c340",
+   "address": "0x2008c3c0",
    "size": 4,
    "how": "code",
    "votes": 2,
@@ -448,7 +432,7 @@
    "scope": "vtos",
    "kind": "local",
    "obj": "g_utils_mp.obj",
-   "address": "0x2008c344",
+   "address": "0x2008c3c4",
    "size": 4,
    "how": "code",
    "votes": 4,
@@ -461,7 +445,7 @@
    "scope": "vtos",
    "kind": "local",
    "obj": "g_utils_mp.obj",
-   "address": "0x2008c348",
+   "address": "0x2008c3c8",
    "size": 256,
    "how": "code",
    "votes": 2,
@@ -474,7 +458,7 @@
    "scope": "vtosf",
    "kind": "local",
    "obj": "g_utils_mp.obj",
-   "address": "0x2008c448",
+   "address": "0x2008c4c8",
    "size": 512,
    "how": "code",
    "votes": 1,
@@ -487,7 +471,7 @@
    "scope": null,
    "kind": "static",
    "obj": "q_parse.obj",
-   "address": "0x2008c648",
+   "address": "0x2008c6c8",
    "size": 4,
    "how": "code",
    "votes": 10,
@@ -500,7 +484,7 @@
    "scope": null,
    "kind": "static",
    "obj": "q_parse.obj",
-   "address": "0x2008c650",
+   "address": "0x2008c6d0",
    "size": 1024,
    "how": "code",
    "votes": 7,
@@ -513,7 +497,7 @@
    "scope": null,
    "kind": "static",
    "obj": "q_parse.obj",
-   "address": "0x2008ca50",
+   "address": "0x2008cad0",
    "size": 4,
    "how": "code",
    "votes": 6,
@@ -526,7 +510,7 @@
    "scope": null,
    "kind": "static",
    "obj": "q_parse.obj",
-   "address": "0x2008ca54",
+   "address": "0x2008cad4",
    "size": 4,
    "how": "code",
    "votes": 9,
@@ -539,7 +523,7 @@
    "scope": "Info_ValueForKey",
    "kind": "local",
    "obj": "q_shared.obj",
-   "address": "0x2008ca58",
+   "address": "0x2008cad8",
    "size": 16384,
    "how": "code",
    "votes": 2,
@@ -552,7 +536,7 @@
    "scope": null,
    "kind": "static",
    "obj": "q_shared.obj",
-   "address": "0x20090a58",
+   "address": "0x20090ad8",
    "size": 4,
    "how": "code",
    "votes": 2,
@@ -565,7 +549,7 @@
    "scope": "va",
    "kind": "local",
    "obj": "q_shared.obj",
-   "address": "0x20090a60",
+   "address": "0x20090ae0",
    "size": 32000,
    "how": "code",
    "votes": 1,
@@ -578,7 +562,7 @@
    "scope": null,
    "kind": "static",
    "obj": "q_shared.obj",
-   "address": "0x20098760",
+   "address": "0x200987e0",
    "size": 4,
    "how": "code",
    "votes": 3,
@@ -591,7 +575,7 @@
    "scope": null,
    "kind": "static",
    "obj": "q_shared.obj",
-   "address": "0x20098764",
+   "address": "0x200987e4",
    "size": 4,
    "how": "code",
    "votes": 2,
@@ -604,7 +588,7 @@
    "scope": "tv",
    "kind": "local",
    "obj": "q_shared.obj",
-   "address": "0x20098768",
+   "address": "0x200987e8",
    "size": 4,
    "how": "code",
    "votes": 2,
@@ -617,7 +601,7 @@
    "scope": null,
    "kind": "static",
    "obj": "q_shared.obj",
-   "address": "0x2009876c",
+   "address": "0x200987ec",
    "size": 4,
    "how": "code",
    "votes": 3,
@@ -630,7 +614,7 @@
    "scope": "tv",
    "kind": "local",
    "obj": "q_shared.obj",
-   "address": "0x20098770",
+   "address": "0x200987f0",
    "size": 96,
    "how": "code",
    "votes": 1,
@@ -643,7 +627,7 @@
    "scope": null,
    "kind": "static",
    "obj": "q_shared.obj",
-   "address": "0x200987d0",
+   "address": "0x20098850",
    "size": 4,
    "how": "code",
    "votes": 2,
@@ -656,7 +640,7 @@
    "scope": null,
    "kind": "static",
    "obj": "q_shared.obj",
-   "address": "0x200987d4",
+   "address": "0x20098854",
    "size": 4,
    "how": "code",
    "votes": 3,
@@ -669,7 +653,7 @@
    "scope": "va",
    "kind": "local",
    "obj": "q_shared.obj",
-   "address": "0x200987d8",
+   "address": "0x20098858",
    "size": 32000,
    "how": "code",
    "votes": 3,
@@ -682,7 +666,7 @@
    "scope": null,
    "kind": "static",
    "obj": "q_shared.obj",
-   "address": "0x200a04d8",
+   "address": "0x200a0558",
    "size": 4,
    "how": "code",
    "votes": 3,
@@ -695,7 +679,7 @@
    "scope": null,
    "kind": "static",
    "obj": "q_shared.obj",
-   "address": "0x200a04dc",
+   "address": "0x200a055c",
    "size": 4,
    "how": "code",
    "votes": 3,
@@ -708,12 +692,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a04e0",
+   "address": "0x200a0560",
    "size": 20,
    "how": "code",
    "votes": 6,
-   "conflicting_votes": 0,
-   "comment": "0x200a04e0"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetBool",
@@ -722,12 +705,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a04f8",
+   "address": "0x200a0578",
    "size": 4,
    "how": "code",
-   "votes": 7,
-   "conflicting_votes": 0,
-   "comment": "0x200a04f8"
+   "votes": 10,
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetInt",
@@ -736,12 +718,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a04fc",
+   "address": "0x200a057c",
    "size": 4,
    "how": "code",
-   "votes": 43,
-   "conflicting_votes": 0,
-   "comment": "0x200a04fc"
+   "votes": 44,
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetAnim",
@@ -750,12 +731,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0500",
+   "address": "0x200a0580",
    "size": 4,
    "how": "code",
    "votes": 5,
-   "conflicting_votes": 0,
-   "comment": "0x200a0500"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetAnimTree",
@@ -764,12 +744,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0504",
+   "address": "0x200a0584",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x200a0504"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetFloat",
@@ -778,12 +757,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0508",
+   "address": "0x200a0588",
    "size": 4,
    "how": "code",
-   "votes": 63,
-   "conflicting_votes": 0,
-   "comment": "0x200a0508"
+   "votes": 67,
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetString",
@@ -792,12 +770,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a050c",
+   "address": "0x200a058c",
    "size": 4,
    "how": "code",
-   "votes": 69,
-   "conflicting_votes": 0,
-   "comment": "0x200a050c"
+   "votes": 72,
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetConstString",
@@ -806,12 +783,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0510",
+   "address": "0x200a0590",
    "size": 4,
    "how": "code",
-   "votes": 25,
-   "conflicting_votes": 0,
-   "comment": "0x200a0510"
+   "votes": 27,
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetDebugString",
@@ -820,12 +796,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0514",
+   "address": "0x200a0594",
    "size": 4,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x200a0514"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetIString",
@@ -834,12 +809,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0518",
+   "address": "0x200a0598",
    "size": 4,
    "how": "code",
-   "votes": 4,
-   "conflicting_votes": 0,
-   "comment": "0x200a0518"
+   "votes": 5,
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetConstIString",
@@ -848,12 +822,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a051c",
+   "address": "0x200a059c",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x200a051c"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetVector",
@@ -862,12 +835,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0520",
+   "address": "0x200a05a0",
    "size": 4,
    "how": "code",
-   "votes": 54,
-   "conflicting_votes": 0,
-   "comment": "0x200a0520"
+   "votes": 55,
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetFunc",
@@ -876,12 +848,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0524",
+   "address": "0x200a05a4",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x200a0524"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetType",
@@ -890,12 +861,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0528",
+   "address": "0x200a05a8",
    "size": 4,
    "how": "code",
-   "votes": 15,
-   "conflicting_votes": 0,
-   "comment": "0x200a0528"
+   "votes": 16,
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetPointerType",
@@ -904,12 +874,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a052c",
+   "address": "0x200a05ac",
    "size": 4,
    "how": "code",
-   "votes": 9,
-   "conflicting_votes": 0,
-   "comment": "0x200a052c"
+   "votes": 10,
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetEntityNum",
@@ -918,12 +887,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0530",
+   "address": "0x200a05b0",
    "size": 4,
    "how": "code",
-   "votes": 16,
-   "conflicting_votes": 0,
-   "comment": "0x200a0530"
+   "votes": 17,
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetNumParam",
@@ -932,12 +900,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0534",
+   "address": "0x200a05b4",
    "size": 4,
    "how": "code",
-   "votes": 39,
-   "conflicting_votes": 0,
-   "comment": "0x200a0534"
+   "votes": 43,
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AddBool",
@@ -946,12 +913,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0538",
+   "address": "0x200a05b8",
    "size": 4,
    "how": "code",
-   "votes": 6,
-   "conflicting_votes": 0,
-   "comment": "0x200a0538"
+   "votes": 7,
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AddInt",
@@ -960,12 +926,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a053c",
+   "address": "0x200a05bc",
    "size": 4,
    "how": "code",
-   "votes": 63,
-   "conflicting_votes": 0,
-   "comment": "0x200a053c"
+   "votes": 64,
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AddFloat",
@@ -974,12 +939,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0540",
+   "address": "0x200a05c0",
    "size": 4,
    "how": "code",
    "votes": 33,
-   "conflicting_votes": 0,
-   "comment": "0x200a0540"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AddAnim",
@@ -988,12 +952,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0544",
+   "address": "0x200a05c4",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x200a0544"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AddUndefined",
@@ -1002,12 +965,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0548",
+   "address": "0x200a05c8",
    "size": 4,
    "how": "code",
    "votes": 15,
-   "conflicting_votes": 0,
-   "comment": "0x200a0548"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AddEntityNum",
@@ -1016,12 +978,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a054c",
+   "address": "0x200a05cc",
    "size": 4,
    "how": "code",
-   "votes": 45,
-   "conflicting_votes": 0,
-   "comment": "0x200a054c"
+   "votes": 46,
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AddStruct",
@@ -1030,12 +991,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0550",
+   "address": "0x200a05d0",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x200a0550"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AddString",
@@ -1044,12 +1004,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0554",
+   "address": "0x200a05d4",
    "size": 4,
    "how": "code",
    "votes": 30,
-   "conflicting_votes": 0,
-   "comment": "0x200a0554"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AddIString",
@@ -1058,12 +1017,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0558",
+   "address": "0x200a05d8",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x200a0558"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AddConstString",
@@ -1072,12 +1030,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a055c",
+   "address": "0x200a05dc",
    "size": 4,
    "how": "code",
    "votes": 21,
-   "conflicting_votes": 0,
-   "comment": "0x200a055c"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AddVector",
@@ -1086,12 +1043,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0560",
+   "address": "0x200a05e0",
    "size": 4,
    "how": "code",
    "votes": 21,
-   "conflicting_votes": 0,
-   "comment": "0x200a0560"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AddObject",
@@ -1100,12 +1056,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0564",
+   "address": "0x200a05e4",
    "size": 4,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x200a0564"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AddArray",
@@ -1114,12 +1069,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0568",
+   "address": "0x200a05e8",
    "size": 4,
    "how": "code",
    "votes": 3,
-   "conflicting_votes": 0,
-   "comment": "0x200a0568"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AddArrayStringIndexed",
@@ -1128,12 +1082,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a056c",
+   "address": "0x200a05ec",
    "size": 4,
    "how": "code",
    "votes": 8,
-   "conflicting_votes": 0,
-   "comment": "0x200a056c"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_MakeArray",
@@ -1142,12 +1095,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0570",
+   "address": "0x200a05f0",
    "size": 4,
    "how": "code",
    "votes": 4,
-   "conflicting_votes": 0,
-   "comment": "0x200a0570"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_BeginLoadScripts",
@@ -1156,12 +1108,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0574",
+   "address": "0x200a05f4",
    "size": 4,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x200a0574"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_BeginLoadAnimTrees",
@@ -1170,12 +1121,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0578",
+   "address": "0x200a05f8",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x200a0578"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_EndLoadScripts",
@@ -1184,12 +1134,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a057c",
+   "address": "0x200a05fc",
    "size": 4,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x200a057c"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_EndLoadAnimTrees",
@@ -1198,12 +1147,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0580",
+   "address": "0x200a0600",
    "size": 4,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x200a0580"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_PrecacheAnimTrees",
@@ -1212,12 +1160,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0584",
+   "address": "0x200a0604",
    "size": 4,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x200a0584"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_FreeScripts",
@@ -1226,12 +1173,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0588",
+   "address": "0x200a0608",
    "size": 4,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x200a0588"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_FreeGameVariable",
@@ -1240,12 +1186,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a058c",
+   "address": "0x200a060c",
    "size": 4,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x200a058c"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_ShutdownSystem",
@@ -1254,12 +1199,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0590",
+   "address": "0x200a0610",
    "size": 4,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x200a0590"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_IsSystemActive",
@@ -1268,12 +1212,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0594",
+   "address": "0x200a0614",
    "size": 4,
    "how": "code",
    "votes": 6,
-   "conflicting_votes": 0,
-   "comment": "0x200a0594"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AddExecThread",
@@ -1282,12 +1225,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0598",
+   "address": "0x200a0618",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x200a0598"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AddExecEntThreadNum",
@@ -1296,12 +1238,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a059c",
+   "address": "0x200a061c",
    "size": 4,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x200a059c"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_ExecThread",
@@ -1310,12 +1251,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a05a0",
+   "address": "0x200a0620",
    "size": 4,
    "how": "code",
    "votes": 7,
-   "conflicting_votes": 0,
-   "comment": "0x200a05a0"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_ExecEntThreadNum",
@@ -1324,12 +1264,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a05a4",
+   "address": "0x200a0624",
    "size": 4,
    "how": "code",
    "votes": 8,
-   "conflicting_votes": 0,
-   "comment": "0x200a05a4"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_IsThreadAlive",
@@ -1338,12 +1277,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a05a8",
+   "address": "0x200a0628",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x200a05a8"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_Error",
@@ -1352,12 +1290,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a05ac",
+   "address": "0x200a062c",
    "size": 4,
    "how": "code",
-   "votes": 190,
-   "conflicting_votes": 0,
-   "comment": "0x200a05ac"
+   "votes": 203,
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_ErrorWithDialogMessage",
@@ -1366,12 +1303,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a05b0",
+   "address": "0x200a0630",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x200a05b0"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_ParamError",
@@ -1380,12 +1316,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a05b4",
+   "address": "0x200a0634",
    "size": 4,
    "how": "code",
-   "votes": 71,
-   "conflicting_votes": 0,
-   "comment": "0x200a05b4"
+   "votes": 80,
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_ObjectError",
@@ -1394,12 +1329,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a05b8",
+   "address": "0x200a0638",
    "size": 4,
    "how": "code",
-   "votes": 43,
-   "conflicting_votes": 0,
-   "comment": "0x200a05b8"
+   "votes": 48,
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_SetDynamicEntityField",
@@ -1408,12 +1342,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a05bc",
+   "address": "0x200a063c",
    "size": 4,
    "how": "code",
    "votes": 3,
-   "conflicting_votes": 0,
-   "comment": "0x200a05bc"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_FreeEntityNum",
@@ -1422,12 +1355,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a05c0",
+   "address": "0x200a0640",
    "size": 4,
    "how": "code",
    "votes": 8,
-   "conflicting_votes": 0,
-   "comment": "0x200a05c0"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetEntityId",
@@ -1436,12 +1368,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a05c4",
+   "address": "0x200a0644",
    "size": 4,
    "how": "code",
    "votes": 3,
-   "conflicting_votes": 0,
-   "comment": "0x200a05c4"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_SetClassMap",
@@ -1450,12 +1381,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a05c8",
+   "address": "0x200a0648",
    "size": 4,
    "how": "code",
    "votes": 3,
-   "conflicting_votes": 0,
-   "comment": "0x200a05c8"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_RemoveClassMap",
@@ -1464,12 +1394,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a05cc",
+   "address": "0x200a064c",
    "size": 4,
    "how": "code",
    "votes": 3,
-   "conflicting_votes": 0,
-   "comment": "0x200a05cc"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_Reserved1",
@@ -1478,12 +1407,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a05d0",
+   "address": "0x200a0650",
    "size": 4,
-   "how": "comment",
+   "how": "gap",
    "votes": 0,
-   "conflicting_votes": 0,
-   "comment": "0x200a05d0"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_Reserved2",
@@ -1492,12 +1420,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a05d4",
+   "address": "0x200a0654",
    "size": 4,
-   "how": "comment",
+   "how": "gap",
    "votes": 0,
-   "conflicting_votes": 0,
-   "comment": "0x200a05d4"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AddClassField",
@@ -1506,12 +1433,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a05d8",
+   "address": "0x200a0658",
    "size": 4,
    "how": "code",
    "votes": 4,
-   "conflicting_votes": 0,
-   "comment": "0x200a05d8"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AddFields",
@@ -1520,12 +1446,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a05dc",
+   "address": "0x200a065c",
    "size": 4,
    "how": "code",
    "votes": 4,
-   "conflicting_votes": 0,
-   "comment": "0x200a05dc"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_FindField",
@@ -1534,12 +1459,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a05e0",
+   "address": "0x200a0660",
    "size": 4,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x200a05e0"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetOffset",
@@ -1548,12 +1472,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a05e4",
+   "address": "0x200a0664",
    "size": 4,
    "how": "code",
    "votes": 3,
-   "conflicting_votes": 0,
-   "comment": "0x200a05e4"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_CopyEntityNum",
@@ -1562,12 +1485,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a05e8",
+   "address": "0x200a0668",
    "size": 4,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x200a05e8"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_Init",
@@ -1576,12 +1498,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a05ec",
+   "address": "0x200a066c",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x200a05ec"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_Shutdown",
@@ -1590,12 +1511,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a05f0",
+   "address": "0x200a0670",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x200a05f0"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_Abort",
@@ -1604,12 +1524,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a05f4",
+   "address": "0x200a0674",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x200a05f4"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_SetLoading",
@@ -1618,12 +1537,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a05f8",
+   "address": "0x200a0678",
    "size": 4,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x200a05f8"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AllocGameVariable",
@@ -1632,12 +1550,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a05fc",
+   "address": "0x200a067c",
    "size": 4,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x200a05fc"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_InitSystem",
@@ -1646,12 +1563,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0600",
+   "address": "0x200a0680",
    "size": 4,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x200a0600"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetChecksum",
@@ -1660,12 +1576,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0604",
+   "address": "0x200a0684",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x200a0604"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_HasSourceFiles",
@@ -1674,12 +1589,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0608",
+   "address": "0x200a0688",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x200a0608"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_SaveSource",
@@ -1688,12 +1602,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a060c",
+   "address": "0x200a068c",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x200a060c"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_LoadSource",
@@ -1702,12 +1615,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0610",
+   "address": "0x200a0690",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x200a0610"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_SkipSource",
@@ -1716,12 +1628,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0614",
+   "address": "0x200a0694",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x200a0614"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_SavePre",
@@ -1730,12 +1641,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0618",
+   "address": "0x200a0698",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x200a0618"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_SavePost",
@@ -1744,12 +1654,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a061c",
+   "address": "0x200a069c",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x200a061c"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_SaveShutdown",
@@ -1758,12 +1667,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0620",
+   "address": "0x200a06a0",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x200a0620"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_Reserved3",
@@ -1772,12 +1680,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0624",
+   "address": "0x200a06a4",
    "size": 4,
-   "how": "comment",
+   "how": "gap",
    "votes": 0,
-   "conflicting_votes": 0,
-   "comment": "0x200a0624"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_LoadPre",
@@ -1786,12 +1693,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0628",
+   "address": "0x200a06a8",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x200a0628"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_LoadShutdown",
@@ -1800,12 +1706,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a062c",
+   "address": "0x200a06ac",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x200a062c"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_Reserved4",
@@ -1814,12 +1719,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0630",
+   "address": "0x200a06b0",
    "size": 4,
-   "how": "comment",
+   "how": "gap",
    "votes": 0,
-   "conflicting_votes": 0,
-   "comment": "0x200a0630"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_LoadScript",
@@ -1828,12 +1732,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0634",
+   "address": "0x200a06b4",
    "size": 4,
    "how": "code",
    "votes": 9,
-   "conflicting_votes": 0,
-   "comment": "0x200a0634"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_FindAnimTree",
@@ -1842,12 +1745,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0638",
+   "address": "0x200a06b8",
    "size": 4,
    "how": "code",
    "votes": 3,
-   "conflicting_votes": 0,
-   "comment": "0x200a0638"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_FindAnim",
@@ -1856,12 +1758,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a063c",
+   "address": "0x200a06bc",
    "size": 4,
    "how": "code",
    "votes": 6,
-   "conflicting_votes": 0,
-   "comment": "0x200a063c"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetFunctionHandle",
@@ -1870,12 +1771,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0640",
+   "address": "0x200a06c0",
    "size": 4,
    "how": "code",
    "votes": 9,
-   "conflicting_votes": 0,
-   "comment": "0x200a0640"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_FreeThread",
@@ -1884,12 +1784,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0644",
+   "address": "0x200a06c4",
    "size": 4,
    "how": "code",
    "votes": 13,
-   "conflicting_votes": 0,
-   "comment": "0x200a0644"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_ConvertThreadToSave",
@@ -1898,12 +1797,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0648",
+   "address": "0x200a06c8",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x200a0648"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_ConvertThreadFromLoad",
@@ -1912,12 +1810,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a064c",
+   "address": "0x200a06cc",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x200a064c"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_SetString",
@@ -1926,12 +1823,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0650",
+   "address": "0x200a06d0",
    "size": 4,
    "how": "code",
-   "votes": 24,
-   "conflicting_votes": 0,
-   "comment": "0x200a0650"
+   "votes": 25,
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_AllocString",
@@ -1940,12 +1836,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0654",
+   "address": "0x200a06d4",
    "size": 4,
    "how": "code",
-   "votes": 131,
-   "conflicting_votes": 0,
-   "comment": "0x200a0654"
+   "votes": 132,
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_NotifyNum",
@@ -1954,12 +1849,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0658",
+   "address": "0x200a06d8",
    "size": 4,
    "how": "code",
    "votes": 29,
-   "conflicting_votes": 0,
-   "comment": "0x200a0658"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_NotifyId",
@@ -1968,12 +1862,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a065c",
+   "address": "0x200a06dc",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x200a065c"
+   "conflicting_votes": 0
   },
   {
    "key": "_SL_ConvertToStringImport",
@@ -1982,12 +1875,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0660",
+   "address": "0x200a06e0",
    "size": 4,
    "how": "code",
-   "votes": 46,
-   "conflicting_votes": 0,
-   "comment": "0x200a0660"
+   "votes": 45,
+   "conflicting_votes": 0
   },
   {
    "key": "_SL_GetString",
@@ -1996,12 +1888,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0664",
+   "address": "0x200a06e4",
    "size": 4,
    "how": "code",
    "votes": 5,
-   "conflicting_votes": 0,
-   "comment": "0x200a0664"
+   "conflicting_votes": 0
   },
   {
    "key": "_SL_GetLowercaseString",
@@ -2010,12 +1901,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0668",
+   "address": "0x200a06e8",
    "size": 4,
    "how": "code",
    "votes": 3,
-   "conflicting_votes": 0,
-   "comment": "0x200a0668"
+   "conflicting_votes": 0
   },
   {
    "key": "_SL_FindLowercaseString",
@@ -2024,12 +1914,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a066c",
+   "address": "0x200a06ec",
    "size": 4,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x200a066c"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_CreateCanonicalFilename",
@@ -2038,12 +1927,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0670",
+   "address": "0x200a06f0",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x200a0670"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_SetTime",
@@ -2052,12 +1940,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0674",
+   "address": "0x200a06f4",
    "size": 4,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x200a0674"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_RunCurrentThreads",
@@ -2066,12 +1953,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0678",
+   "address": "0x200a06f8",
    "size": 4,
    "how": "code",
    "votes": 3,
-   "conflicting_votes": 0,
-   "comment": "0x200a0678"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_ResetTimeout",
@@ -2080,12 +1966,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a067c",
+   "address": "0x200a06fc",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x200a067c"
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetAnimsIndex",
@@ -2094,12 +1979,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0680",
+   "address": "0x200a0700",
    "size": 4,
    "how": "code",
-   "votes": 6,
-   "conflicting_votes": 0,
-   "comment": "0x200a0680"
+   "votes": 7,
+   "conflicting_votes": 0
   },
   {
    "key": "_Scr_GetAnims",
@@ -2108,12 +1992,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0684",
+   "address": "0x200a0704",
    "size": 4,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x200a0684"
+   "conflicting_votes": 0
   },
   {
    "key": "_MT_Alloc",
@@ -2122,12 +2005,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a0688",
+   "address": "0x200a0708",
    "size": 4,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x200a0688"
+   "conflicting_votes": 0
   },
   {
    "key": "_MT_Free",
@@ -2136,12 +2018,11 @@
    "scope": null,
    "kind": "global",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x200a068c",
+   "address": "0x200a070c",
    "size": 4,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x200a068c"
+   "conflicting_votes": 0
   },
   {
    "key": "q_shared:?index@?1??va@@9@9",
@@ -2150,7 +2031,7 @@
    "scope": "va",
    "kind": "local",
    "obj": "q_shared.obj",
-   "address": "0x200a0690",
+   "address": "0x200a0710",
    "size": 4,
    "how": "code",
    "votes": 2,
@@ -2163,7 +2044,7 @@
    "scope": "Info_ValueForKey",
    "kind": "local",
    "obj": "q_shared.obj",
-   "address": "0x200a0694",
+   "address": "0x200a0714",
    "size": 4,
    "how": "code",
    "votes": 2,
@@ -2176,7 +2057,7 @@
    "scope": null,
    "kind": "common",
    "obj": "bg_weapon.obj",
-   "address": "0x200a0698",
+   "address": "0x200a0718",
    "size": 4,
    "how": "code",
    "votes": 55,
@@ -2189,10 +2070,10 @@
    "scope": null,
    "kind": "common",
    "obj": "bg_weapon.obj",
-   "address": "0x200a069c",
+   "address": "0x200a071c",
    "size": 4,
    "how": "code",
-   "votes": 129,
+   "votes": 130,
    "conflicting_votes": 0
   },
   {
@@ -2202,12 +2083,11 @@
    "scope": null,
    "kind": "global",
    "obj": "bg_pmove.obj",
-   "address": "0x200a06a0",
+   "address": "0x200a0720",
    "size": 4,
    "how": "code",
-   "votes": 17,
-   "conflicting_votes": 0,
-   "comment": "0x200a06a0"
+   "votes": 15,
+   "conflicting_votes": 0
   },
   {
    "key": "bg_animation:_globalScriptData",
@@ -2216,12 +2096,11 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_animation.obj",
-   "address": "0x200a06a4",
+   "address": "0x200a0724",
    "size": 4,
    "how": "code",
    "votes": 40,
-   "conflicting_votes": 0,
-   "comment": "0x200a06a4"
+   "conflicting_votes": 0
   },
   {
    "key": "bg_animation:_animScriptLoaded",
@@ -2230,26 +2109,11 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_animation.obj",
-   "address": "0x200a06a8",
+   "address": "0x200a0728",
    "size": 4,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x200a06a8"
-  },
-  {
-   "key": "bg_animation:_weaponStringsInited",
-   "symbol": "_weaponStringsInited",
-   "source_name": "weaponStringsInited",
-   "scope": null,
-   "kind": "static",
-   "obj": "bg_animation.obj",
-   "address": "0x200a06ac",
-   "size": 4,
-   "how": "code",
-   "votes": 3,
-   "conflicting_votes": 0,
-   "comment": "0x200a06ac"
+   "conflicting_votes": 0
   },
   {
    "key": "crt:___sbh_initialized",
@@ -2258,7 +2122,7 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x200a06b0",
+   "address": "0x200a072c",
    "size": 4,
    "how": "gap-ambiguous",
    "votes": 0,
@@ -2272,10 +2136,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x200a06b4",
+   "address": "0x200a0730",
    "size": 4,
    "how": "code",
-   "votes": 13,
+   "votes": 21,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -2286,10 +2150,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x200a06b8",
+   "address": "0x200a0734",
    "size": 4,
    "how": "code",
-   "votes": 13,
+   "votes": 16,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -2300,10 +2164,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x200a06bc",
+   "address": "0x200a0738",
    "size": 4,
    "how": "code",
-   "votes": 12,
+   "votes": 13,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -2314,10 +2178,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x200a06c0",
+   "address": "0x200a073c",
    "size": 4,
    "how": "code",
-   "votes": 7,
+   "votes": 4,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -2328,7 +2192,7 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x200a06c4",
+   "address": "0x200a0740",
    "size": 4,
    "how": "code",
    "votes": 4,
@@ -2342,7 +2206,7 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x200a06c8",
+   "address": "0x200a0744",
    "size": 4,
    "how": "code",
    "votes": 3,
@@ -2356,10 +2220,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x200a06cc",
+   "address": "0x200a0748",
    "size": 4,
    "how": "code",
-   "votes": 5,
+   "votes": 8,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -2370,10 +2234,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x200a06d0",
+   "address": "0x200a074c",
    "size": 4,
    "how": "code",
-   "votes": 8,
+   "votes": 7,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -2384,10 +2248,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x200a06d4",
+   "address": "0x200a0750",
    "size": 4,
    "how": "code",
-   "votes": 9,
+   "votes": 2,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -2398,10 +2262,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x200a06d8",
+   "address": "0x200a0754",
    "size": 4,
    "how": "code",
-   "votes": 6,
+   "votes": 5,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -2412,10 +2276,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x200a06e0",
+   "address": "0x200a0760",
    "size": 257,
    "how": "code",
-   "votes": 14,
+   "votes": 13,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -2426,10 +2290,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x200a07e4",
+   "address": "0x200a0864",
    "size": 4,
    "how": "code",
-   "votes": 10,
+   "votes": 8,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -2440,10 +2304,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x200a07f0",
+   "address": "0x200a0870",
    "size": 12,
    "how": "code",
-   "votes": 4,
+   "votes": 3,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -2454,10 +2318,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x200a0800",
+   "address": "0x200a0880",
    "size": 256,
    "how": "code",
-   "votes": 5,
+   "votes": 4,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -2468,10 +2332,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x200a0900",
+   "address": "0x200a0980",
    "size": 4,
    "how": "code",
-   "votes": 3,
+   "votes": 2,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -2482,10 +2346,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x200a0904",
+   "address": "0x200a0984",
    "size": 4,
    "how": "code",
-   "votes": 4,
+   "votes": 3,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -2496,10 +2360,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x200a0908",
+   "address": "0x200a0988",
    "size": 4,
    "how": "code",
-   "votes": 5,
+   "votes": 4,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -2510,10 +2374,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x200a090c",
+   "address": "0x200a098c",
    "size": 4,
    "how": "code",
-   "votes": 7,
+   "votes": 6,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -2524,10 +2388,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x200a0910",
+   "address": "0x200a0990",
    "size": 4,
    "how": "code",
-   "votes": 5,
+   "votes": 4,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -2538,10 +2402,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x200a0914",
+   "address": "0x200a0994",
    "size": 4,
    "how": "code",
-   "votes": 10,
+   "votes": 3,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -2552,7 +2416,7 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x200a0920",
+   "address": "0x200a09a0",
    "size": 4096,
    "how": "data",
    "votes": 2,
@@ -2566,10 +2430,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x200a1920",
+   "address": "0x200a19a0",
    "size": 4,
    "how": "code",
-   "votes": 5,
+   "votes": 3,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -2580,10 +2444,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x200a1924",
+   "address": "0x200a19a4",
    "size": 4,
    "how": "code",
-   "votes": 17,
+   "votes": 11,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -2594,10 +2458,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x200a1928",
+   "address": "0x200a19a8",
    "size": 4,
    "how": "code",
-   "votes": 11,
+   "votes": 5,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -2608,10 +2472,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x200a192c",
+   "address": "0x200a19ac",
    "size": 4,
    "how": "code",
-   "votes": 17,
+   "votes": 11,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -2622,10 +2486,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x200a1940",
+   "address": "0x200a19c0",
    "size": 256,
    "how": "code",
-   "votes": 29,
+   "votes": 23,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -2636,7 +2500,7 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x200a1a40",
+   "address": "0x200a1ac0",
    "size": 4,
    "how": "code",
    "votes": 4,
@@ -2650,7 +2514,7 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x200a1a44",
+   "address": "0x200a1ac4",
    "size": 4,
    "how": "code",
    "votes": 8,
@@ -2664,7 +2528,7 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x200a1a48",
+   "address": "0x200a1ac8",
    "size": 4,
    "how": "code",
    "votes": 9,
@@ -2678,7 +2542,7 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x200a1a4c",
+   "address": "0x200a1acc",
    "size": 4,
    "how": "code",
    "votes": 4,
@@ -2692,10 +2556,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x200a1a50",
+   "address": "0x200a1ad0",
    "size": 4,
    "how": "code",
-   "votes": 8,
+   "votes": 5,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -2706,7 +2570,7 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x200a1a54",
+   "address": "0x200a1ad4",
    "size": 4,
    "how": "code",
    "votes": 3,
@@ -2720,10 +2584,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x200a1a58",
+   "address": "0x200a1ad8",
    "size": 4,
-   "how": "gap",
-   "votes": 0,
+   "how": "code",
+   "votes": 1,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -2734,10 +2598,10 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x200a1a5c",
+   "address": "0x200a1adc",
    "size": 4,
-   "how": "gap",
-   "votes": 0,
+   "how": "code",
+   "votes": 1,
    "conflicting_votes": 0,
    "role": "crt"
   },
@@ -2748,7 +2612,7 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x200a1a60",
+   "address": "0x200a1ae0",
    "size": 4,
    "how": "code",
    "votes": 2,
@@ -2762,7 +2626,7 @@
    "scope": null,
    "kind": "crt-common",
    "obj": "<common>",
-   "address": "0x200a1a64",
+   "address": "0x200a1ae4",
    "size": 4,
    "how": "code",
    "votes": 2,
@@ -2776,7 +2640,7 @@
    "scope": null,
    "kind": "common",
    "obj": "bg_animation.obj",
-   "address": "0x200a1a70",
+   "address": "0x200a1af0",
    "size": 12,
    "how": "code",
    "votes": 11,
@@ -2789,12 +2653,11 @@
    "scope": null,
    "kind": "static",
    "obj": "bg_animation.obj",
-   "address": "0x200a1a80",
+   "address": "0x200a1b00",
    "size": 512,
    "how": "code",
    "votes": 5,
-   "conflicting_votes": 0,
-   "comment": "0x200a1a80"
+   "conflicting_votes": 0
   },
   {
    "key": "_bgs",
@@ -2803,10 +2666,10 @@
    "scope": null,
    "kind": "common",
    "obj": "bg_animation.obj",
-   "address": "0x200a1c80",
-   "size": 706796,
+   "address": "0x200a1d00",
+   "size": 707052,
    "how": "code",
-   "votes": 130,
+   "votes": 131,
    "conflicting_votes": 0
   },
   {
@@ -2816,12 +2679,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x2014e580",
+   "address": "0x2014e700",
    "size": 272,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x2014e580"
+   "conflicting_votes": 0
   },
   {
    "key": "_bg_foliagesnd_minspeed",
@@ -2830,12 +2692,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x2014e6a0",
+   "address": "0x2014e820",
    "size": 272,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x2014e6a0"
+   "conflicting_votes": 0
   },
   {
    "key": "_bg_viewheight_prone",
@@ -2844,12 +2705,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x2014e7c0",
+   "address": "0x2014e940",
    "size": 272,
    "how": "code",
    "votes": 11,
-   "conflicting_votes": 0,
-   "comment": "0x2014e7c0"
+   "conflicting_votes": 0
   },
   {
    "key": "_bg_foliagesnd_fastinterval",
@@ -2858,12 +2718,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x2014e8e0",
+   "address": "0x2014ea60",
    "size": 272,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x2014e8e0"
+   "conflicting_votes": 0
   },
   {
    "key": "_bg_fallDamageMaxHeight",
@@ -2872,12 +2731,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x2014ea00",
+   "address": "0x2014eb80",
    "size": 272,
    "how": "code",
    "votes": 3,
-   "conflicting_votes": 0,
-   "comment": "0x2014ea00"
+   "conflicting_votes": 0
   },
   {
    "key": "_pml",
@@ -2886,12 +2744,11 @@
    "scope": null,
    "kind": "common",
    "obj": "bg_pmove.obj",
-   "address": "0x2014eb20",
-   "size": 136,
+   "address": "0x2014eca0",
+   "size": 140,
    "how": "code",
-   "votes": 273,
-   "conflicting_votes": 0,
-   "comment": "0x2014eb20"
+   "votes": 284,
+   "conflicting_votes": 0
   },
   {
    "key": "_bg_prone_yawcap",
@@ -2900,12 +2757,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x2014ebc0",
+   "address": "0x2014ed40",
    "size": 272,
    "how": "code",
    "votes": 7,
-   "conflicting_votes": 0,
-   "comment": "0x2014ebc0"
+   "conflicting_votes": 0
   },
   {
    "key": "_pm",
@@ -2914,12 +2770,11 @@
    "scope": null,
    "kind": "common",
    "obj": "bg_pmove.obj",
-   "address": "0x2014ecd0",
+   "address": "0x2014ee50",
    "size": 4,
    "how": "code",
-   "votes": 159,
-   "conflicting_votes": 0,
-   "comment": "0x2014ecd0"
+   "votes": 163,
+   "conflicting_votes": 0
   },
   {
    "key": "_bg_foliagesnd_resetinterval",
@@ -2928,12 +2783,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x2014ece0",
+   "address": "0x2014ee60",
    "size": 272,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x2014ece0"
+   "conflicting_votes": 0
   },
   {
    "key": "_bg_foliagesnd_slowinterval",
@@ -2942,12 +2796,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x2014ee00",
+   "address": "0x2014ef80",
    "size": 272,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x2014ee00"
+   "conflicting_votes": 0
   },
   {
    "key": "_bg_viewheight_standing",
@@ -2956,12 +2809,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x2014ef20",
+   "address": "0x2014f0a0",
    "size": 272,
    "how": "code",
    "votes": 17,
-   "conflicting_votes": 0,
-   "comment": "0x2014ef20"
+   "conflicting_votes": 0
   },
   {
    "key": "_bg_fallDamageMinHeight",
@@ -2970,12 +2822,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x2014f040",
+   "address": "0x2014f1c0",
    "size": 272,
    "how": "code",
    "votes": 5,
-   "conflicting_votes": 0,
-   "comment": "0x2014f040"
+   "conflicting_votes": 0
   },
   {
    "key": "_bg_duck2prone_time",
@@ -2984,12 +2835,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x2014f160",
+   "address": "0x2014f2e0",
    "size": 272,
    "how": "code",
    "votes": 4,
-   "conflicting_votes": 0,
-   "comment": "0x2014f160"
+   "conflicting_votes": 0
   },
   {
    "key": "_bg_ladder_yawcap",
@@ -2998,12 +2848,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x2014f280",
+   "address": "0x2014f400",
    "size": 272,
    "how": "code",
    "votes": 3,
-   "conflicting_votes": 0,
-   "comment": "0x2014f280"
+   "conflicting_votes": 0
   },
   {
    "key": "_bg_viewheight_crouched",
@@ -3012,12 +2861,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x2014f3a0",
+   "address": "0x2014f520",
    "size": 272,
    "how": "code",
    "votes": 11,
-   "conflicting_votes": 0,
-   "comment": "0x2014f3a0"
+   "conflicting_votes": 0
   },
   {
    "key": "_bg_foliagesnd_maxspeed",
@@ -3026,12 +2874,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x2014f4c0",
+   "address": "0x2014f640",
    "size": 272,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x2014f4c0"
+   "conflicting_votes": 0
   },
   {
    "key": "_bg_prone2duck_time",
@@ -3040,12 +2887,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x2014f5e0",
+   "address": "0x2014f760",
    "size": 272,
    "how": "code",
    "votes": 4,
-   "conflicting_votes": 0,
-   "comment": "0x2014f5e0"
+   "conflicting_votes": 0
   },
   {
    "key": "_bg_debugWeaponState",
@@ -3054,12 +2900,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x2014f700",
+   "address": "0x2014f880",
    "size": 272,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x2014f700"
+   "conflicting_votes": 0
   },
   {
    "key": "_bg_debugWeaponAnim",
@@ -3068,12 +2913,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x2014f820",
+   "address": "0x2014f9a0",
    "size": 272,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x2014f820"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_fHitLocDamageMult",
@@ -3082,12 +2926,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_combat_mp.obj",
-   "address": "0x2014f940",
+   "address": "0x2014fac0",
    "size": 76,
    "how": "code",
    "votes": 4,
-   "conflicting_votes": 0,
-   "comment": "0x2014f940"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_hudelems",
@@ -3096,7 +2939,7 @@
    "scope": null,
    "kind": "common",
    "obj": "g_hud_mp.obj",
-   "address": "0x2014f9a0",
+   "address": "0x2014fb20",
    "size": 126976,
    "how": "code",
    "votes": 56,
@@ -3109,12 +2952,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_items_mp.obj",
-   "address": "0x2016e9a0",
+   "address": "0x2016eb20",
    "size": 1024,
    "how": "code",
    "votes": 11,
-   "conflicting_votes": 0,
-   "comment": "0x2016e9a0"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_password",
@@ -3123,12 +2965,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x2016eda0",
+   "address": "0x2016ef20",
    "size": 272,
    "how": "code",
    "votes": 3,
-   "conflicting_votes": 0,
-   "comment": "0x2016eda0"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_smoothClients",
@@ -3137,12 +2978,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x2016eec0",
+   "address": "0x2016f040",
    "size": 272,
    "how": "code",
-   "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x2016eec0"
+   "votes": 1,
+   "conflicting_votes": 0
   },
   {
    "key": "_g_gravity",
@@ -3151,12 +2991,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x2016efe0",
+   "address": "0x2016f160",
    "size": 272,
    "how": "code",
-   "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x2016efe0"
+   "votes": 1,
+   "conflicting_votes": 0
   },
   {
    "key": "_g_filterBan",
@@ -3165,12 +3004,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_svcmds_mp.obj",
-   "address": "0x2016f100",
+   "address": "0x2016f280",
    "size": 272,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x2016f100"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_entities",
@@ -3179,10 +3017,10 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x2016f220",
-   "size": 806912,
+   "address": "0x2016f3a0",
+   "size": 815104,
    "how": "code",
-   "votes": 271,
+   "votes": 277,
    "conflicting_votes": 1
   },
   {
@@ -3192,12 +3030,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x20234220",
+   "address": "0x202363a0",
    "size": 272,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x20234220"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_debugMove",
@@ -3206,12 +3043,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x20234340",
+   "address": "0x202364c0",
    "size": 272,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x20234340"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_dumpAnims",
@@ -3220,12 +3056,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x20234460",
+   "address": "0x202365e0",
    "size": 272,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x20234460"
+   "conflicting_votes": 0
   },
   {
    "key": "_bg_swingSpeed",
@@ -3234,12 +3069,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x20234580",
+   "address": "0x20236700",
    "size": 272,
    "how": "code",
    "votes": 5,
-   "conflicting_votes": 0,
-   "comment": "0x20234580"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_maxclients",
@@ -3248,12 +3082,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x202346a0",
+   "address": "0x20236820",
    "size": 272,
    "how": "code",
    "votes": 7,
-   "conflicting_votes": 0,
-   "comment": "0x202346a0"
+   "conflicting_votes": 0
   },
   {
    "key": "_pmove_msec",
@@ -3262,12 +3095,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x202347c0",
+   "address": "0x20236940",
    "size": 272,
    "how": "code",
    "votes": 3,
-   "conflicting_votes": 0,
-   "comment": "0x202347c0"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_TeamName_Allies",
@@ -3276,12 +3108,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x202348e0",
+   "address": "0x20236a60",
    "size": 272,
    "how": "data",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x202348e0"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_bounds_width",
@@ -3290,12 +3121,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x20234a00",
+   "address": "0x20236b80",
    "size": 272,
    "how": "code",
    "votes": 8,
-   "conflicting_votes": 0,
-   "comment": "0x20234a00"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_debugBullets",
@@ -3304,12 +3134,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x20234b20",
+   "address": "0x20236ca0",
    "size": 272,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x20234b20"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_synchronousClients",
@@ -3318,12 +3147,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x20234c40",
+   "address": "0x20236dc0",
    "size": 272,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x20234c40"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_knockback",
@@ -3332,12 +3160,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x20234d60",
+   "address": "0x20236ee0",
    "size": 272,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x20234d60"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_bounds_height_standing",
@@ -3346,12 +3173,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x20234e80",
+   "address": "0x20237000",
    "size": 272,
    "how": "code",
    "votes": 4,
-   "conflicting_votes": 0,
-   "comment": "0x20234e80"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_weaponRespawn",
@@ -3360,12 +3186,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x20234fa0",
+   "address": "0x20237120",
    "size": 272,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x20234fa0"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_allowVote",
@@ -3374,12 +3199,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x202350c0",
+   "address": "0x20237240",
    "size": 272,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x202350c0"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_debugAlloc",
@@ -3388,12 +3212,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x202351e0",
+   "address": "0x20237360",
    "size": 272,
    "how": "data",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x202351e0"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_dedicated",
@@ -3402,12 +3225,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x20235300",
+   "address": "0x20237480",
    "size": 272,
    "how": "code",
    "votes": 3,
-   "conflicting_votes": 0,
-   "comment": "0x20235300"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_debugProneCheckDepthCheck",
@@ -3416,12 +3238,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x20235420",
+   "address": "0x202375a0",
    "size": 272,
    "how": "code",
    "votes": 31,
-   "conflicting_votes": 0,
-   "comment": "0x20235420"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_TeamColor_Allies",
@@ -3430,12 +3251,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x20235540",
+   "address": "0x202376c0",
    "size": 272,
    "how": "data",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x20235540"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_debugProneCheck",
@@ -3444,12 +3264,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x20235660",
+   "address": "0x202377e0",
    "size": 272,
    "how": "code",
    "votes": 26,
-   "conflicting_votes": 0,
-   "comment": "0x20235660"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_useGear",
@@ -3458,12 +3277,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x20235780",
+   "address": "0x20237900",
    "size": 272,
    "how": "data",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x20235780"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_weaponAmmoPools",
@@ -3472,12 +3290,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x202358a0",
+   "address": "0x20237a20",
    "size": 272,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x202358a0"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_ScoresBanner_Axis",
@@ -3486,12 +3303,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x202359c0",
+   "address": "0x20237b40",
    "size": 272,
    "how": "data",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x202359c0"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_languagewarningsaserrors",
@@ -3500,12 +3316,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x20235ae0",
+   "address": "0x20237c60",
    "size": 272,
-   "how": "data",
+   "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x20235ae0"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_listEntity",
@@ -3514,12 +3329,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x20235c00",
+   "address": "0x20237d80",
    "size": 272,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x20235c00"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_inactivity",
@@ -3528,12 +3342,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x20235d20",
+   "address": "0x20237ea0",
    "size": 272,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x20235d20"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_cheats",
@@ -3542,12 +3355,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x20235e40",
+   "address": "0x20237fc0",
    "size": 272,
    "how": "code",
    "votes": 3,
-   "conflicting_votes": 0,
-   "comment": "0x20235e40"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_scriptMainMenu",
@@ -3556,12 +3368,24 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x20235f60",
+   "address": "0x202380e0",
    "size": 272,
    "how": "data",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x20235f60"
+   "conflicting_votes": 0
+  },
+  {
+   "key": "_g_maxDroppedWeapons",
+   "symbol": "_g_maxDroppedWeapons",
+   "source_name": "g_maxDroppedWeapons",
+   "scope": null,
+   "kind": "common",
+   "obj": "g_main_mp.obj",
+   "address": "0x20238200",
+   "size": 272,
+   "how": "code",
+   "votes": 1,
+   "conflicting_votes": 0
   },
   {
    "key": "_g_ScoresBanner_None",
@@ -3570,12 +3394,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x20236080",
+   "address": "0x20238320",
    "size": 272,
    "how": "data",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x20236080"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_debugShowHit",
@@ -3584,12 +3407,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x202361a0",
+   "address": "0x20238440",
    "size": 272,
    "how": "data",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x202361a0"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_developer",
@@ -3598,12 +3420,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x202362c0",
+   "address": "0x20238560",
    "size": 272,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x202362c0"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_ScoresBanner_Spectators",
@@ -3612,12 +3433,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x202363e0",
+   "address": "0x20238680",
    "size": 272,
    "how": "data",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x202363e0"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_speed",
@@ -3626,12 +3446,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x20236500",
+   "address": "0x202387a0",
    "size": 272,
-   "how": "code",
+   "how": "data",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x20236500"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_log",
@@ -3640,12 +3459,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x20236620",
+   "address": "0x202388c0",
    "size": 272,
    "how": "code",
    "votes": 3,
-   "conflicting_votes": 0,
-   "comment": "0x20236620"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_languagewarnings",
@@ -3654,12 +3472,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x20236740",
+   "address": "0x202389e0",
    "size": 272,
-   "how": "data",
+   "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x20236740"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_TeamName_Axis",
@@ -3668,12 +3485,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x20236860",
+   "address": "0x20238b00",
    "size": 272,
    "how": "data",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x20236860"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_TeamColor_Axis",
@@ -3682,12 +3498,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x20236980",
+   "address": "0x20238c20",
    "size": 272,
    "how": "data",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x20236980"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_NoScriptSpam",
@@ -3696,12 +3511,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x20236aa0",
+   "address": "0x20238d40",
    "size": 272,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x20236aa0"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_banIPs",
@@ -3710,12 +3524,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x20236bc0",
+   "address": "0x20238e60",
    "size": 272,
    "how": "code",
    "votes": 3,
-   "conflicting_votes": 0,
-   "comment": "0x20236bc0"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_gametype",
@@ -3724,12 +3537,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x20236ce0",
+   "address": "0x20238f80",
    "size": 272,
    "how": "code",
    "votes": 5,
-   "conflicting_votes": 0,
-   "comment": "0x20236ce0"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_debugLocDamage",
@@ -3738,12 +3550,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x20236e00",
+   "address": "0x202390a0",
    "size": 272,
-   "how": "code",
+   "how": "data",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x20236e00"
+   "conflicting_votes": 0
   },
   {
    "key": "_pmove_fixed",
@@ -3752,12 +3563,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x20236f20",
+   "address": "0x202391c0",
    "size": 272,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x20236f20"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_intermissionDelay",
@@ -3766,12 +3576,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x20237040",
+   "address": "0x202392e0",
    "size": 272,
    "how": "data",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x20237040"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_logSync",
@@ -3780,12 +3589,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x20237160",
+   "address": "0x20239400",
    "size": 272,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x20237160"
+   "conflicting_votes": 0
   },
   {
    "key": "_bg_debugAnim",
@@ -3794,12 +3602,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x20237280",
+   "address": "0x20239520",
    "size": 272,
    "how": "code",
    "votes": 2,
-   "conflicting_votes": 0,
-   "comment": "0x20237280"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_ScoresBanner_Allies",
@@ -3808,12 +3615,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x202373a0",
+   "address": "0x20239640",
    "size": 272,
    "how": "data",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x202373a0"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_motd",
@@ -3822,12 +3628,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x202374c0",
+   "address": "0x20239760",
    "size": 272,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x202374c0"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_debugDamage",
@@ -3836,12 +3641,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x202375e0",
+   "address": "0x20239880",
    "size": 272,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x202375e0"
+   "conflicting_votes": 0
   },
   {
    "key": "_g_clients",
@@ -3850,8 +3654,8 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x20237700",
-   "size": 569600,
+   "address": "0x202399a0",
+   "size": 569856,
    "how": "code",
    "votes": 4,
    "conflicting_votes": 1
@@ -3863,12 +3667,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x202c2800",
+   "address": "0x202c4ba0",
    "size": 272,
    "how": "code",
    "votes": 1,
-   "conflicting_votes": 0,
-   "comment": "0x202c2800"
+   "conflicting_votes": 0
   },
   {
    "key": "_level",
@@ -3877,10 +3680,10 @@
    "scope": null,
    "kind": "common",
    "obj": "g_main_mp.obj",
-   "address": "0x202c2920",
+   "address": "0x202c4cc0",
    "size": 10772,
    "how": "code",
-   "votes": 537,
+   "votes": 548,
    "conflicting_votes": 0
   },
   {
@@ -3890,12 +3693,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_mover_mp.obj",
-   "address": "0x202c5340",
+   "address": "0x202c76e0",
    "size": 32768,
    "how": "code",
    "votes": 3,
-   "conflicting_votes": 3,
-   "comment": "0x202c5340"
+   "conflicting_votes": 3
   },
   {
    "key": "_g_scr_data",
@@ -3904,12 +3706,11 @@
    "scope": null,
    "kind": "common",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x202cd340",
+   "address": "0x202cf6e0",
    "size": 448,
    "how": "code",
    "votes": 38,
-   "conflicting_votes": 0,
-   "comment": "0x202cd340"
+   "conflicting_votes": 0
   },
   {
    "key": "_scr_const",
@@ -3918,369 +3719,372 @@
    "scope": null,
    "kind": "common",
    "obj": "g_scr_main_mp.obj",
-   "address": "0x202cd500",
-   "size": 256,
+   "address": "0x202cf8a0",
+   "size": 258,
    "how": "code",
-   "votes": 291,
-   "conflicting_votes": 0,
-   "comment": "0x202cd500"
+   "votes": 296,
+   "conflicting_votes": 0
   }
  ],
  "unresolved": [],
  "notes": [
-  "_pushed: tie/overlap resolved to 0x202c5340 (votes [('0x20089f30', 3), ('0x202c5340', 3)])"
+  "_pushed: tie/overlap resolved to 0x202c76e0 (votes [('0x20089fb0', 3), ('0x202c76e0', 3)])"
  ],
  "gaps": [
   [
-   "0x2006d5e4",
+   "0x2006d664",
    4
   ],
   [
-   "0x20088ccc",
+   "0x20088d4c",
    4
   ],
   [
-   "0x20089304",
+   "0x20089384",
    4
   ],
   [
-   "0x2008972e",
+   "0x200897ae",
    2
   ],
   [
-   "0x2008c64c",
+   "0x2008c6cc",
    4
   ],
   [
-   "0x20090a5c",
+   "0x20090adc",
    4
   ],
   [
-   "0x200a04f4",
+   "0x200a0574",
    4
   ],
   [
-   "0x200a06dc",
-   4
+   "0x200a0758",
+   8
   ],
   [
-   "0x200a07e1",
+   "0x200a0861",
    3
   ],
   [
-   "0x200a07e8",
+   "0x200a0868",
    8
   ],
   [
-   "0x200a07fc",
+   "0x200a087c",
    4
   ],
   [
-   "0x200a0918",
+   "0x200a0998",
    8
   ],
   [
-   "0x200a1930",
+   "0x200a19b0",
    16
   ],
   [
-   "0x200a1a68",
+   "0x200a1ae8",
    8
   ],
   [
-   "0x200a1a7c",
+   "0x200a1afc",
    4
   ],
   [
-   "0x2014e56c",
+   "0x2014e6ec",
    20
   ],
   [
-   "0x2014e690",
+   "0x2014e810",
    16
   ],
   [
-   "0x2014e7b0",
+   "0x2014e930",
    16
   ],
   [
-   "0x2014e8d0",
+   "0x2014ea50",
    16
   ],
   [
-   "0x2014e9f0",
+   "0x2014eb70",
    16
   ],
   [
-   "0x2014eb10",
+   "0x2014ec90",
    16
   ],
   [
-   "0x2014eba8",
-   24
+   "0x2014ed2c",
+   20
   ],
   [
-   "0x2014ecd4",
+   "0x2014ee54",
    12
   ],
   [
-   "0x2014edf0",
+   "0x2014ef70",
    16
   ],
   [
-   "0x2014ef10",
+   "0x2014f090",
    16
   ],
   [
-   "0x2014f030",
+   "0x2014f1b0",
    16
   ],
   [
-   "0x2014f150",
+   "0x2014f2d0",
    16
   ],
   [
-   "0x2014f270",
+   "0x2014f3f0",
    16
   ],
   [
-   "0x2014f390",
+   "0x2014f510",
    16
   ],
   [
-   "0x2014f4b0",
+   "0x2014f630",
    16
   ],
   [
-   "0x2014f5d0",
+   "0x2014f750",
    16
   ],
   [
-   "0x2014f6f0",
+   "0x2014f870",
    16
   ],
   [
-   "0x2014f810",
+   "0x2014f990",
    16
   ],
   [
-   "0x2014f930",
+   "0x2014fab0",
    16
   ],
   [
-   "0x2014f98c",
+   "0x2014fb0c",
    20
   ],
   [
-   "0x2016eeb0",
+   "0x2016f030",
    16
   ],
   [
-   "0x2016efd0",
+   "0x2016f150",
    16
   ],
   [
-   "0x2016f0f0",
+   "0x2016f270",
    16
   ],
   [
-   "0x2016f210",
+   "0x2016f390",
    16
   ],
   [
-   "0x20234330",
+   "0x202364b0",
    16
   ],
   [
-   "0x20234450",
+   "0x202365d0",
    16
   ],
   [
-   "0x20234570",
+   "0x202366f0",
    16
   ],
   [
-   "0x20234690",
+   "0x20236810",
    16
   ],
   [
-   "0x202347b0",
+   "0x20236930",
    16
   ],
   [
-   "0x202348d0",
+   "0x20236a50",
    16
   ],
   [
-   "0x202349f0",
+   "0x20236b70",
    16
   ],
   [
-   "0x20234b10",
+   "0x20236c90",
    16
   ],
   [
-   "0x20234c30",
+   "0x20236db0",
    16
   ],
   [
-   "0x20234d50",
+   "0x20236ed0",
    16
   ],
   [
-   "0x20234e70",
+   "0x20236ff0",
    16
   ],
   [
-   "0x20234f90",
+   "0x20237110",
    16
   ],
   [
-   "0x202350b0",
+   "0x20237230",
    16
   ],
   [
-   "0x202351d0",
+   "0x20237350",
    16
   ],
   [
-   "0x202352f0",
+   "0x20237470",
    16
   ],
   [
-   "0x20235410",
+   "0x20237590",
    16
   ],
   [
-   "0x20235530",
+   "0x202376b0",
    16
   ],
   [
-   "0x20235650",
+   "0x202377d0",
    16
   ],
   [
-   "0x20235770",
+   "0x202378f0",
    16
   ],
   [
-   "0x20235890",
+   "0x20237a10",
    16
   ],
   [
-   "0x202359b0",
+   "0x20237b30",
    16
   ],
   [
-   "0x20235ad0",
+   "0x20237c50",
    16
   ],
   [
-   "0x20235bf0",
+   "0x20237d70",
    16
   ],
   [
-   "0x20235d10",
+   "0x20237e90",
    16
   ],
   [
-   "0x20235e30",
+   "0x20237fb0",
    16
   ],
   [
-   "0x20235f50",
+   "0x202380d0",
    16
   ],
   [
-   "0x20236070",
+   "0x202381f0",
    16
   ],
   [
-   "0x20236190",
+   "0x20238310",
    16
   ],
   [
-   "0x202362b0",
+   "0x20238430",
    16
   ],
   [
-   "0x202363d0",
+   "0x20238550",
    16
   ],
   [
-   "0x202364f0",
+   "0x20238670",
    16
   ],
   [
-   "0x20236610",
+   "0x20238790",
    16
   ],
   [
-   "0x20236730",
+   "0x202388b0",
    16
   ],
   [
-   "0x20236850",
+   "0x202389d0",
    16
   ],
   [
-   "0x20236970",
+   "0x20238af0",
    16
   ],
   [
-   "0x20236a90",
+   "0x20238c10",
    16
   ],
   [
-   "0x20236bb0",
+   "0x20238d30",
    16
   ],
   [
-   "0x20236cd0",
+   "0x20238e50",
    16
   ],
   [
-   "0x20236df0",
+   "0x20238f70",
    16
   ],
   [
-   "0x20236f10",
+   "0x20239090",
    16
   ],
   [
-   "0x20237030",
+   "0x202391b0",
    16
   ],
   [
-   "0x20237150",
+   "0x202392d0",
    16
   ],
   [
-   "0x20237270",
+   "0x202393f0",
    16
   ],
   [
-   "0x20237390",
+   "0x20239510",
    16
   ],
   [
-   "0x202374b0",
+   "0x20239630",
    16
   ],
   [
-   "0x202375d0",
+   "0x20239750",
    16
   ],
   [
-   "0x202376f0",
+   "0x20239870",
    16
   ],
   [
-   "0x202c2910",
+   "0x20239990",
    16
   ],
   [
-   "0x202c5334",
+   "0x202c4cb0",
+   16
+  ],
+  [
+   "0x202c76d4",
    12
   ]
  ],
@@ -4288,7 +4092,7 @@
   {
    "symbol": "__aenvptr",
    "obj": "LIBCMT:dllcrt0.obj",
-   "retail": "0x2006d184",
+   "retail": "0x2006d204",
    "tree_size": 4,
    "how": "code"
   },
@@ -4302,28 +4106,28 @@
   {
    "symbol": "___error_mode",
    "obj": "LIBCMT:dllcrt0.obj",
-   "retail": "0x2006d18c",
+   "retail": "0x2006d20c",
    "tree_size": 4,
    "how": "code"
   },
   {
    "symbol": "___app_type",
    "obj": "LIBCMT:dllcrt0.obj",
-   "retail": "0x2006d190",
+   "retail": "0x2006d210",
    "tree_size": 20,
    "how": "code"
   },
   {
    "symbol": "___fastflag",
    "obj": "LIBCMT:fpinit.obj",
-   "retail": "0x2006d1a4",
+   "retail": "0x2006d224",
    "tree_size": 4,
    "how": "code"
   },
   {
    "symbol": "__adjust_fdiv",
    "obj": "LIBCMT:fpinit.obj",
-   "retail": "0x2006d1a8",
+   "retail": "0x2006d228",
    "tree_size": 4,
    "how": "code"
   },
@@ -4337,49 +4141,49 @@
   {
    "symbol": "__osplatform",
    "obj": "LIBCMT:crt0dat.obj",
-   "retail": "0x2006d1b0",
+   "retail": "0x2006d230",
    "tree_size": 4,
    "how": "code"
   },
   {
    "symbol": "__osver",
    "obj": "LIBCMT:crt0dat.obj",
-   "retail": "0x2006d1b4",
+   "retail": "0x2006d234",
    "tree_size": 4,
    "how": "code"
   },
   {
    "symbol": "__winver",
    "obj": "LIBCMT:crt0dat.obj",
-   "retail": "0x2006d1b8",
+   "retail": "0x2006d238",
    "tree_size": 4,
    "how": "code"
   },
   {
    "symbol": "__winmajor",
    "obj": "LIBCMT:crt0dat.obj",
-   "retail": "0x2006d1bc",
+   "retail": "0x2006d23c",
    "tree_size": 4,
    "how": "code"
   },
   {
    "symbol": "__winminor",
    "obj": "LIBCMT:crt0dat.obj",
-   "retail": "0x2006d1c0",
+   "retail": "0x2006d240",
    "tree_size": 4,
    "how": "code"
   },
   {
    "symbol": "___argc",
    "obj": "LIBCMT:crt0dat.obj",
-   "retail": "0x2006d1c4",
+   "retail": "0x2006d244",
    "tree_size": 4,
    "how": "code"
   },
   {
    "symbol": "___argv",
    "obj": "LIBCMT:crt0dat.obj",
-   "retail": "0x2006d1c8",
+   "retail": "0x2006d248",
    "tree_size": 4,
    "how": "code"
   },
@@ -4393,21 +4197,21 @@
   {
    "symbol": "__environ",
    "obj": "LIBCMT:crt0dat.obj",
-   "retail": "0x2006d1d0",
+   "retail": "0x2006d250",
    "tree_size": 4,
    "how": "code"
   },
   {
    "symbol": "___initenv",
    "obj": "LIBCMT:crt0dat.obj",
-   "retail": "0x2006d1d4",
+   "retail": "0x2006d254",
    "tree_size": 4,
    "how": "code"
   },
   {
    "symbol": "__wenviron",
    "obj": "LIBCMT:crt0dat.obj",
-   "retail": "0x2006d1d8",
+   "retail": "0x2006d258",
    "tree_size": 4,
    "how": "code"
   },
@@ -4421,7 +4225,7 @@
   {
    "symbol": "__pgmptr",
    "obj": "LIBCMT:crt0dat.obj",
-   "retail": "0x2006d1e0",
+   "retail": "0x2006d260",
    "tree_size": 4,
    "how": "code"
   },
@@ -4435,101 +4239,101 @@
   {
    "symbol": "__exitflag",
    "obj": "LIBCMT:crt0dat.obj",
-   "retail": "0x2006d1e8",
+   "retail": "0x2006d268",
    "tree_size": 4,
    "how": "code"
   },
   {
    "symbol": "__C_Termination_Done",
    "obj": "LIBCMT:crt0dat.obj",
-   "retail": "0x2006d1ec",
+   "retail": "0x2006d26c",
    "tree_size": 4,
    "how": "code"
   },
   {
    "symbol": "__C_Exit_Done",
    "obj": "LIBCMT:crt0dat.obj",
-   "retail": "0x2006d1f0",
+   "retail": "0x2006d270",
    "tree_size": 276,
    "how": "code"
   },
   {
    "symbol": "__adbgmsg",
    "obj": "LIBCMT:crt0msg.obj",
-   "retail": "0x2006d304",
+   "retail": "0x2006d384",
    "tree_size": 4,
    "how": "code"
   },
   {
    "symbol": "__cflush",
    "obj": "LIBCMT:_file.obj",
-   "retail": "0x2006d308",
+   "retail": "0x2006d388",
    "tree_size": 8,
    "how": "code"
   },
   {
    "symbol": "___lconv_static_null",
    "obj": "LIBCMT:lconv.obj",
-   "retail": "0x2006d310",
+   "retail": "0x2006d390",
    "tree_size": 4,
    "how": "data"
   },
   {
    "symbol": "___lc_time_intl",
    "obj": "LIBCMT:inittime.obj",
-   "retail": "0x2006d314",
+   "retail": "0x2006d394",
    "tree_size": 4,
    "how": "code"
   },
   {
    "symbol": "___lconv_intl",
    "obj": "LIBCMT:initmon.obj",
-   "retail": "0x2006d318",
+   "retail": "0x2006d398",
    "tree_size": 380,
    "how": "code"
   },
   {
    "symbol": "___lc_handle",
    "obj": "LIBCMT:nlsdata2.obj",
-   "retail": "0x2006d494",
+   "retail": "0x2006d514",
    "tree_size": 24,
    "how": "code"
   },
   {
    "symbol": "___lc_codepage",
    "obj": "LIBCMT:nlsdata2.obj",
-   "retail": "0x2006d4ac",
+   "retail": "0x2006d52c",
    "tree_size": 4,
    "how": "code"
   },
   {
    "symbol": "___lc_collate_cp",
    "obj": "LIBCMT:nlsdata2.obj",
-   "retail": "0x2006d4b0",
+   "retail": "0x2006d530",
    "tree_size": 4,
    "how": "code"
   },
   {
    "symbol": "___lc_id",
    "obj": "LIBCMT:nlsdata3.obj",
-   "retail": "0x2006d4b4",
+   "retail": "0x2006d534",
    "tree_size": 40,
    "how": "code"
   },
   {
    "symbol": "?_pnhHeap@@3P6AHI@ZA",
    "obj": "LIBCMT:handler.obj",
-   "retail": "0x2006d4dc",
+   "retail": "0x2006d55c",
    "tree_size": 4,
    "how": "code"
   },
   {
    "symbol": "__newmode",
    "obj": "LIBCMT:_newmode.obj",
-   "retail": "0x2006d4e0",
+   "retail": "0x2006d560",
    "tree_size": 256,
    "how": "code"
   }
  ],
- "plain_bss_lead": "0x10"
+ "plain_bss_lead": "0x0"
 }
