@@ -5,6 +5,7 @@
 #define __CL_LOCAL_H__
 
 #include "../qcommon/qcommon.h"
+#include "../qcommon/dl_public.h"
 #include "cl_refapi.h"
 #include "../cgame_mp/cg_public.h"
 #include "../ui_mp/ui_public.h"
@@ -135,6 +136,8 @@ extern cvar_t *cl_freelook;
 extern cvar_t *cl_freezeDemo;
 extern cvar_t *cl_goStandJumpTime;
 extern cvar_t *cl_ingame;
+extern cvar_t *cl_wwwDownload;
+extern cvar_t *cl_executeString;
 extern cvar_t *cl_mouseAccel;
 extern cvar_t *cl_noprint;
 extern cvar_t *cl_sensitivity;
@@ -143,6 +146,7 @@ extern cvar_t *cl_showServerCommands;
 extern cvar_t *cl_showTimeDelta;
 extern cvar_t *cl_showMouseRate;
 extern cvar_t *cl_shownuments;
+extern cvar_t *cl_timeNudge;
 extern cvar_t *cl_timeout;
 extern cvar_t *cl_updateavailable;
 extern cvar_t *cl_updatefiles;
@@ -307,8 +311,19 @@ typedef struct {
 } console_t;
 extern console_t con;
 extern int chat_playerNum;
+extern qboolean chat_squad;
 
+/* cl_main_mp.c: www downloads */
+void CL_ClearStaticDownload( void );
 void CL_RequestAuthorization( void );
+void CL_WWWDownload( void );
+
+/* clc.downloadFlags bits */
+#define DL_FLAG_DISCON          0       /* the download goes on after the server disconnects us */
+#define DL_FLAG_URL             1       /* open the url in a browser and quit */
+
+/* a server can lock its clients out of the console */
+extern cvar_t *sv_disableClientConsole;
 
 extern cvar_t *con_conspeed;
 extern cvar_t *con_debug;
@@ -342,6 +357,7 @@ extern cvar_t *cl_graphscale;
 extern cvar_t *cl_graphshift;
 void SCR_Init( void );
 void SCR_UpdateScreen( void );
+void SCR_UpdateScreen_f( void );
 void CL_CubeMapShot_f( void );
 void SCR_AdjustFrom640( float *x, float *y, float *w, float *h );
 void SCR_AdjustTo640( float *x, float *y, float *w, float *h );

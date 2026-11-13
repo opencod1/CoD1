@@ -426,7 +426,7 @@ void CL_ParseSnapshot( msg_t *msg ) {
 	for ( i = 0; i < 32; i++ ) {
 		packetNum = ( clc.netchan.outgoingSequence - 1 - i ) & 31;
 		if ( cl.snap.ps.commandTime >= cl.outPackets[ packetNum ].p_serverTime ) {
-			cl.snap.ping = cls.realtime - cl.outPackets[ packetNum ].p_realtime;
+			cl.snap.ping = cls.realRealtime - cl.outPackets[ packetNum ].p_realtime;
 			break;
 		}
 	}
@@ -557,6 +557,64 @@ void CL_ParseGamestate( msg_t *msg ) {
 	Cvar_Set( "cl_paused", "0" );
 }
 
+/*
+=====================
+CL_ParseWWWDownload
+
+The server redirects our download to a web site
+=====================
+*/
+void CL_ParseWWWDownload( msg_t *msg ) {
+	char        to_ospath[MAX_OSPATH];
+	const char *homepath;
+
+	homepath = Cvar_VariableString( "fs_homepath" );
+
+	Q_strncpyz( cls.originalDownloadName, cls.downloadName, sizeof( cls.originalDownloadName ) );
+	Q_strncpyz( cls.downloadName, MSG_ReadString( msg ), sizeof( cls.downloadName ) );
+	clc.downloadSize = MSG_ReadLong( msg );
+	clc.downloadFlags = MSG_ReadLong( msg );
+
+	if ( clc.downloadFlags & ( 1 << DL_FLAG_URL ) ) {
+		Sys_OpenURL( cls.downloadName, qtrue );
+		Cbuf_AddText( "quit\n" );
+		CL_AddReliableCommand( "wwwdl bbl8r" );
+		clc.wwwDlAborting = qtrue;
+		return;
+	}
+
+	Cvar_SetValue( "cl_downloadSize", (float)clc.downloadSize );
+	Com_DPrintf( "Server redirected download: %s\n", cls.downloadName );
+	clc.wwwDlInProgress = qtrue;
+	CL_AddReliableCommand( "wwwdl ack" );
+
+	/* refuse a redirect that already gave us a file with the wrong checksum */
+	if ( strstr( clc.badChecksumList, va( "@%s", cls.originalDownloadName ) ) ) {
+		Com_Printf( "refusing redirect to %s by server (bad checksum)\n", cls.downloadName );
+		CL_AddReliableCommand( "wwwdl fail" );
+		clc.wwwDlAborting = qtrue;
+		return;
+	}
+
+	/* downloadTempName becomes an OS path */
+	FS_BuildOSPath( homepath, cls.downloadTempName, "", to_ospath );
+	Q_strncpyz( cls.downloadTempName, to_ospath, sizeof( cls.downloadTempName ) );
+	cls.downloadTempName[strlen( cls.downloadTempName ) - 1] = '\0';
+
+	if ( !DL_BeginDownload( cls.downloadTempName, cls.downloadName, com_developer->integer ) ) {
+		/* CL_WWWDownload stays off until the server sends a new gamestate */
+		CL_AddReliableCommand( "wwwdl fail" );
+		clc.wwwDlAborting = qtrue;
+		Com_Printf( "Failed to initialize download for '%s'\n", cls.downloadName );
+	}
+
+	/* a disconnected download: the server drops us when it gets bbl8r */
+	if ( clc.downloadFlags & ( 1 << DL_FLAG_DISCON ) ) {
+		CL_AddReliableCommand( "wwwdl bbl8r" );
+		cls.wwwDlDisconnected = qtrue;
+	}
+}
+
 void CL_ParseDownload( msg_t *msg ) {
 	int          block;
 	int          size;
@@ -564,6 +622,20 @@ void CL_ParseDownload( msg_t *msg ) {
 	byte         data[16384];
 
 	block = MSG_ReadShort( msg );
+
+	/* block -1 is a www download */
+	if ( block == -1 ) {
+		if ( !clc.wwwDlInProgress ) {
+			CL_ParseWWWDownload( msg );
+		} else {
+			/* the server repeats the redirect until we ack it */
+			MSG_ReadString( msg );
+			MSG_ReadLong( msg );
+			MSG_ReadLong( msg );
+		}
+		return;
+	}
+
 	if ( !block ) {
 		/* block zero is special: it carries the total file size */
 		clc.downloadSize = MSG_ReadLong( msg );
@@ -591,15 +663,15 @@ void CL_ParseDownload( msg_t *msg ) {
 
 	f = clc.download;
 	if ( !clc.download ) {
-		if ( !clc.downloadTempName[0] ) {
+		if ( !cls.downloadTempName[0] ) {
 			Com_Printf( "Server sending download, but no download was requested\n" );
 			CL_AddReliableCommand( "stopdl" );
 			return;
 		}
-		f = FS_SV_FOpenFileWrite( (const char *)clc.downloadTempName );
+		f = FS_SV_FOpenFileWrite( (const char *)cls.downloadTempName );
 		clc.download = f;
 		if ( !f ) {
-			Com_Printf( "Could not create %s\n", (char *)clc.downloadTempName );
+			Com_Printf( "Could not create %s\n", (char *)cls.downloadTempName );
 			CL_AddReliableCommand( "stopdl" );
 			CL_NextDownload();
 			return;
@@ -620,11 +692,11 @@ void CL_ParseDownload( msg_t *msg ) {
 		if ( clc.download ) {
 			FS_FCloseFile( clc.download );
 			clc.download = 0;
-			FS_SV_Rename( (const char *)clc.downloadTempName,
-			              (const char *)clc.downloadName );
+			FS_SV_Rename( (const char *)cls.downloadTempName,
+			              (const char *)cls.downloadName );
 		}
-		clc.downloadName[0]     = 0;
-		clc.downloadTempName[0] = 0;
+		cls.downloadName[0]     = 0;
+		cls.downloadTempName[0] = 0;
 		Cvar_Set( "cl_downloadName", "" );
 		CL_WritePacket();
 		CL_WritePacket();

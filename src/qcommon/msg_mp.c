@@ -1669,19 +1669,3 @@ void MSG_ReadDeltaPlayerstate( msg_t *msg, const playerState_t *from, playerStat
 		MSG_ReadDeltaHudElems( msg, from->hud.current, to->hud.current, PS_HUD_ELEMS );
 	}
 }
-
-/*
-====================
-MSG_SwapShort
-====================
-*/
-void MSG_SwapShort( void ) {
-}
-
-/*
-====================
-MSG_SwapLong
-====================
-*/
-void MSG_SwapLong( void ) {
-}

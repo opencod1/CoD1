@@ -273,6 +273,7 @@ const char *ClientConnect( int clientNum, unsigned int scriptId ) {
 	client->sess.sessionState = STATE_SPECTATOR;
 	client->spectatorClient = -1;
 	client->sess.forceSpectatorClient = -1;
+	client->sess.squad = 0;
 
 	G_InitGentity( ent );
 	ent->touch = NULL;
@@ -285,6 +286,7 @@ const char *ClientConnect( int clientNum, unsigned int scriptId ) {
 	ent->r.svFlags = SVF_CAPSULE;
 	client->sess.complaintClient = -1;
 	client->sess.complaintEndTime = -1;
+	client->sess.maxSpeed = g_speed.integer;
 
 	// get and distribute relevent paramters
 	ClientUserinfoChanged( clientNum );

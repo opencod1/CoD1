@@ -177,6 +177,18 @@ void SP_corona( gentity_t *ent ) {
 
 
 /*
+==============
+G_IsInMatchTimeout
+
+The game clock is held still while a timeout runs
+==============
+*/
+qboolean G_IsInMatchTimeout( void ) {
+	return level.frameTime == 0;
+}
+
+
+/*
 =================================================================================
 
 TURRETS
@@ -540,6 +552,10 @@ static void turret_track( gentity_t *player, gentity_t *turret ) {
 
 	t = turret->pTurretInfo;
 
+	if ( G_IsInMatchTimeout() ) {
+		return;
+	}
+
 	turret_clientaim( turret, player );
 	G_PlayerTurretPositionAndBlend( player, turret );
 
@@ -572,7 +588,7 @@ static void turret_UpdateSound( gentity_t *self ) {
 		self->s.loopSound = turret->fireSnd;
 
 		turret->fireSndDelay -= TURRET_FRAMETIME;
-		if ( turret->fireSndDelay <= 0 && turret->stopSnd ) {
+		if ( ( turret->fireSndDelay <= 0 && turret->stopSnd ) || G_IsInMatchTimeout() ) {
 			self->s.loopSound = 0;
 			G_PlaySoundAlias( self, turret->stopSnd );
 		}

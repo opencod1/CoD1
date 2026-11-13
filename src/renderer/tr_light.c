@@ -1536,21 +1536,3 @@ void R_ShowLightVisCachePoints( void ) {
 		}
 	}
 }
-#ifndef SINGLEPLAYER
-
-/*
-====================
-R_SwapLightShort
-====================
-*/
-void R_SwapLightShort( void ) {
-}
-
-/*
-====================
-R_SwapLightLong
-====================
-*/
-void R_SwapLightLong( void ) {
-}
-#endif

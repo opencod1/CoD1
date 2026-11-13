@@ -43,7 +43,7 @@ void SV_GetChallenge( netadr_t from ) {
 
 	if ( i == MAX_CHALLENGES ) {
 		challenge = &svs.challenges[oldest];
-		challenge->challenge = ( ( rand() << 16 ) ^ rand() ) ^ svs.time;
+		challenge->challenge = ( ( rand() << 16 ) ^ rand() ) ^ svs.gameTime;
 		challenge->adr = from;
 		challenge->firstTime = svs.time;
 		challenge->firstPing = 0;
@@ -148,7 +148,7 @@ qboolean SV_IsTempBannedGuid( int guid ) {
 		if ( svs.tempBans[i].guid != guid ) {
 			continue;
 		}
-		if ( svs.time - svs.tempBans[i].banTime > sv_kickBanTime->value * 1000 ) {
+		if ( svs.gameTime - svs.tempBans[i].banTime > sv_kickBanTime->value * 1000 ) {
 			continue;
 		}
 		return qtrue;
@@ -212,7 +212,7 @@ void SV_BanGuidBriefly( int guid ) {
 
 	i = SV_FindFreeTempBanSlot();
 	svs.tempBans[i].guid = guid;
-	svs.tempBans[i].banTime = svs.time;
+	svs.tempBans[i].banTime = svs.gameTime;
 }
 
 void SV_BanClient( client_t *cl ) {
@@ -454,7 +454,7 @@ void SV_DirectConnect( netadr_t from ) {
 	protocol = atoi( Info_ValueForKey( userinfo, "protocol" ) );
 	if ( protocol != PROTOCOL_VERSION ) {
 		NET_OutOfBandPrint( NS_SERVER, from,
-							"error\nEXE_SERVER_IS_DIFFERENT_VER\x15%s\n", "1.4" );
+							"error\nEXE_SERVER_IS_DIFFERENT_VER\x15%s\n", "1.5" );
 		Com_DPrintf( "    rejected connect from protocol version %i (should be %i)\n",
 					 protocol, PROTOCOL_VERSION );
 		return;
@@ -604,9 +604,9 @@ gotnewcl:
 				newcl->name, clientNum, newcl->guid );
 
 	newcl->state = CS_CONNECTED;
-	newcl->nextSnapshotTime = svs.time;
 	newcl->lastPacketTime = svs.time;
 	newcl->lastConnectTime = svs.time;
+	newcl->nextSnapshotTime = svs.time;
 	newcl->gamestateMessageNum = -1;
 
 	count = 0;
@@ -758,6 +758,10 @@ void SV_SendClientGameState( client_t *client ) {
 				 msg.cursize, (int)( client - svs.clients ) );
 
 	SV_SendMessageToClient( &msg, client );
+
+	if ( !com_timescale->integer && client->state != CS_FREE && client->netchan.unsentFragments ) {
+		SV_Netchan_TransmitNextFragment( &client->netchan );
+	}
 }
 
 void SV_ClientEnterWorld( client_t *cl, usercmd_t *cmd ) {
@@ -848,6 +852,144 @@ void SV_BeginDownload_f( client_t *cl ) {
 	Q_strncpyz( cl->downloadName, Cmd_Argv( 1 ), sizeof( cl->downloadName ) );
 }
 
+/*
+==================
+SV_WWWDownload_f
+
+The client reports on the http download it was redirected to
+==================
+*/
+void SV_WWWDownload_f( client_t *cl ) {
+	char    *subcmd;
+
+	subcmd = Cmd_Argv( 1 );
+
+	// only accept wwwdl commands for clients we redirected ourselves
+	if ( !cl->downloadingWWW ) {
+		Com_Printf( "SV_WWWDownload: unexpected wwwdl '%s' for client '%s'\n", subcmd, cl->name );
+		SV_DropClient( cl, "PATCH_1_5_WWW_UNEXPECTEDDOWLOADMESSAGE" );
+		return;
+	}
+
+	if ( !Q_stricmp( subcmd, "ack" ) ) {
+		if ( cl->clientDownloadingWWW ) {
+			Com_Printf( "WARNING: dupe wwwdl ack from client '%s'\n", cl->name );
+		}
+		cl->clientDownloadingWWW = qtrue;
+		return;
+	}
+
+	if ( !Q_stricmp( subcmd, "bbl8r" ) ) {
+		SV_DropClient( cl, "PATCH_1_5_WWW_DOWNLOADDISCONNECTED" );
+		return;
+	}
+
+	// below for messages that only happen during/after the download
+	if ( !cl->clientDownloadingWWW ) {
+		Com_Printf( "SV_WWWDownload: unexpected wwwdl '%s' for client '%s'\n", subcmd, cl->name );
+		SV_DropClient( cl, "PATCH_1_5_WWW_UNEXPECTEDDOWLOADMESSAGE" );
+		return;
+	}
+
+	if ( !Q_stricmp( subcmd, "done" ) ) {
+		cl->download = 0;
+		cl->downloadName[0] = 0;
+		cl->clientDownloadingWWW = qfalse;
+		return;
+	}
+
+	if ( !Q_stricmp( subcmd, "fail" ) ) {
+		cl->download = 0;
+		cl->downloadName[0] = 0;
+		cl->clientDownloadingWWW = qfalse;
+		cl->wwwFallback = qtrue;
+		// send a reconnect
+		SV_SendClientGameState( cl );
+		return;
+	}
+
+	if ( !Q_stricmp( subcmd, "chkfail" ) ) {
+		Com_Printf( "WARNING: client '%s' reports that the redirect download for '%s' had wrong checksum.\n", cl->name, cl->downloadName );
+		Com_Printf( "         you should check your download redirect configuration.\n" );
+		cl->download = 0;
+		cl->downloadName[0] = 0;
+		cl->clientDownloadingWWW = qfalse;
+		cl->wwwFallback = qtrue;
+		// send a reconnect
+		SV_SendClientGameState( cl );
+		return;
+	}
+
+	Com_Printf( "SV_WWWDownload: unknown wwwdl subcommand '%s' for client '%s'\n", subcmd, cl->name );
+	SV_DropClient( cl, "PATCH_1_5_WWW_UNEXPECTEDDOWLOADMESSAGE" );
+}
+
+/*
+==================
+SV_WWWRedirectClient
+
+Sends the client to sv_wwwBaseURL for its download
+==================
+*/
+qboolean SV_WWWRedirectClient( client_t *cl, msg_t *msg ) {
+	fileHandle_t handle;
+	int downloadSize;
+	int download_flag;
+
+	download_flag = 0;
+
+	downloadSize = FS_SV_FOpenFileRead( cl->downloadName, &handle );
+	if ( downloadSize ) {
+		FS_FCloseFile( handle );     // don't keep open, we only care about the size
+
+		Q_strncpyz( cl->downloadURL, va( "%s/%s", sv_wwwBaseURL->string, cl->downloadName ), sizeof( cl->downloadURL ) );
+		Com_Printf( "Redirecting client '%s' to %s\n", cl->name, cl->downloadURL );
+		cl->downloadingWWW = qtrue;
+
+		MSG_WriteByte( msg, svc_download );
+		MSG_WriteShort( msg, -1 );       // block -1 means http download
+		MSG_WriteString( msg, cl->downloadURL );
+		MSG_WriteLong( msg, downloadSize );
+		if ( sv_wwwDlDisconnected->integer ) {
+			download_flag |= 1;
+		}
+		MSG_WriteLong( msg, download_flag );
+
+		cl->downloadName[0] = 0;
+		return qtrue;
+	}
+
+	// that should NOT happen - even regular download would fail then anyway
+	Com_Printf( "ERROR: Client '%s': couldn't extract file size for %s\n", cl->downloadName );
+	return qfalse;
+}
+
+/*
+==================
+SV_BadDownload
+
+Aborts an attempted download
+==================
+*/
+void SV_BadDownload( client_t *cl, msg_t *msg ) {
+	MSG_WriteByte( msg, svc_download );
+	MSG_WriteShort( msg, 0 );        // client is expecting block zero
+	MSG_WriteLong( msg, -1 );        // illegal file size
+
+	cl->downloadName[0] = 0;
+}
+
+/*
+==================
+SV_CheckFallbackURL
+
+There is no fallback URL: a client that cannot take the http download gets no download
+==================
+*/
+qboolean SV_CheckFallbackURL( client_t *cl, msg_t *msg ) {
+	return qtrue;
+}
+
 void SV_WriteDownloadToClient( client_t *cl, msg_t *msg ) {
 	int curindex;
 	int rate;
@@ -859,8 +1001,13 @@ void SV_WriteDownloadToClient( client_t *cl, msg_t *msg ) {
 		return;
 	}
 
+	// the client is doing an http download
+	if ( cl->clientDownloadingWWW ) {
+		return;
+	}
+
 	if ( !cl->download ) {
-		Com_Printf( "clientDownload: %d : begining \"%s\"\n",
+		Com_Printf( "clientDownload: %d : beginning \"%s\"\n",
 					(int)( cl - svs.clients ), cl->downloadName );
 
 		idPack = FS_idPak( cl->downloadName, "main" );
@@ -898,6 +1045,40 @@ void SV_WriteDownloadToClient( client_t *cl, msg_t *msg ) {
 			MSG_WriteString( msg, errorMessage );
 
 			cl->downloadName[0] = 0;
+			return;
+		}
+
+		if ( sv_wwwDownload->integer ) {
+			if ( cl->wwwOk ) {
+				if ( !cl->wwwFallback ) {
+					if ( SV_WWWRedirectClient( cl, msg ) ) {
+						return;
+					}
+				} else {
+					cl->wwwFallback = qfalse;
+					if ( SV_CheckFallbackURL( cl, msg ) ) {
+						return;
+					}
+					Com_Printf( "Client '%s': falling back to regular downloading for failed file %s\n", cl->name, cl->downloadName );
+				}
+			} else {
+				if ( SV_CheckFallbackURL( cl, msg ) ) {
+					return;
+				}
+				Com_Printf( "Client '%s' is not configured for www download\n", cl->name );
+			}
+		}
+
+		cl->downloadingWWW = qfalse;
+
+		cl->downloadSize = FS_SV_FOpenFileRead( cl->downloadName, &cl->download );
+		if ( cl->downloadSize <= 0 ) {
+			Com_Printf( "clientDownload: %d : \"%s\" file not found on server\n",
+						(int)( cl - svs.clients ), cl->downloadName );
+			Com_sprintf( errorMessage, sizeof( errorMessage ),
+						 "EXE_AUTODL_FILENOTONSERVER\x15%s", cl->downloadName );
+			SV_BadDownload( cl, msg );
+			MSG_WriteString( msg, errorMessage );
 			return;
 		}
 
@@ -1151,6 +1332,16 @@ void SV_UserinfoChanged( client_t *cl ) {
 	} else {
 		cl->snapshotMsec = 50;
 	}
+
+	// the client's http download preference
+	val = Info_ValueForKey( cl->userinfo, "cl_wwwDownload" );
+	cl->wwwOk = qfalse;
+	if ( strlen( val ) ) {
+		i = atoi( val );
+		if ( i ) {
+			cl->wwwOk = qtrue;
+		}
+	}
 }
 
 void SV_UpdateUserinfo_f( client_t *cl ) {
@@ -1178,6 +1369,7 @@ qboolean SV_ExecuteClientCommand( const char *cmd, client_t *cl, qboolean client
 		{ "stopdl",     SV_StopDownload_f },
 		{ "donedl",     SV_DoneDownload_f },
 		{ "retransdl",  SV_RetransmitDownload_f },
+		{ "wwwdl",      SV_WWWDownload_f },
 		{ NULL,         NULL }
 	};
 

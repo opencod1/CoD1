@@ -304,7 +304,9 @@ void Cmd_Give_f( gentity_t *ent ) {
 			}
 		} else {
 			for ( i = 1 ; i <= BG_GetNumWeapons() ; i++ ) {
-				Add_Ammo( ent, i, 998, qtrue );
+				if ( Com_BitCheck( ent->client->ps.weapons, i ) ) {
+					Add_Ammo( ent, i, 998, qtrue );
+				}
 			}
 		}
 		if ( !give_all ) {
@@ -717,9 +719,12 @@ void G_SayTo( gentity_t *ent, gentity_t *other, int mode, int color,
 	if ( mode == SAY_TEAM && !OnSameTeam( ent, other ) ) {
 		return;
 	}
+	if ( mode == SAY_SQUAD && !InSameSquad( ent, other ) ) {
+		return;
+	}
 
-	// the dead and spectators can't chat to the living
-	if ( !G_IsPlaying( ent ) && G_IsPlaying( other ) ) {
+	// the dead and spectators can't chat to the living, unless g_deadChat
+	if ( !g_deadChat.integer && !G_IsPlaying( ent ) && G_IsPlaying( other ) ) {
 		return;
 	}
 
@@ -751,11 +756,16 @@ void G_Say( gentity_t *ent, gentity_t *target, int mode, const char *chatText ) 
 	char text[MAX_SAY_TEXT];
 	const char  *teamName;
 	const char  *teamColor;
+	const char  *squadName;
 
 	if ( mode == SAY_TEAM ) {
 		if ( ent->client->sess.cs.team != TEAM_AXIS
 			 && ent->client->sess.cs.team != TEAM_ALLIES ) {
 			mode = SAY_ALL;
+		}
+	} else if ( mode == SAY_SQUAD ) {
+		if ( ent->client->sess.squad != 1 && ent->client->sess.squad != 2 ) {
+			mode = SAY_TEAM;
 		}
 	}
 
@@ -818,6 +828,29 @@ void G_Say( gentity_t *ent, gentity_t *target, int mode, const char *chatText ) 
 			Com_sprintf( text2, sizeof( text2 ), "%s[%s]%s: ", prefix, name, "^7" );
 		}
 		color = COLOR_YELLOW;
+		break;
+
+	case SAY_SQUAD:
+		if ( ent->client->sess.cs.team == TEAM_AXIS ) {
+			teamName = "GAME_AXIS";
+		} else {
+			teamName = "GAME_ALLIES";
+		}
+		if ( ent->client->sess.squad == 1 ) {
+			squadName = "PATCH_1_5_SQUADALPHA";
+		} else {
+			squadName = "PATCH_1_5_SQUADBRAVO";
+		}
+		G_LogPrintf( "saysquad;%d;%d;%s;%s\n", trap_GetGuid( ent->s.number ), ent->s.number,
+					 name, chatText );
+		if ( Team_GetLocationMsg( ent, location, sizeof( location ) ) ) {
+			Com_sprintf( text2, sizeof( text2 ), "%s(\x14%s\x15 \x14%s\x15)%s%s (\x14%s\x15): ",
+						 prefix, teamName, squadName, name, "^7", location );
+		} else {
+			Com_sprintf( text2, sizeof( text2 ), "%s(\x14%s\x15 \x14%s\x15)%s%s: ",
+						 prefix, teamName, squadName, name, "^7" );
+		}
+		color = COLOR_CYAN;
 		break;
 	}
 
@@ -1071,11 +1104,12 @@ Cmd_CallVote_f
 void Cmd_CallVote_f( gentity_t *ent ) {
 	int i;
 	int clientNum;
-	qboolean allowed;
+	int allowed;
 	char arg1[256];
 	char arg2[256];
 	char arg3[256];
 	char cleanName[64];
+	char buffer[256];
 	vmCvar_t mapname;
 
 	if ( !g_allowVote.integer ) {
@@ -1108,30 +1142,37 @@ void Cmd_CallVote_f( gentity_t *ent ) {
 	}
 
 	if ( !Q_stricmp( arg1, "map_restart" ) ) {
-		allowed = qtrue;
+		allowed = g_allowVoteMapRestart.integer;
 	} else if ( !Q_stricmp( arg1, "map_rotate" ) ) {
-		allowed = qtrue;
+		allowed = g_allowVoteMapRotate.integer;
 	} else if ( !Q_stricmp( arg1, "typemap" ) ) {
-		allowed = qtrue;
+		allowed = g_allowVoteTypeMap.integer;
 	} else if ( !Q_stricmp( arg1, "map" ) ) {
-		allowed = qtrue;
+		allowed = g_allowVoteMap.integer;
 	} else if ( !Q_stricmp( arg1, "g_gametype" ) ) {
-		allowed = qtrue;
+		allowed = g_allowVoteGameType.integer;
 	} else if ( !Q_stricmp( arg1, "kick" ) ) {
-		allowed = qtrue;
+		allowed = g_allowVoteKick.integer;
 	} else if ( !Q_stricmp( arg1, "clientkick" ) ) {
-		allowed = qtrue;
+		allowed = g_allowVoteClientKick.integer;
 	} else if ( !Q_stricmp( arg1, "tempBanUser" ) ) {
-		allowed = qtrue;
+		allowed = g_allowVoteTempBanUser.integer;
 	} else if ( !Q_stricmp( arg1, "tempBanClient" ) ) {
-		allowed = qtrue;
+		allowed = g_allowVoteTempBanClient.integer;
+	} else if ( !Q_stricmp( arg1, "drawfriend" ) ) {
+		allowed = g_allowVoteDrawFriend.integer;
+	} else if ( !Q_stricmp( arg1, "killcam" ) ) {
+		allowed = g_allowVoteKillCam.integer;
+	} else if ( !Q_stricmp( arg1, "friendlyfire" ) ) {
+		allowed = g_allowVoteFriendlyFire.integer;
 	} else {
 		trap_SendServerCommand( ent - g_entities, 0, "e \"GAME_INVALIDVOTESTRING\"" );
 		trap_SendServerCommand( ent - g_entities, 0,
 								"e \"GAME_VOTECOMMANDSARE\x15 map_restart, map_rotate, "
 								"map <mapname>, g_gametype <typename>, typemap <typename> "
 								"<mapname>, kick <player>, clientkick <clientnum>, "
-								"tempBanUser <player>, tempBanClient <clientNum>\"" );
+								"tempBanUser <player>, tempBanClient <clientNum>, "
+								"drawfriend <value>, killcam <value>, friendlyfire <value>\"" );
 		return;
 	}
 
@@ -1254,6 +1295,58 @@ void Cmd_CallVote_f( gentity_t *ent ) {
 		Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ),
 					 "GAME_VOTE_KICK\x15(%i)%s", clientNum,
 					 level.clients[clientNum].sess.cs.name );
+	} else if ( !Q_stricmp( arg1, "drawfriend" ) ) {
+		if ( !Q_stricmp( arg2, "0" ) && !Q_stricmp( arg2, "1" ) ) {
+			trap_SendServerCommand( ent - g_entities, 0,
+									va( "e \"PATCH_1_5_VOTE_ARG_NOTVALID\x15%s\"", arg2 ) );
+			return;
+		}
+		trap_Cvar_VariableStringBuffer( "scr_drawfriend", buffer, sizeof( buffer ) );
+		if ( !Q_stricmp( arg2, buffer ) ) {
+			trap_SendServerCommand( ent - g_entities, 0, "e \"PATCH_1_5_DRAWFRIEND_NOCHANGE\"" );
+			return;
+		}
+		Com_sprintf( level.voteString, sizeof( level.voteString ), "setdrawfriend %s", arg2 );
+		Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ),
+					 "PATCH_1_5_VOTE_DRAWFRIEND\x14%s", arg2[0] == '1' ? "MENU_ON" : "MENU_OFF" );
+	} else if ( !Q_stricmp( arg1, "killcam" ) ) {
+		trap_Cvar_VariableStringBuffer( "scr_killcam", buffer, sizeof( buffer ) );
+		if ( !Q_stricmp( arg2, "0" ) && !Q_stricmp( arg2, "1" ) ) {
+			trap_SendServerCommand( ent - g_entities, 0,
+									va( "e \"PATCH_1_5_VOTE_ARG_NOTVALID\x15%s\"", arg2 ) );
+			return;
+		}
+		if ( !Q_stricmp( arg2, buffer ) ) {
+			trap_SendServerCommand( ent - g_entities, 0, "e \"PATCH_1_5_KILLCAM_NOCHANGE\"" );
+			return;
+		}
+		Com_sprintf( level.voteString, sizeof( level.voteString ), "setkillcam %s", arg2 );
+		Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ),
+					 "PATCH_1_5_VOTE_KILLCAM\x14%s", arg2[0] == '1' ? "MENU_ON" : "MENU_OFF" );
+	} else if ( !Q_stricmp( arg1, "friendlyfire" ) ) {
+		trap_Cvar_VariableStringBuffer( "scr_friendlyfire", buffer, sizeof( buffer ) );
+		if ( !Q_stricmp( arg2, buffer ) ) {
+			trap_SendServerCommand( ent - g_entities, 0, "e \"PATCH_1_5_FRIENDLYFIRE_NOCHANGE\"" );
+			return;
+		}
+		if ( !Q_stricmp( arg2, "0" ) ) {
+			Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ),
+						 "PATCH_1_5_VOTE_FRIENDLYFIRE\x14%s", "MENU_OFF" );
+		} else if ( !Q_stricmp( arg2, "1" ) ) {
+			Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ),
+						 "PATCH_1_5_VOTE_FRIENDLYFIRE\x14%s", "MENU_ON" );
+		} else if ( !Q_stricmp( arg2, "2" ) ) {
+			Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ),
+						 "PATCH_1_5_VOTE_FRIENDLYFIRE\x14%s", "MENU_REFLECT" );
+		} else if ( !Q_stricmp( arg2, "3" ) ) {
+			Com_sprintf( level.voteDisplayString, sizeof( level.voteDisplayString ),
+						 "PATCH_1_5_VOTE_FRIENDLYFIRE\x14%s", "MENU_SHARED" );
+		} else {
+			trap_SendServerCommand( ent - g_entities, 0,
+									va( "e \"PATCH_1_5_VOTE_ARG_NOTVALID\x15%s\"", arg2 ) );
+			return;
+		}
+		Com_sprintf( level.voteString, sizeof( level.voteString ), "setfriendlyfire %s", arg2 );
 	} else {
 		return;
 	}
@@ -1263,7 +1356,7 @@ void Cmd_CallVote_f( gentity_t *ent ) {
 
 	// start the voting, the caller automatically votes yes
 	// voteTime is the time the vote ends, not when it started
-	level.voteTime = level.time + VOTE_TIME;
+	level.voteTime = trap_Milliseconds() + VOTE_TIME;
 	level.voteYes = 1;
 	level.voteNo = 0;
 
@@ -1272,7 +1365,7 @@ void Cmd_CallVote_f( gentity_t *ent ) {
 	}
 	ent->client->ps.eFlags |= EF_VOTED;
 
-	trap_SetConfigstring( CS_VOTE_TIME, va( "%i", level.voteTime ) );
+	trap_SetConfigstring( CS_VOTE_TIME, va( "%i", VOTE_TIME ) );
 	trap_SetConfigstring( CS_VOTE_STRING, level.voteDisplayString );
 	trap_SetConfigstring( CS_VOTE_YES, va( "%i", level.voteYes ) );
 	trap_SetConfigstring( CS_VOTE_NO, va( "%i", level.voteNo ) );
@@ -1494,6 +1587,141 @@ void Cmd_EntityCount_f( gentity_t *ent ) {
 	}
 }
 
+
+/*
+==================
+Cmd_MatchTimeout_f
+
+Freeze the match for the caller's team, out of its bank of timeout time
+==================
+*/
+void Cmd_MatchTimeout_f( gentity_t *ent ) {
+	int bank;
+	char name[64];
+
+	if ( g_timeoutsAllowed.integer <= 0 || g_timeoutLength.integer <= 0 ) {
+		trap_SendServerCommand( ent - g_entities, 0, "e \"PATCH_1_5_TIMEOUT_NOTENABLED\"" );
+		return;
+	}
+
+	if ( ent->client->sess.sessionState != STATE_PLAYING
+		 || ent->client->sess.cs.team == TEAM_SPECTATOR ) {
+		trap_SendServerCommand( ent - g_entities, 0, "e \"PATCH_1_5_TIMEOUT_MUSTBEPLAYING\"" );
+		return;
+	}
+
+	if ( level.timeoutLength || level.timeoutRecoveryTime ) {
+		trap_SendServerCommand( ent - g_entities, 0, "e \"PATCH_1_5_TIMEOUT_ALREADYINPROGRESS\"" );
+		return;
+	}
+
+	if ( ent->client->sess.cs.team == TEAM_ALLIES ) {
+		if ( level.alliesTimeouts >= g_timeoutsAllowed.integer ) {
+			trap_SendServerCommand( ent - g_entities, 0,
+									va( "e \"PATCH_1_5_TIMEOUT_MAXCALLED\x14%s\"", "GAME_ALLIES" ) );
+			return;
+		}
+		if ( level.alliesTimeoutBank <= 0 ) {
+			trap_SendServerCommand( ent - g_entities, 0,
+									va( "e \"PATCH_1_5_TIMEOUT_MAXTIMEUSED\x14%s\"", "GAME_ALLIES" ) );
+			return;
+		}
+		level.alliesTimeouts++;
+		level.timeoutTeam = TEAM_ALLIES;
+		Com_sprintf( level.timeoutString, sizeof( level.timeoutString ),
+					 "PATCH_1_5_TIMEOUT_CALLED\x14%s\x15", "GAME_ALLIES" );
+		// a timeout never runs past what is left in the bank
+		bank = level.alliesTimeoutBank;
+		level.timeoutLength = g_timeoutLength.integer;
+		if ( bank <= g_timeoutLength.integer ) {
+			level.timeoutLength = bank;
+		}
+	} else if ( ent->client->sess.cs.team == TEAM_AXIS ) {
+		if ( level.axisTimeouts >= g_timeoutsAllowed.integer ) {
+			trap_SendServerCommand( ent - g_entities, 0,
+									va( "e \"PATCH_1_5_TIMEOUT_MAXCALLED\x14%s\"", "GAME_AXIS" ) );
+			return;
+		}
+		if ( level.axisTimeoutBank <= 0 ) {
+			trap_SendServerCommand( ent - g_entities, 0,
+									va( "e \"PATCH_1_5_TIMEOUT_MAXTIMEUSED\x14%s\"", "GAME_AXIS" ) );
+			return;
+		}
+		level.axisTimeouts++;
+		level.timeoutTeam = TEAM_AXIS;
+		Com_sprintf( level.timeoutString, sizeof( level.timeoutString ),
+					 "PATCH_1_5_TIMEOUT_CALLED\x14%s\x15", "GAME_AXIS" );
+		// a timeout never runs past what is left in the bank
+		bank = level.axisTimeoutBank;
+		level.timeoutLength = g_timeoutLength.integer;
+		if ( bank <= g_timeoutLength.integer ) {
+			level.timeoutLength = bank;
+		}
+	} else {
+		trap_SendServerCommand( ent - g_entities, 0, "e \"PATCH_1_5_TIMEOUT_INVALIDGAMETYPE\"" );
+		return;
+	}
+
+	Q_strncpyz( name, ent->client->sess.cs.name, sizeof( name ) );
+	Q_CleanStr( name );
+
+	trap_Cvar_Set( "timescale", "0" );
+	level.timeoutStartTime = trap_Milliseconds();
+
+	trap_SetConfigstring( CS_MATCHTIMEOUT_TIME, va( "%i", level.timeoutLength ) );
+	trap_SetConfigstring( CS_MATCHTIMEOUT_STRING, level.timeoutString );
+	trap_SendServerCommand( -1, 0, va( "e \"PATCH_1_5_TIMEOUT_CALLED_PLAYERNAME\x15%s\"", name ) );
+}
+
+/*
+==================
+Cmd_MatchTimein_f
+
+End the running timeout early; only the time it lasted comes out of the bank
+==================
+*/
+void Cmd_MatchTimein_f( gentity_t *ent ) {
+	char name[64];
+
+	if ( g_timeoutsAllowed.integer <= 0 ) {
+		trap_SendServerCommand( ent - g_entities, 0, "e \"PATCH_1_5_TIMEOUT_NOTENABLED\"" );
+		return;
+	}
+
+	if ( !level.timeoutLength ) {
+		trap_SendServerCommand( ent - g_entities, 0, "e \"PATCH_1_5_TIMEOUT_NONEINPROGRESS\"" );
+		return;
+	}
+
+	if ( ent->client->sess.sessionState != STATE_PLAYING
+		 || ent->client->sess.cs.team == TEAM_SPECTATOR ) {
+		trap_SendServerCommand( ent - g_entities, 0, "e \"PATCH_1_5_TIMEIN_MUSTBEPLAYING\"" );
+		return;
+	}
+
+	if ( ent->client->sess.cs.team != level.timeoutTeam ) {
+		trap_SendServerCommand( ent - g_entities, 0, "e \"PATCH_1_5_TIMEIN_WRONGTEAM\"" );
+		return;
+	}
+
+	Com_sprintf( level.timeoutString, sizeof( level.timeoutString ), "PATCH_1_5_TIMEOUT_ENDING\x15" );
+
+	Q_strncpyz( name, ent->client->sess.cs.name, sizeof( name ) );
+	Q_CleanStr( name );
+
+	if ( level.timeoutTeam == TEAM_ALLIES ) {
+		level.alliesTimeoutBank += level.timeoutStartTime - trap_Milliseconds();
+	} else {
+		level.alliesTimeoutBank += level.timeoutStartTime - trap_Milliseconds();
+	}
+	level.timeoutLength = 0;
+	level.timeoutRecoveryTime = trap_Milliseconds() + g_timeoutRecovery.integer;
+
+	trap_SetConfigstring( CS_MATCHTIMEOUT_TIME, va( "%i", g_timeoutRecovery.integer ) );
+	trap_SetConfigstring( CS_MATCHTIMEOUT_STRING, level.timeoutString );
+	trap_SendServerCommand( -1, 0, va( "e \"PATCH_1_5_TIMEIN_CALLED_PLAYERNAME\x15%s\"", name ) );
+}
+
 /*
 =================
 Cmd_MenuResponse_f
@@ -1554,6 +1782,10 @@ void ClientCommand( int clientNum ) {
 		Cmd_Say_f( ent, SAY_TEAM, qfalse );
 		return;
 	}
+	if ( Q_stricmp( cmd, "say_squad" ) == 0 ) {
+		Cmd_Say_f( ent, SAY_SQUAD, qfalse );
+		return;
+	}
 	if ( Q_stricmp( cmd, "vsay" ) == 0 ) {
 		Cmd_Voice_f( ent, SAY_ALL, qfalse, qfalse );
 		return;
@@ -1608,6 +1840,10 @@ void ClientCommand( int clientNum ) {
 		Cmd_SetViewpos_f( ent );
 	} else if ( Q_stricmp( cmd, "entitycount" ) == 0 ) {
 		Cmd_EntityCount_f( ent );
+	} else if ( Q_stricmp( cmd, "matchtimeout" ) == 0 ) {
+		Cmd_MatchTimeout_f( ent );
+	} else if ( Q_stricmp( cmd, "matchtimein" ) == 0 ) {
+		Cmd_MatchTimein_f( ent );
 	} else {
 		trap_SendServerCommand( clientNum, 0,
 								va( "e \"GAME_UNKNOWNCLIENTCOMMAND\x15%s\"", cmd ) );

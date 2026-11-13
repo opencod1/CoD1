@@ -307,6 +307,9 @@ static void CG_ConfigStringModified( void ) {
 		cgs.levelStartTime = atoi( str );
 	} else if ( num == CS_VOTE_TIME ) {
 		cgs.voteTime = atoi( str );
+		if ( cgs.voteTime ) {
+			cgs.voteTime += trap_Milliseconds();
+		}
 		cgs.voteModified = qtrue;
 	} else if ( num == CS_VOTE_YES ) {
 		cgs.voteYes = atoi( str );
@@ -317,6 +320,15 @@ static void CG_ConfigStringModified( void ) {
 	} else if ( num == CS_VOTE_STRING ) {
 		Q_strncpyz( cgs.voteString, trap_SE_LocalizeMessage( str, "vote string" ),
 					sizeof( cgs.voteString ) );
+	} else if ( num == CS_MATCHTIMEOUT_TIME ) {
+		cgs.matchTimeoutTime = atoi( str );
+		if ( cgs.matchTimeoutTime ) {
+			cgs.matchTimeoutTime += trap_Milliseconds();
+		}
+		cgs.matchTimeoutNoCountdown = qfalse;
+	} else if ( num == CS_MATCHTIMEOUT_STRING ) {
+		Q_strncpyz( cgs.matchTimeoutString, trap_SE_LocalizeMessage( str, "timeout string" ),
+					sizeof( cgs.matchTimeoutString ) );
 	} else if ( num == CS_FOGVARS ) {
 		CG_ParseFog();
 	} else if ( num >= CS_MODELS && num < CS_MODELS + CS_MODELS_COUNT ) {
@@ -445,6 +457,7 @@ static void CG_MapRestart( qboolean keepMenus ) {
 
 	// make sure the "3 frags left" warnings play again
 	cgs.voteTime = 0;
+	cgs.matchTimeoutTime = 0;
 
 	cg.mapRestart = qtrue;
 
@@ -1026,6 +1039,27 @@ static void CG_RemoveChatEscapeChar( char *text ) {
 
 /*
 =================
+CG_RemoveNonAlphaNumChars
+
+Keeps only letters and digits, for use in a file name
+=================
+*/
+static void CG_RemoveNonAlphaNumChars( char *text ) {
+	int i, l;
+	int c;
+
+	l = 0;
+	for ( i = 0; text[i]; i++ ) {
+		c = text[i];
+		if ( ( c >= 'a' && c <= 'z' ) || ( c >= 'A' && c <= 'Z' ) || ( c >= '0' && c <= '9' ) ) {
+			text[l++] = text[i];
+		}
+	}
+	text[l] = '\0';
+}
+
+/*
+=================
 CG_ReverbCmd
 
 "r <roomtype> <wetlevel> <time>"
@@ -1206,6 +1240,33 @@ static void CG_ServerCommand( void ) {
 
 	case 'B':
 		CG_MapRestart( qfalse );
+		return;
+
+	case 'C':
+		// start the automatic demo
+		trap_Cvar_VariableStringBuffer( "cg_autodemo", text, 2 );
+		if ( atoi( text ) == 1 ) {
+			trap_Cvar_VariableStringBuffer( "name", text, 32 );
+			CG_RemoveNonAlphaNumChars( text );
+			trap_ExecuteString( va( "record %s-%s", trap_DateTimeStamp(), text ) );
+		}
+		return;
+
+	case 'D':
+		trap_Cvar_VariableStringBuffer( "cg_autodemo", text, 2 );
+		if ( atoi( text ) == 1 ) {
+			trap_ExecuteString( "stoprecord" );
+		}
+		return;
+
+	case 'E':
+		// take the automatic screenshot
+		trap_Cvar_VariableStringBuffer( "cg_autoscreenshot", text, 2 );
+		if ( atoi( text ) == 1 ) {
+			trap_Cvar_VariableStringBuffer( "name", text, 32 );
+			CG_RemoveNonAlphaNumChars( text );
+			trap_ExecuteString( va( "screenshotJPEG %s-%s", trap_DateTimeStamp(), text ) );
+		}
 		return;
 
 	default:

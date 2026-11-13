@@ -109,7 +109,6 @@ static const serverFilter_t serverFilters[] = {
 static const int numServerFilters = sizeof( serverFilters ) / sizeof( serverFilter_t );
 
 vmCvar_t ui_arenasFile;
-vmCvar_t ui_allowVote;
 vmCvar_t ui_brass;
 vmCvar_t ui_marks;
 
@@ -170,6 +169,7 @@ vmCvar_t ui_browserShowDedicated;
 vmCvar_t ui_browserMod;
 vmCvar_t ui_browserFriendlyfire;
 vmCvar_t ui_browserKillcam;
+vmCvar_t ui_browserTimeoutsAllowed;
 vmCvar_t ui_browserShowPunkBuster;
 
 vmCvar_t ui_serverStatusTimeOut;
@@ -193,8 +193,6 @@ typedef struct {
 
 cvarTable_t cvarTable[] = {
 	{ &ui_arenasFile, "g_arenasFile", "", CVAR_INIT | CVAR_ROM },
-
-	{ &ui_allowVote, "g_allowvote", "1", CVAR_ARCHIVE },
 
 	{ &ui_brass, "cg_brass", "1", CVAR_ARCHIVE },
 	{ &ui_marks, "cg_marks", "1", CVAR_ARCHIVE },
@@ -255,6 +253,7 @@ cvarTable_t cvarTable[] = {
 	{ &ui_browserMod, "ui_browserMod", "-1", CVAR_ARCHIVE },
 	{ &ui_browserFriendlyfire, "ui_browserFriendlyfire", "-1", CVAR_ARCHIVE },
 	{ &ui_browserKillcam, "ui_browserKillcam", "-1", CVAR_ARCHIVE },
+	{ &ui_browserTimeoutsAllowed, "ui_browserTimeoutsAllowed", "-1", CVAR_ARCHIVE },
 	{ &ui_browserShowPunkBuster, "ui_browserShowPunkBuster", "-1", CVAR_ARCHIVE },
 
 	{ &ui_serverStatusTimeOut, "ui_serverStatusTimeOut", "7000", CVAR_ARCHIVE},
@@ -273,7 +272,7 @@ cvarTable_t cvarTable[] = {
 int cvarTableSize = sizeof( cvarTable ) / sizeof( cvarTable[0] );
 
 // network protocol, for the master server query
-#define PROTOCOL_VERSION    5
+#define PROTOCOL_VERSION    6
 
 static void UI_StartServerRefresh( qboolean full );
 static void UI_StopServerRefresh( void );
@@ -507,6 +506,12 @@ void _UI_Refresh( int realtime ) {
 	}
 
 	UI_UpdateCvars();
+
+	// an http download shows the connect screen over the menus
+	if ( trap_Cvar_VariableValue( "ui_dl_running" ) ) {
+		UI_DrawConnectScreen( qfalse );
+		return;
+	}
 
 	if ( Menu_Count() > 0 ) {
 		// paint all the menus
@@ -2476,7 +2481,7 @@ static void UI_BuildServerDisplayList( qboolean force ) {
 	trap_Cvar_VariableStringBuffer( "cl_motdString", uiInfo.serverStatus.motd, sizeof( uiInfo.serverStatus.motd ) );
 	len = strlen( uiInfo.serverStatus.motd );
 	if ( len == 0 ) {
-		strcpy( uiInfo.serverStatus.motd, va( "%s - %s", UI_SafeTranslateString( "EXE_COD_MULTIPLAYER" ), "1.4" ) );
+		strcpy( uiInfo.serverStatus.motd, va( "%s - %s", UI_SafeTranslateString( "EXE_COD_MULTIPLAYER" ), "1.5" ) );
 		len = strlen( uiInfo.serverStatus.motd );
 	}
 	if ( len != uiInfo.serverStatus.motdLen ) {
@@ -2588,6 +2593,13 @@ static void UI_BuildServerDisplayList( qboolean force ) {
 				}
 			}
 
+			if ( ui_browserTimeoutsAllowed.integer >= 0 ) {
+				if ( atoi( Info_ValueForKey( info, "timeoutsallowed" ) ) != ui_browserTimeoutsAllowed.integer ) {
+					trap_LAN_MarkServerDirty( ui_netSource.integer, i, qfalse );
+					continue;
+				}
+			}
+
 			if ( ui_browserShowPunkBuster.integer >= 0 ) {
 				if ( atoi( Info_ValueForKey( info, "pb" ) ) != ui_browserShowPunkBuster.integer ) {
 					trap_LAN_MarkServerDirty( ui_netSource.integer, i, qfalse );
@@ -2653,6 +2665,7 @@ serverStatusCvar_t serverStatusCvars[] = {
 	{"mod", "@MENU_MODS", 1},
 	{"scr_killcam", "@EXE_SV_INFO_KILLCAM", 1},
 	{"sv_punkbuster", "@PATCH_1_3_PUNKBUSTER", 1},
+	{"g_timeoutsallowed", "@PATCH_1_5_SV_INFO_TIMEOUTSALLOWED", 0},
 	{NULL, NULL, 0}
 };
 
@@ -3958,7 +3971,7 @@ void UI_DrawConnectScreen( qboolean overlay ) {
 
 	if ( cstate.connState < CA_LOADING ) {
 		if ( !Q_stricmp( cstate.servername, "localhost" ) ) {
-			Text_PaintCenter( 320, 55, UI_FONT_DEFAULT, 0.5, colorWhite, va( "%s - %s", UI_SafeTranslateString( "EXE_COD_MULTIPLAYER" ), "1.4" ), 0 );
+			Text_PaintCenter( 320, 55, UI_FONT_DEFAULT, 0.5, colorWhite, va( "%s - %s", UI_SafeTranslateString( "EXE_COD_MULTIPLAYER" ), "1.5" ), 0 );
 		} else {
 			if ( !Q_stricmp( cstate.servername, "Auto-Updater" ) ) {
 				trap_Cvar_VariableStringBuffer( "cl_downloadName", downloadName, sizeof( downloadName ) );
@@ -4018,25 +4031,33 @@ void UI_DrawConnectScreen( qboolean overlay ) {
 		}
 	}
 
-	switch ( cstate.connState ) {
-	case CA_CONNECTING:
-		s = va( UI_SafeTranslateString( "EXE_AWAITINGCONNECTION" ), cstate.connectPacketCount );
-		break;
-	case CA_CHALLENGING:
-		s = va( UI_SafeTranslateString( "EXE_AWAITINGCHALLENGE" ), cstate.connectPacketCount );
-		break;
-	case CA_CONNECTED:
-		trap_Cvar_VariableStringBuffer( "cl_downloadName", downloadName, sizeof( downloadName ) );
-		if ( *downloadName ) {
-			UI_DisplayDownloadInfo( downloadName, 320, 55, UI_FONT_DEFAULT, 0.5 );
+	s = NULL;
+	if ( !trap_Cvar_VariableValue( "ui_dl_running" ) ) {
+		switch ( cstate.connState ) {
+		case CA_CONNECTING:
+			s = va( UI_SafeTranslateString( "EXE_AWAITINGCONNECTION" ), cstate.connectPacketCount );
+			break;
+		case CA_CHALLENGING:
+			s = va( UI_SafeTranslateString( "EXE_AWAITINGCHALLENGE" ), cstate.connectPacketCount );
+			break;
+		case CA_CONNECTED:
+			trap_Cvar_VariableStringBuffer( "cl_downloadName", downloadName, sizeof( downloadName ) );
+			if ( *downloadName ) {
+				UI_DisplayDownloadInfo( downloadName, 320, 55, UI_FONT_DEFAULT, 0.3 );
+				return;
+			}
+			s = UI_SafeTranslateString( "EXE_AWAITINGGAMESTATE" );
+			break;
+		default:
 			return;
 		}
-		s = UI_SafeTranslateString( "EXE_AWAITINGGAMESTATE" );
-		break;
-	default:
-		return;
+	} else {
+		// an http download in progress
+		trap_Cvar_VariableStringBuffer( "cl_downloadName", downloadName, sizeof( downloadName ) );
+		if ( *downloadName ) {
+			UI_DisplayDownloadInfo( downloadName, 320, 55, UI_FONT_DEFAULT, 0.3 );
+		}
 	}
-
 
 	if ( s && Q_stricmp( cstate.servername, "localhost" ) ) {
 		Text_PaintCenter( 320, 85, UI_FONT_DEFAULT, 0.5, colorWhite, s, 0 );

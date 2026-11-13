@@ -36,7 +36,11 @@ cvar_t   *sv_padPackets;
 cvar_t   *sv_onlyVisibleClients;
 cvar_t   *sv_kickBanTime;
 cvar_t   *sv_punkbuster;
+cvar_t   *sv_disableClientConsole;
 cvar_t   *sv_packet_info;
+cvar_t   *sv_wwwDownload;
+cvar_t   *sv_wwwBaseURL;
+cvar_t   *sv_wwwDlDisconnected;
 cvar_t   *sv_showAverageBPS;
 cvar_t   *sv_mapRotation;
 cvar_t   *sv_mapRotationCurrent;
@@ -92,6 +96,10 @@ void SVC_Status( netadr_t from ) {
 		}
 		strcpy( status + statusLength, player );
 		statusLength += playerLength;
+	}
+
+	if ( sv_disableClientConsole->integer ) {
+		Info_SetValueForKey( infostring, "con_disabled", va( "%i", sv_disableClientConsole->integer ) );
 	}
 
 	value = Cvar_VariableString( "g_password" );
@@ -169,6 +177,7 @@ void SVC_GameCompleteStatus( netadr_t from ) {
 void SVC_Info( netadr_t from ) {
 	int i;
 	int count;
+	int privateCount;
 	int numPaks;
 	qboolean modded;
 	const char  *gamedir;
@@ -177,8 +186,15 @@ void SVC_Info( netadr_t from ) {
 
 	modded = qfalse;
 
-	count = 0;
-	for ( i = sv_privateClients->integer ; i < sv_maxclients->integer ; i++ ) {
+	// the private slots are counted separately
+	privateCount = 0;
+	for ( i = 0 ; i < sv_privateClients->integer ; i++ ) {
+		if ( svs.clients[i].state >= CS_CONNECTED ) {
+			privateCount++;
+		}
+	}
+	count = privateCount;
+	for ( ; i < sv_maxclients->integer ; i++ ) {
 		if ( svs.clients[i].state >= CS_CONNECTED ) {
 			count++;
 		}
@@ -194,7 +210,7 @@ void SVC_Info( netadr_t from ) {
 	if ( count ) {
 		Info_SetValueForKey( infostring, "clients", va( "%i", count ) );
 	}
-	count = sv_maxclients->integer - sv_privateClients->integer;
+	count = sv_maxclients->integer - sv_privateClients->integer + privateCount;
 	if ( count > 0 ) {
 		Info_SetValueForKey( infostring, "sv_maxclients", va( "%i", count ) );
 	}
@@ -232,6 +248,11 @@ void SVC_Info( netadr_t from ) {
 	value = Cvar_VariableString( "scr_killcam" );
 	if ( value && atoi( value ) ) {
 		Info_SetValueForKey( infostring, "kc", value );
+	}
+
+	value = Cvar_VariableString( "g_timeoutsallowed" );
+	if ( value && atoi( value ) ) {
+		Info_SetValueForKey( infostring, "timeoutsAllowed", value );
 	}
 
 	if ( com_dedicated && com_dedicated->integer ) {
@@ -940,7 +961,7 @@ void SV_RunFrame( void ) {
 	}
 	bSV_AllowedAllocSkel = 1;
 
-	VM_Call( vm, GAME_RUN_FRAME, svs.time );
+	VM_Call( vm, GAME_RUN_FRAME, svs.gameTime );
 
 	bSV_AllowedAllocSkel = 0;
 	if ( s_hunkData ) {
@@ -1005,6 +1026,7 @@ void SV_UpdateBots( void ) {
 void SV_Frame( int msec ) {
 	char mapname[MAX_QPATH];
 	int frameMsec;
+	int gameFrameMsec;
 	int startTime;
 	qboolean more;
 
@@ -1031,7 +1053,7 @@ void SV_Frame( int msec ) {
 		return;
 	}
 
-	if ( svs.time > SV_TIME_WRAP_LIMIT ) {
+	if ( svs.time > SV_TIME_WRAP_LIMIT || svs.gameTime > SV_TIME_WRAP_LIMIT ) {
 		Q_strncpyz( mapname, sv_mapname->string, MAX_QPATH );
 		Com_Shutdown( "EXE_SERVERRESTARTTIMEWRAP" );
 		Cbuf_AddText( va( "map %s\n", mapname ) );
@@ -1101,9 +1123,12 @@ void SV_Frame( int msec ) {
 
 	SV_CalcPings();
 
+	gameFrameMsec = Com_ModifyMsec( frameMsec );
+
 	do {
 		sv.timeResidual -= frameMsec;
 		svs.time += frameMsec;
+		svs.gameTime += gameFrameMsec;
 
 		CL_FlushDebugData( 1 );
 		SV_RunFrame();
@@ -1112,7 +1137,7 @@ void SV_Frame( int msec ) {
 		/* archive between frames only while another frame is due; the last
 		   frame is archived after the loop */
 		more = qfalse;
-		if ( sv.timeResidual >= frameMsec ) {
+		if ( frameMsec > 0 && sv.timeResidual >= frameMsec ) {
 			SV_ArchiveSnapshot();
 			more = qtrue;
 		}
@@ -1124,7 +1149,11 @@ void SV_Frame( int msec ) {
 
 	SV_CheckTimeouts();
 	SV_SendClientMessages();
-	SV_ArchiveSnapshot();
+
+	// a paused server archives no snapshots
+	if ( com_timescale->value > 0 ) {
+		SV_ArchiveSnapshot();
+	}
 
 	SV_MasterHeartbeat( "COD-1" );
 }

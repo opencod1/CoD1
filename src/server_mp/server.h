@@ -5,7 +5,7 @@
 #include "../game_mp/g_public.h"
 #include "../client_mp/cl_refapi.h"
 
-#define PROTOCOL_VERSION        5
+#define PROTOCOL_VERSION        6
 
 #define MAX_MASTER_SERVERS      5
 #define MAX_ENT_CLUSTERS        16
@@ -140,6 +140,13 @@ typedef struct client_t {
 	qboolean downloadEOF;
 	int downloadSendTime;
 
+	/* www downloading */
+	char downloadURL[MAX_OSPATH];   /* the URL we redirected the client to */
+	qboolean wwwOk;                 /* the client's cl_wwwDownload userinfo */
+	qboolean downloadingWWW;        /* we have a www download going */
+	qboolean clientDownloadingWWW;  /* the client is doing an http download */
+	qboolean wwwFallback;           /* the last www download failed: fall back to the regular download */
+
 	int deltaMessage;
 	int nextReliableTime;
 	int lastPacketTime;
@@ -193,7 +200,7 @@ typedef struct archivedSnapshot_s {
 /* an unpacked archived snapshot */
 typedef struct cachedSnapshot_s {
 	int archivedFrame;              /* number of the archived snapshot */
-	int time;                       /* svs.time of the snapshot */
+	int time;                       /* svs.gameTime of the snapshot */
 	int num_entities;
 	int first_entity;               /* into svs.cachedSnapshotEntities, not wrapped */
 	int num_clients;
@@ -223,6 +230,7 @@ typedef struct cachedClient_s {
 
 typedef struct serverStatic_t {
 	qboolean initialized;
+	int gameTime;                   /* the game's level time (GAME_RUN_FRAME) */
 	int time;
 	int snapFlagServerBit;
 
@@ -282,7 +290,11 @@ extern cvar_t   *sv_killserver;
 extern cvar_t   *sv_onlyVisibleClients;
 extern cvar_t   *sv_kickBanTime;
 extern cvar_t   *sv_punkbuster;
+extern cvar_t   *sv_disableClientConsole;
 extern cvar_t   *sv_packet_info;
+extern cvar_t   *sv_wwwDownload;
+extern cvar_t   *sv_wwwBaseURL;
+extern cvar_t   *sv_wwwDlDisconnected;
 extern cvar_t   *sv_showAverageBPS;
 extern cvar_t   *sv_mapRotation;
 extern cvar_t   *sv_mapRotationCurrent;

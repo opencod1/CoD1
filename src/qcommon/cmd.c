@@ -288,6 +288,10 @@ void Cbuf_Execute( void ) {
 
 void Cmd_Exec_f( void ) {
 	char    *f;
+#ifndef SINGLEPLAYER
+	int len;
+	cvar_t  *lockout;
+#endif
 	char filename[MAX_QPATH];
 
 	if ( Cmd_Argc() != 2 ) {
@@ -297,17 +301,53 @@ void Cmd_Exec_f( void ) {
 
 	Q_strncpyz( filename, cmd_argv[1], sizeof( filename ) );
 	Com_DefaultExtension( filename, sizeof( filename ), ".cfg" );
+#ifdef SINGLEPLAYER
 	FS_ReadFile( filename, (void **)&f );
+#else
+	len = FS_ReadFile( filename, (void **)&f );
+#endif
 	if ( !f ) {
 		Com_Printf( "couldn't exec %s\n", Cmd_Argv( 1 ) );
 		return;
 	}
 	Com_Printf( "execing %s\n", Cmd_Argv( 1 ) );
 
+#ifndef SINGLEPLAYER
+	// with the console locked out, announce every exec to the players
+	lockout = Cvar_FindVar( "sv_console_lockout" );
+	if ( lockout && lockout->integer ) {
+		Cbuf_InsertText( va( "say Server exec: %s, size: %i, checksum: %i", filename, len, Com_BlockChecksum( f, len ) ) );
+	}
+#endif
+
 	Cbuf_InsertText( f );
 
 	FS_FreeFile( f );
 }
+
+#ifndef SINGLEPLAYER
+void Cmd_ShowChecksum_f( void ) {
+	char    *f;
+	int len;
+	char filename[MAX_QPATH];
+
+	if ( Cmd_Argc() != 2 ) {
+		Com_Printf( "showchecksum <filename> : prints size and checksum of a file\n" );
+		return;
+	}
+
+	Q_strncpyz( filename, cmd_argv[1], sizeof( filename ) );
+	Com_DefaultExtension( filename, sizeof( filename ), ".cfg" );
+	len = FS_ReadFile( filename, (void **)&f );
+	if ( !f ) {
+		Com_Printf( "couldn't find %s\n", Cmd_Argv( 1 ) );
+		return;
+	}
+	Com_Printf( "ShowChecksum: %s, size: %i, checksum: %i", filename, len, Com_BlockChecksum( f, len ) );
+
+	FS_FreeFile( f );
+}
+#endif
 
 void Cmd_Vstr_f( void ) {
 	char    *v;
@@ -635,4 +675,7 @@ void Cmd_Init( void ) {
 	Cmd_AddCommand( "vstr", Cmd_Vstr_f );
 	Cmd_AddCommand( "echo", Cmd_Echo_f );
 	Cmd_AddCommand( "wait", Cmd_Wait_f );
+#ifndef SINGLEPLAYER
+	Cmd_AddCommand( "showchecksum", Cmd_ShowChecksum_f );
+#endif
 }

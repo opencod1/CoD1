@@ -175,7 +175,10 @@ void SCR_DrawDemoRecording( void ) {
 		return;
 
 	pos = FS_FTell( clc.demofile );
-	sprintf( string, "RECORDING %s: %ik", clc.demoName, pos / 1024 );
+	if ( Cvar_FindVar( "cg_showdemoname" )->integer == 1 )
+		sprintf( string, "RECORDING %s: %ik", clc.demoName, pos / 1024 );
+	else
+		sprintf( string, "RECORDING: %ik", pos / 1024 );
 
 	CL_LookupColor( COLOR_WHITE, color );
 	re_Text_Paint( 5.0f, 479.0f, 5, 1.0f / 3.0f, color, string, 8.0f, 0, 0 );
@@ -476,4 +479,17 @@ void SCR_UpdateScreen( void ) {
 	}
 
 	scr_updatingScreen = qfalse;
+}
+
+/*
+==================
+SCR_UpdateScreen_f
+
+The updatescreen command only draws while the level loads
+==================
+*/
+void SCR_UpdateScreen_f( void ) {
+	if ( cls.state == CA_LOADING ) {
+		SCR_UpdateScreen();
+	}
 }

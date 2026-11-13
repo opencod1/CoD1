@@ -332,6 +332,7 @@ void QDECL Com_Printf( const char *fmt, ... );
 void QDECL Com_DPrintf( const char *fmt, ... );
 void QDECL Com_Error( int code, const char *fmt, ... );
 void Com_PrintMessage( int channel, const char *msg );
+int QDECL Com_VPrintf( const char *fmt, va_list argptr );
 void Com_BeginRedirect( char *buffer, int buffersize, void ( *flush )( char * ) );
 void Com_EndRedirect( void );
 
@@ -342,6 +343,8 @@ void Com_Restart( void );
 void Com_Quit_f( void );
 void Com_ErrorCleanup( void );
 void Com_SetErrorMessage( const char *errorMessage );
+void Com_ResetSkeletonCache( void );
+void Com_ClearTempMemory( void );
 void Com_FreeEvents( void );
 void Com_CleanupSkeletons( void );
 void Com_Close( void );
@@ -360,6 +363,7 @@ sysEvent_t Com_GetRealEvent( void );
 int Com_EventLoop( void );
 int Com_Milliseconds( void );
 int Com_ModifyMsec( int msec );
+int Com_ClampMsec( int msec );
 void Com_PumpMessageLoop( void );
 
 void Com_WriteConfiguration( void );
@@ -638,10 +642,11 @@ int LittleLong( int l );
 float LittleFloat( float l );
 #else
 // nothing to swap on x86
-float FloatNoSwap( float f );
-#define LittleShort( l )    ( l )
-#define LittleLong( l )     ( l )
-#define LittleFloat( l )    FloatNoSwap( l )
+#ifndef UIDLL
+static short LittleShort( short l ) { return l; }
+static int LittleLong( int l ) { return l; }
+static float LittleFloat( float l ) { return l; }
+#endif
 #endif
 
 int Q_isprint( int c );
@@ -756,6 +761,7 @@ void StatMon_Reset( void );
 void Sys_Init( void );
 void QDECL Sys_Error( const char *error, ... );
 int Sys_Milliseconds( void );
+const char *Sys_DateTimeStamp( void );
 sysEvent_t Sys_GetEvent( void );
 void Sys_ShowConsole( int level, qboolean quitOnClose );
 void Sys_OutOfMemError( void );
@@ -823,7 +829,11 @@ void IN_Init( void );
 
 void CL_Init( void );
 void CL_Shutdown( void );
+#ifdef SINGLEPLAYER
 void CL_Frame( int msec );
+#else
+void CL_Frame( int msec, int realMsec );
+#endif
 void CL_Disconnect( qboolean showMainMenu );
 void CL_ShutdownCGame( void );
 void CL_ShutdownUI( void );
@@ -843,6 +853,7 @@ void CL_MouseEvent( int dx, int dy, int time );
 void CL_JoystickEvent( int axis, int value, int time );
 void CL_ForwardCommandToServer( const char *string );
 qboolean CL_CDKeyValidate( const char *key, const char *checksum );
+qboolean CL_WWWBadChecksum( const char *pakname );
 
 /*
  * Debug lines are drawn between two points in the world, until they have been

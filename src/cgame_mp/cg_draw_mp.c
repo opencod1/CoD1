@@ -526,7 +526,7 @@ static void CG_DrawDisconnect( void ) {
 	}
 
 	// also add text in center of screen
-	s = CG_SafeTranslateString( "CGAME_CONNECTIONINTERUPTED" );
+	s = CG_SafeTranslateString( "CGAME_CONNECTIONINTERRUPTED" );
 	w = trap_R_Text_Width( s, 0, 16 / 48.0f, 0 );
 	x = ( 640 - (int)w ) / 2;
 	trap_R_Text_Paint( x, 100, 0, 16 / 48.0f, color, s, 0, 0, 3 );
@@ -2028,7 +2028,7 @@ static void CG_DrawVote( void ) {
 		CG_PlayClientSoundAliasByName( cgs.media.talkSound );
 	}
 
-	sec = ( cgs.voteTime - cg.time ) / 1000;
+	sec = ( cgs.voteTime - trap_Milliseconds() ) / 1000;
 	if ( sec < 0 ) {
 		sec = 0;
 	}
@@ -2050,6 +2050,40 @@ static void CG_DrawVote( void ) {
 		s = va( "%s(%s):%i, %s(%s):%i", yesStr, yesKey, cgs.voteYes, noStr, noKey, cgs.voteNo );
 		trap_R_Text_Paint( 8, 210, 0, 10 / 48.0f, color, s, 0, 0, 3 );
 	}
+}
+
+/*
+=================
+CG_DrawMatchTimeout
+=================
+*/
+static void CG_DrawMatchTimeout( void ) {
+	const char *s;
+	int sec;
+	int w, h;
+	float x, y;
+	vec4_t color = { 1, 1, 1, 1 };
+
+	if ( !cgs.matchTimeoutTime ) {
+		return;
+	}
+
+	sec = ( cgs.matchTimeoutTime - trap_Milliseconds() ) / 1000;
+	if ( sec < 0 ) {
+		sec = 0;
+	}
+
+	if ( cgs.matchTimeoutNoCountdown ) {
+		s = va( "%s\n%s", CG_SafeTranslateString( "CGAME_PAUSED" ), cgs.matchTimeoutString );
+	} else {
+		s = va( "%s: %i \n%s", CG_SafeTranslateString( "CGAME_PAUSED" ), sec, cgs.matchTimeoutString );
+	}
+
+	w = trap_R_Text_Width( s, 0, 0.5f, 0 );
+	x = ( 640.0f - w ) * 0.5f;
+	h = trap_R_Text_Height( 0, 0.5f );
+	y = ( 480.0f - h ) * 0.5f;
+	trap_R_Text_Paint( x, y, 0, 0.5f, color, s, 0, 0, 6 );
 }
 
 /*
@@ -2198,6 +2232,7 @@ static void CG_Draw2D( void ) {
 	}
 
 	CG_DrawVote();
+	CG_DrawMatchTimeout();
 	CG_DrawLagometer();
 	CG_DrawPerformanceWarnings();
 	CG_DrawDebugOverlays();

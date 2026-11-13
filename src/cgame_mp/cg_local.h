@@ -664,6 +664,11 @@ typedef struct {
 	qboolean teamVoteModified[2];           // beep whenever changed
 	char teamVoteString[2][256];
 
+	// match timeout, drawn by CG_DrawMatchTimeout
+	int matchTimeoutTime;                   // when the timeout ends, 0 = none
+	qboolean matchTimeoutNoCountdown;       // joined during the timeout, the end time is unknown
+	char matchTimeoutString[256];
+
 	int levelStartTime;
 	// from configstrings
 	int scores1;
@@ -840,6 +845,9 @@ extern vmCvar_t cg_norender;
 extern vmCvar_t cg_animState;
 extern vmCvar_t cl_waitForFire;
 extern vmCvar_t cg_dumpAnims;
+extern vmCvar_t cg_autoscreenshot;
+extern vmCvar_t cg_autodemo;
+extern vmCvar_t cg_showdemoname;
 extern vmCvar_t cg_developer;                   // registered as "developer"
 extern vmCvar_t con_minicon;
 extern vmCvar_t cg_version;                     // registered as "version"
@@ -1318,6 +1326,7 @@ void trap_Subtitle( const char *msg, int duration, int channel );
 // milliseconds should only be used for performance tuning, never
 // for anything game related.  Get time from the CG_DrawActiveFrame parameter
 int trap_Milliseconds( void );
+const char *trap_DateTimeStamp( void );
 
 // console variable interaction
 void trap_Cvar_Register( vmCvar_t *cvar, const char *var_name, const char *value, int flags );
@@ -1617,6 +1626,7 @@ int trap_Reserved4( int arg );
 void trap_CapTurnRate( float maxPitchSpeed, float maxYawSpeed );
 void trap_SetViewAngles( const vec3_t angles );
 void trap_SyncTimes( void );
+void trap_ExecuteString( const char *text );
 
 //
 // cg_view_mp.c

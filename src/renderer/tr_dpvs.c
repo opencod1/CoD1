@@ -1159,7 +1159,11 @@ void R_RecursivePortalWalk( dpvsCell_t *cell, const dpvsPlane_t *sourcePlane, dp
 
 		if ( g_dpvs.viewOrigin[0]*portal->plane.normal[0]
 		   + ( g_dpvs.viewOrigin[1]*portal->plane.normal[1]
+#ifdef SINGLEPLAYER
 		     + g_dpvs.viewOrigin[2]*portal->plane.normal[2] ) > portal->plane.distance )
+#else
+		     + g_dpvs.viewOrigin[2]*portal->plane.normal[2] ) > portal->plane.distance + 0.001f )
+#endif
 			continue;
 
 		if ( R_PortalBehindAnyPlane( portal, planes, planeCount ) )

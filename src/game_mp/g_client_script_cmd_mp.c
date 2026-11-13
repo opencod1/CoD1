@@ -1445,6 +1445,25 @@ void PlayerCmd_SayTeam( unsigned int entnum ) {
 
 /*
 ==============
+PlayerCmd_SaySquad
+
+Say a localized message to the player's squad as the player
+==============
+*/
+void PlayerCmd_SaySquad( unsigned int entnum ) {
+	gentity_t   *ent;
+	char text[1024];
+
+	GET_PLAYER_ENTITY( ent, entnum );
+
+	Scr_ConstructMessageString( 0, MSGTYPE_CLIENT_CHAT, &text[1], sizeof( text ) - 1 );
+	text[0] = MSGCHAR_LOCALIZED;
+
+	G_Say( ent, NULL, SAY_SQUAD, text );
+}
+
+/*
+==============
 PlayerCmd_AllowSpectateTeam
 
 Allow or forbid the player to spectate a team ("axis", "allies", "none"
@@ -1499,6 +1518,72 @@ void PlayerCmd_GetGuid( unsigned int entnum ) {
 	Scr_AddInt( trap_GetGuid( entnum ) );
 }
 
+/*
+==============
+PlayerCmd_AutoDemoStart
+
+Tell the player's client to start recording a demo, if g_autodemo is set
+==============
+*/
+void PlayerCmd_AutoDemoStart( unsigned int entnum ) {
+	gentity_t   *ent;
+
+	GET_PLAYER_ENTITY( ent, entnum );
+
+	if ( Scr_GetNumParam() ) {
+		Scr_Error( "USAGE: self autoDemoStart()\n" );
+	}
+
+	if ( trap_Cvar_VariableIntegerValue( "g_autodemo" ) ) {
+		trap_SendServerCommand( entnum, 1, "C" );
+		Scr_AddInt( 1 );
+	}
+}
+
+/*
+==============
+PlayerCmd_AutoDemoStop
+
+Tell the player's client to stop recording its demo, if g_autodemo is set
+==============
+*/
+void PlayerCmd_AutoDemoStop( unsigned int entnum ) {
+	gentity_t   *ent;
+
+	GET_PLAYER_ENTITY( ent, entnum );
+
+	if ( Scr_GetNumParam() ) {
+		Scr_Error( "USAGE: self autoDemoStop()\n" );
+	}
+
+	if ( trap_Cvar_VariableIntegerValue( "g_autodemo" ) ) {
+		trap_SendServerCommand( entnum, 1, "D" );
+		Scr_AddInt( 1 );
+	}
+}
+
+/*
+==============
+PlayerCmd_ClientAutoScreenshot
+
+Tell the player's client to take a screenshot, if g_autoscreenshot is set
+==============
+*/
+void PlayerCmd_ClientAutoScreenshot( unsigned int entnum ) {
+	gentity_t   *ent;
+
+	GET_PLAYER_ENTITY( ent, entnum );
+
+	if ( Scr_GetNumParam() ) {
+		Scr_Error( "USAGE: self autoScreenshot()\n" );
+	}
+
+	if ( trap_Cvar_VariableIntegerValue( "g_autoscreenshot" ) ) {
+		trap_SendServerCommand( entnum, 1, "E" );
+		Scr_AddInt( 1 );
+	}
+}
+
 static const BuiltinMethodDef player_methods[] = {
 	{ "giveweapon",             PlayerCmd_giveWeapon },
 	{ "takeweapon",             PlayerCmd_takeWeapon },
@@ -1521,6 +1606,7 @@ static const BuiltinMethodDef player_methods[] = {
 	{ "getviewmodel",           PlayerCmd_GetViewmodel },
 	{ "sayall",                 PlayerCmd_SayAll },
 	{ "sayteam",                PlayerCmd_SayTeam },
+	{ "saysquad",               PlayerCmd_SaySquad },
 	{ "allowcomplaint",         PlayerCmd_allowComplaint },
 	{ "showscoreboard",         PlayerCmd_showScoreboard },
 	{ "setspawnweapon",         PlayerCmd_setSpawnWeapon },
@@ -1550,6 +1636,9 @@ static const BuiltinMethodDef player_methods[] = {
 	{ "playlocalsound",         ScrCmd_PlayLocalSound },
 	{ "allowspectateteam",      PlayerCmd_AllowSpectateTeam },
 	{ "getguid",                PlayerCmd_GetGuid },
+	{ "autodemostart",          PlayerCmd_AutoDemoStart },
+	{ "autodemostop",           PlayerCmd_AutoDemoStop },
+	{ "autoscreenshot",         PlayerCmd_ClientAutoScreenshot },
 };
 
 /*

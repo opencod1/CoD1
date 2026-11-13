@@ -34,6 +34,41 @@ static void ClientScr_SetSessionTeam( gclient_t *client, gclient_t *self, const 
 	CalculateRanks();
 }
 
+static void ClientScr_SetSessionSquad( gclient_t *client, gclient_t *self, const client_fields_t *field ) {
+	unsigned short string;
+
+	string = Scr_GetConstString( 0 );
+
+	if ( string == scr_const.squad_alpha ) {
+		client->sess.squad = 1;
+	} else if ( string == scr_const.squad_bravo ) {
+		client->sess.squad = 2;
+	} else if ( string == scr_const.none ) {
+		client->sess.squad = 0;
+	} else {
+		Scr_Error( va( "'%s' is an illegal sessionsquad string. Must be squad_alpha, squad_bravo, or none.",
+					   SL_ConvertToString( string ) ) );
+	}
+
+	ClientUserinfoChanged( client - level.clients );
+}
+
+static void ClientScr_GetSessionSquad( gclient_t *client, gclient_t *self, const client_fields_t *field ) {
+	switch ( client->sess.squad ) {
+	case 0:
+		Scr_AddConstString( scr_const.none );
+		break;
+	case 1:
+		Scr_AddConstString( scr_const.squad_alpha );
+		break;
+	case 2:
+		Scr_AddConstString( scr_const.squad_bravo );
+		break;
+	default:
+		break;
+	}
+}
+
 static void ClientScr_GetSessionTeam( gclient_t *client, gclient_t *self, const client_fields_t *field ) {
 	switch ( client->sess.cs.team ) {
 	case TEAM_ALLIES:
@@ -104,6 +139,16 @@ static void ClientScr_SetMaxHealth( gclient_t *client, gclient_t *self, const cl
 
 	g_entities[client - level.clients].health = client->ps.stats[STAT_HEALTH];
 	client->ps.stats[STAT_MAX_HEALTH] = client->sess.maxHealth;
+}
+
+static void ClientScr_SetMaxSpeed( gclient_t *client, gclient_t *self, const client_fields_t *field ) {
+	client->sess.maxSpeed = Scr_GetInt( 0 );
+
+	if ( client->sess.maxSpeed < 0 ) {
+		client->sess.maxSpeed = 0;
+	}
+
+	g_entities[client - level.clients].speed = client->sess.maxSpeed;
 }
 
 static void ClientScr_SetScore( gclient_t *client, gclient_t *self, const client_fields_t *field ) {
@@ -222,8 +267,10 @@ static void ClientScr_GetArchiveTime( gclient_t *client, gclient_t *self, const 
 const client_fields_t clientFields[] = {
 	{ "name",               CFOFS( sess.cs.name ),                     F_CSTRING,      ClientScr_ReadOnly,             NULL },
 	{ "sessionteam",        0,                                      F_STRING,       ClientScr_SetSessionTeam,       ClientScr_GetSessionTeam },
+	{ "sessionsquad",       0,                                      F_STRING,       ClientScr_SetSessionSquad,      ClientScr_GetSessionSquad },
 	{ "sessionstate",       0,                                      F_STRING,       ClientScr_SetSessionState,      ClientScr_GetSessionState },
 	{ "maxhealth",          CFOFS( sess.maxHealth ),                F_INT,          ClientScr_SetMaxHealth,         NULL },
+	{ "maxspeed",           CFOFS( sess.maxSpeed ),                 F_INT,          ClientScr_SetMaxSpeed,          NULL },
 	{ "handicap",           CFOFS( sess.handicap ),                 F_INT,          ClientScr_ReadOnly,             NULL },
 	{ "score",              CFOFS( sess.score ),                    F_INT,          ClientScr_SetScore,             NULL },
 	{ "deaths",             CFOFS( sess.deaths ),                   F_INT,          NULL,                           NULL },

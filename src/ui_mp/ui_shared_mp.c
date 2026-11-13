@@ -1627,14 +1627,15 @@ listBoxDef_t *Item_GetListBoxDef( itemDef_t *item ) {
 
 qboolean Item_IsEditFieldDef( itemDef_t *item ) {
 	return item->dataType == ITEM_TYPE_EDITFIELD || item->dataType == ITEM_TYPE_NUMERICFIELD || item->dataType == ITEM_TYPE_UPREDITFIELD
-		   || item->dataType == ITEM_TYPE_YESNO || item->dataType == ITEM_TYPE_BIND || item->dataType == ITEM_TYPE_SLIDER || item->dataType == ITEM_TYPE_TEXT;
+		   || item->dataType == ITEM_TYPE_YESNO || item->dataType == ITEM_TYPE_BIND || item->dataType == ITEM_TYPE_SLIDER || item->dataType == ITEM_TYPE_TEXT
+		   || item->dataType == ITEM_TYPE_DECIMALFIELD;
 }
 
 editFieldDef_t *Item_GetEditFieldDef( itemDef_t *item ) {
 	if ( Item_IsEditFieldDef( item ) ) {
 		return (editFieldDef_t *)item->typeData;
 	}
-	Com_Printf( "^1Menu Error: Expecting type: ITEM_TYPE_EDITFIELD, ITEM_TYPE_NUMERICFIELD, ITEM_TYPE_UPREDITFIELD, ITEM_TYPE_YESNO, ITEM_TYPE_BIND, ITEM_TYPE_SLIDER, or ITEM_TYPE_TEXT\n" );
+	Com_Printf( "^1Menu Error: Expecting type: ITEM_TYPE_EDITFIELD, ITEM_TYPE_NUMERICFIELD, ITEM_TYPE_DECIMALFIELD, ITEM_TYPE_UPREDITFIELD, ITEM_TYPE_YESNO, ITEM_TYPE_BIND, ITEM_TYPE_SLIDER, or ITEM_TYPE_TEXT\n" );
 	return NULL;
 }
 
@@ -2291,10 +2292,40 @@ qboolean Item_Multi_HandleKey( itemDef_t *item, int key ) {
 
 /*
 =================
+Item_DecimalField_CheckRange
+
+Clamps a decimal field's cvar to the field's minVal / maxVal
+=================
+*/
+void Item_DecimalField_CheckRange( itemDef_t *item ) {
+	editFieldDef_t *editPtr;
+	float value, newValue;
+
+	editPtr = Item_GetEditFieldDef( item );
+	if ( !editPtr ) {
+		return;
+	}
+
+	value = DC->getCVarValue( item->cvar );
+	newValue = value;
+	if ( value < editPtr->minVal ) {
+		newValue = editPtr->minVal;
+	}
+	if ( value > editPtr->maxVal ) {
+		newValue = editPtr->maxVal;
+	}
+	if ( newValue != value ) {
+		DC->setCVar( item->cvar, va( "%f", newValue ) );
+	}
+}
+
+/*
+=================
 Item_TextField_HandleKey
 
-ITEM_TYPE_UPREDITFIELD uppercases every printable, and maxCharsGotoNext
-moves focus to the next field once this one is full.
+ITEM_TYPE_UPREDITFIELD uppercases every printable, ITEM_TYPE_DECIMALFIELD
+accepts the language's decimal delimiter, and maxCharsGotoNext moves focus
+to the next field once this one is full.
 =================
 */
 qboolean Item_TextField_HandleKey( itemDef_t *item, int key ) {
@@ -2322,6 +2353,9 @@ qboolean Item_TextField_HandleKey( itemDef_t *item, int key ) {
 					}
 				}
 				DC->setCVar( item->cvar, buff );
+				if ( item->type == ITEM_TYPE_DECIMALFIELD ) {
+					Item_DecimalField_CheckRange( item );
+				}
 				return qtrue;
 			}
 
@@ -2338,6 +2372,16 @@ qboolean Item_TextField_HandleKey( itemDef_t *item, int key ) {
 				}
 			}
 
+			if ( item->type == ITEM_TYPE_DECIMALFIELD ) {
+				int language = DC->getCVarValue( "cl_language" );
+				if ( !Q_isnumeric( key ) && key != Q_GetDecimalDelimiter( language ) ) {
+					return qfalse;
+				}
+				if ( key == Q_GetDecimalDelimiter( language ) ) {
+					key = '.';
+				}
+			}
+
 			if ( item->type == ITEM_TYPE_UPREDITFIELD ) {
 				key = toupper( key );
 			}
@@ -2351,7 +2395,7 @@ qboolean Item_TextField_HandleKey( itemDef_t *item, int key ) {
 				if ( editPtr->maxChars && item->cursorPos >= editPtr->maxChars ) {
 					if ( editPtr->maxCharsGotoNext ) {
 						newItem = Menu_SetNextCursorItem( item->parent );
-						if ( newItem && ( newItem->type == ITEM_TYPE_EDITFIELD || newItem->type == ITEM_TYPE_NUMERICFIELD || newItem->type == ITEM_TYPE_UPREDITFIELD ) ) {
+						if ( newItem && ( newItem->type == ITEM_TYPE_EDITFIELD || newItem->type == ITEM_TYPE_NUMERICFIELD || newItem->type == ITEM_TYPE_UPREDITFIELD || newItem->type == ITEM_TYPE_DECIMALFIELD ) ) {
 							g_editItem = newItem;
 						}
 					}
@@ -2362,6 +2406,9 @@ qboolean Item_TextField_HandleKey( itemDef_t *item, int key ) {
 			buff[item->cursorPos] = key;
 
 			DC->setCVar( item->cvar, buff );
+			if ( item->type == ITEM_TYPE_DECIMALFIELD ) {
+				Item_DecimalField_CheckRange( item );
+			}
 
 			if ( item->cursorPos < len + 1 ) {
 				item->cursorPos++;
@@ -2373,7 +2420,7 @@ qboolean Item_TextField_HandleKey( itemDef_t *item, int key ) {
 			if ( editPtr->maxChars && item->cursorPos >= editPtr->maxChars ) {
 				if ( editPtr->maxCharsGotoNext ) {
 					newItem = Menu_SetNextCursorItem( item->parent );
-					if ( newItem && ( newItem->type == ITEM_TYPE_EDITFIELD || newItem->type == ITEM_TYPE_NUMERICFIELD || newItem->type == ITEM_TYPE_UPREDITFIELD ) ) {
+					if ( newItem && ( newItem->type == ITEM_TYPE_EDITFIELD || newItem->type == ITEM_TYPE_NUMERICFIELD || newItem->type == ITEM_TYPE_UPREDITFIELD || item->type == ITEM_TYPE_DECIMALFIELD ) ) {
 						g_editItem = newItem;
 					}
 				}
@@ -2383,6 +2430,9 @@ qboolean Item_TextField_HandleKey( itemDef_t *item, int key ) {
 				if ( item->cursorPos < len ) {
 					memmove( buff + item->cursorPos, buff + item->cursorPos + 1, len - item->cursorPos );
 					DC->setCVar( item->cvar, buff );
+				}
+				if ( item->type == ITEM_TYPE_DECIMALFIELD ) {
+					Item_DecimalField_CheckRange( item );
 				}
 				return qtrue;
 			}
@@ -2431,14 +2481,14 @@ qboolean Item_TextField_HandleKey( itemDef_t *item, int key ) {
 
 		if ( key == K_TAB || key == K_DOWNARROW || key == K_KP_DOWNARROW ) {
 			newItem = Menu_SetNextCursorItem( item->parent );
-			if ( newItem && ( newItem->type == ITEM_TYPE_EDITFIELD || newItem->type == ITEM_TYPE_NUMERICFIELD || newItem->type == ITEM_TYPE_UPREDITFIELD ) ) {
+			if ( newItem && ( newItem->type == ITEM_TYPE_EDITFIELD || newItem->type == ITEM_TYPE_NUMERICFIELD || newItem->type == ITEM_TYPE_UPREDITFIELD || newItem->type == ITEM_TYPE_DECIMALFIELD ) ) {
 				g_editItem = newItem;
 			}
 		}
 
 		if ( key == K_UPARROW || key == K_KP_UPARROW ) {
 			newItem = Menu_SetPrevCursorItem( item->parent );
-			if ( newItem && ( newItem->type == ITEM_TYPE_EDITFIELD || newItem->type == ITEM_TYPE_NUMERICFIELD || newItem->type == ITEM_TYPE_UPREDITFIELD ) ) {
+			if ( newItem && ( newItem->type == ITEM_TYPE_EDITFIELD || newItem->type == ITEM_TYPE_NUMERICFIELD || newItem->type == ITEM_TYPE_UPREDITFIELD || newItem->type == ITEM_TYPE_DECIMALFIELD ) ) {
 				g_editItem = newItem;
 			}
 		}
@@ -2574,10 +2624,6 @@ static void Scroll_Slider_ThumbFunc( void *p ) {
 void Item_StartCapture( itemDef_t *item, int key ) {
 	int flags;
 	switch ( item->type ) {
-	case ITEM_TYPE_EDITFIELD:
-	case ITEM_TYPE_NUMERICFIELD:
-	case ITEM_TYPE_UPREDITFIELD:
-
 	case ITEM_TYPE_LISTBOX:
 	{
 		flags = Item_ListBox_OverLB( item, DC->cursorx, DC->cursory );
@@ -3006,7 +3052,7 @@ void Menu_HandleKey( menuDef_t *menu, int key, qboolean down ) {
 				if ( Rect_ContainsPoint( Item_CorrectedTextRect( item ), DC->cursorx, DC->cursory ) ) {
 					Item_Action( item );
 				}
-			} else if ( item->type == ITEM_TYPE_EDITFIELD || item->type == ITEM_TYPE_NUMERICFIELD || item->type == ITEM_TYPE_UPREDITFIELD ) {
+			} else if ( item->type == ITEM_TYPE_EDITFIELD || item->type == ITEM_TYPE_NUMERICFIELD || item->type == ITEM_TYPE_UPREDITFIELD || item->type == ITEM_TYPE_DECIMALFIELD ) {
 				if ( Rect_ContainsPoint( &item->window.rect, DC->cursorx, DC->cursory ) ) {
 					editFieldDef_t *editPtr = Item_GetEditFieldDef( item );
 					if ( editPtr ) {
@@ -3029,7 +3075,7 @@ void Menu_HandleKey( menuDef_t *menu, int key, qboolean down ) {
 	case K_KP_ENTER:
 	case K_ENTER:
 		if ( item ) {
-			if ( item->type == ITEM_TYPE_EDITFIELD || item->type == ITEM_TYPE_NUMERICFIELD || item->type == ITEM_TYPE_UPREDITFIELD ) {
+			if ( item->type == ITEM_TYPE_EDITFIELD || item->type == ITEM_TYPE_NUMERICFIELD || item->type == ITEM_TYPE_UPREDITFIELD || item->type == ITEM_TYPE_DECIMALFIELD ) {
 				item->cursorPos = 0;
 				g_editingField = qtrue;
 				g_editItem = item;
@@ -3073,7 +3119,7 @@ void Item_SetTextExtents( itemDef_t *item, int *width, int *height, const char *
 
 		if ( item->type == ITEM_TYPE_OWNERDRAW && ( item->textalignment == ITEM_ALIGN_CENTER || item->textalignment == ITEM_ALIGN_RIGHT ) ) {
 			originalWidth += DC->ownerDrawWidth( item->window.ownerDraw, item->font, item->textscale );
-		} else if ( ( item->type == ITEM_TYPE_EDITFIELD || item->type == ITEM_TYPE_NUMERICFIELD || item->type == ITEM_TYPE_UPREDITFIELD )
+		} else if ( ( item->type == ITEM_TYPE_EDITFIELD || item->type == ITEM_TYPE_NUMERICFIELD || item->type == ITEM_TYPE_UPREDITFIELD || item->type == ITEM_TYPE_DECIMALFIELD )
 					&& item->textalignment == ITEM_ALIGN_CENTER && item->cvar ) {
 			char buff[256];
 			DC->getCVarString( item->cvar, buff, 256 );
@@ -3296,6 +3342,8 @@ void Item_TextField_Paint( itemDef_t *item ) {
 	char buff[1024];
 	vec4_t newColor, lowLight;
 	int offset;
+	int width, height;
+	float value;
 	menuDef_t *parent;
 	editFieldDef_t *editPtr = Item_GetEditFieldDef( item );
 
@@ -3308,8 +3356,20 @@ void Item_TextField_Paint( itemDef_t *item ) {
 	buff[0] = '\0';
 
 	if ( item->cvar ) {
-		DC->getCVarString( item->cvar, buff, sizeof( buff ) );
+		if ( item->type == ITEM_TYPE_DECIMALFIELD ) {
+			value = DC->getCVarValue( item->cvar );
+			_snprintf( buff, sizeof( buff ), "%.*f", 2, value );
+			DC->setCVar( item->cvar, buff );
+			Q_LocalizedFloatToString( value, buff, sizeof( buff ), 2, DC->getCVarValue( "cl_language" ) );
+		} else if ( item->type == ITEM_TYPE_NUMERICFIELD ) {
+			_snprintf( buff, sizeof( buff ), "%.*f", 0, DC->getCVarValue( item->cvar ) );
+			DC->setCVar( item->cvar, buff );
+		} else {
+			DC->getCVarString( item->cvar, buff, sizeof( buff ) );
+		}
 	}
+
+	Item_SetTextExtents( item, &width, &height, buff );
 
 	parent = item->parent;
 	if ( item->window.flags & WINDOW_HASFOCUS ) {
@@ -3421,7 +3481,7 @@ static bind_t g_bindings[] = {
 	{"messagemode",             -1,                 -1,     -1,     -1},
 	{"messagemode2",            -1,                 -1,     -1,     -1},
 	{"messagemode3",            -1,                 -1,     -1,     -1},
-	{"messagemode4",            -1,                 -1,     -1,     -1},
+	{"messagesquad",            -1,                 -1,     -1,     -1},
 	{"+activate",               -1,                 -1,     -1,     -1},
 	{"+reload",                 -1,                 -1,     -1,     -1},
 	{"help",                    K_F1,               -1,     -1,     -1},
@@ -4347,6 +4407,9 @@ void Item_Paint( itemDef_t *item ) {
 	case ITEM_TYPE_UPREDITFIELD:
 		Item_TextField_Paint( item );
 		break;
+	case ITEM_TYPE_DECIMALFIELD:
+		Item_TextField_Paint( item );
+		break;
 	case ITEM_TYPE_COMBO:
 		break;
 	case ITEM_TYPE_LISTBOX:
@@ -4607,10 +4670,12 @@ void Item_ValidateTypeData( itemDef_t *item, int handle ) {
 		item->typeData = UI_Alloc( sizeof( listBoxDef_t ) );
 		memset( item->typeData, 0, sizeof( listBoxDef_t ) );
 	} else if ( item->type == ITEM_TYPE_EDITFIELD || item->type == ITEM_TYPE_NUMERICFIELD || item->type == ITEM_TYPE_UPREDITFIELD
-				|| item->type == ITEM_TYPE_YESNO || item->type == ITEM_TYPE_BIND || item->type == ITEM_TYPE_SLIDER || item->type == ITEM_TYPE_TEXT ) {
+				|| item->type == ITEM_TYPE_YESNO || item->type == ITEM_TYPE_BIND || item->type == ITEM_TYPE_SLIDER || item->type == ITEM_TYPE_TEXT
+				|| item->type == ITEM_TYPE_DECIMALFIELD ) {
 		item->typeData = UI_Alloc( sizeof( editFieldDef_t ) );
 		memset( item->typeData, 0, sizeof( editFieldDef_t ) );
-		if ( item->type == ITEM_TYPE_EDITFIELD || item->type == ITEM_TYPE_NUMERICFIELD || item->type == ITEM_TYPE_UPREDITFIELD ) {
+		if ( item->type == ITEM_TYPE_EDITFIELD || item->type == ITEM_TYPE_NUMERICFIELD || item->type == ITEM_TYPE_UPREDITFIELD
+			 || item->type == ITEM_TYPE_DECIMALFIELD ) {
 			editFieldDef_t *editPtr = Item_GetEditFieldDef( item );
 			if ( !editPtr->maxPaintChars ) {
 				editPtr->maxPaintChars = MAX_EDITFIELD;

@@ -2965,14 +2965,16 @@ builtin_return:
 			ClearVector( top );
 			break;
 
+#ifdef SINGLEPLAYER
 		case OP_WaitTillMatch:
+#else
+		/* WaitTillMatch also steps over its count byte */
+		case OP_WaitTillMatch:
+			codePos++;
+#endif
 		case OP_WaitTill:
 		case OP_EndOn:
-#ifdef SINGLEPLAYER
 			RemoveRefToValue( top );
-#else
-			RemoveRefToValue( top->type, top->u );
-#endif
 			top--;
 			RemoveRefToValue( top );
 			top--;

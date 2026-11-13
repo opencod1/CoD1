@@ -682,11 +682,3 @@ qboolean NET_StringToAdr( const char *s, netadr_t *a ) {
 
 	return qtrue;
 }
-
-/*
-====================
-Netchan_SwapLong
-====================
-*/
-void Netchan_SwapLong( void ) {
-}

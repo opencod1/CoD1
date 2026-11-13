@@ -6,7 +6,6 @@
 /* an empty console cell is a space in color 7 */
 #define CON_TEXTSIZE            65536
 #define DEFAULT_CONSOLE_WIDTH   78
-#define MAX_EDIT_LINE           256
 #define CON_EMPTY_TEXT_CELL     0x0720
 #define CON_EMPTY_TEXT_PAIR     ( ( CON_EMPTY_TEXT_CELL << 16 ) | CON_EMPTY_TEXT_CELL )
 
@@ -47,45 +46,54 @@ int FastRound( float f ) {
 }
 
 void Con_MessageMode_f( void ) {
-	chat_playerNum         = -1;
-	chat_team          = 0;
+	chat_playerNum = -1;
+	chat_team      = qfalse;
+	chat_squad     = qfalse;
 	Field_Clear( &chatField );
-	chatField.charWidth    = 0.0f;
 	chatField.widthInPixels = 588;
-	chatField.charHeight   = 16.0f;
-	chatField.fixedWidth   = 0;
+	chatField.charWidth     = 0.0f;
+	chatField.charHeight    = 16.0f;
+	chatField.fixedWidth    = 0;
 	cls.keyCatchers ^= KEYCATCH_MESSAGE;
 }
 
 void Con_MessageMode2_f( void ) {
-	memset( chatField.buffer, 0, MAX_EDIT_LINE );
-	chatField.cursor       = 0;
-	chatField.scroll       = 0;
-	chatField.charWidth    = 0.0f;
-	chatField.fixedWidth   = 0;
-	chat_playerNum         = -1;
-	chat_team          = 1;
-	chatField.widthInChars = MAX_EDIT_LINE;
+	chat_playerNum = -1;
+	chat_team      = qtrue;
+	chat_squad     = qfalse;
+	Field_Clear( &chatField );
 	chatField.widthInPixels = 543;
-	chatField.charHeight   = 16.0f;
+	chatField.charWidth     = 0.0f;
+	chatField.charHeight    = 16.0f;
+	chatField.fixedWidth    = 0;
 	cls.keyCatchers ^= KEYCATCH_MESSAGE;
 }
 
 void Con_MessageMode3_f( void ) {
 	chat_playerNum = VM_Call( cgvm, CG_CROSSHAIR_PLAYER );
-	if ( chat_playerNum < 0 || chat_playerNum >= 64 ) {
+	if ( chat_playerNum < 0 || chat_playerNum >= MAX_CLIENTS ) {
 		chat_playerNum = -1;
 		return;
 	}
-	memset( chatField.buffer, 0, MAX_EDIT_LINE );
-	chatField.charWidth    = 0.0f;
-	chat_team          = 0;
-	chatField.cursor       = 0;
-	chatField.scroll       = 0;
-	chatField.widthInChars = MAX_EDIT_LINE;
+	chat_team  = qfalse;
+	chat_squad = qfalse;
+	Field_Clear( &chatField );
 	chatField.widthInPixels = 588;
-	chatField.charHeight   = 16.0f;
-	chatField.fixedWidth   = 0;
+	chatField.charWidth     = 0.0f;
+	chatField.charHeight    = 16.0f;
+	chatField.fixedWidth    = 0;
+	cls.keyCatchers ^= KEYCATCH_MESSAGE;
+}
+
+void Con_MessageSquad_f( void ) {
+	chat_playerNum = -1;
+	chat_team      = qfalse;
+	chat_squad     = qtrue;
+	Field_Clear( &chatField );
+	chatField.widthInPixels = 543;
+	chatField.charWidth     = 0.0f;
+	chatField.charHeight    = 16.0f;
+	chatField.fixedWidth    = 0;
 	cls.keyCatchers ^= KEYCATCH_MESSAGE;
 }
 
@@ -237,6 +245,39 @@ void Con_InitMessageWindow(
 	window->fadeout     = fadeOut;
 }
 
+/*
+================
+Con_JumpToDemoEnd_f
+
+Plays the demo through to the given number of bytes before its end
+================
+*/
+void Con_JumpToDemoEnd_f( void ) {
+	int bytesFromEnd;
+	int pos;
+
+	if ( !clc.demoplaying || !clc.demofile )
+		return;
+
+	if ( Cmd_Argc() >= 2 )
+		bytesFromEnd = atoi( Cmd_Argv( 1 ) );
+	else
+		bytesFromEnd = 0;
+
+	pos = FS_FTell( clc.demofile );
+	if ( FS_filelength( clc.demofile ) - bytesFromEnd < pos )
+		FS_Seek( clc.demofile, 0, FS_SEEK_SET );
+
+	while ( clc.demofile ) {
+		pos = FS_FTell( clc.demofile );
+		if ( FS_filelength( clc.demofile ) - pos < bytesFromEnd )
+			break;
+		CL_ReadDemoMessage();
+		cl.serverTime = cl.snap.serverTime;
+		cls.realtime  = cl.snap.serverTime - cl.serverTimeDelta;
+	}
+}
+
 void Con_Init( void ) {
 	int fieldWidthPixels;
 	int i;
@@ -267,16 +308,19 @@ void Con_Init( void ) {
 	Cmd_AddCommand( "messagemode", Con_MessageMode_f );
 	Cmd_AddCommand( "messagemode2", Con_MessageMode2_f );
 	Cmd_AddCommand( "messagemode3", Con_MessageMode3_f );
+	Cmd_AddCommand( "messagesquad", Con_MessageSquad_f );
 	Cmd_AddCommand( "clear", Con_Clear_f );
 	Cmd_AddCommand( "condump", Con_Dump_f );
+	Cmd_AddCommand( "jumptodemoend", Con_JumpToDemoEnd_f );
 }
 
 void Con_UpdateMessageWindowLine( MessageWindow *window, int extra, int duration ) {
 	int i;
 	int j;
+	int lineTime;
 
-	window->times[window->current_line]    = cl.serverTime;
-	window->endTimes[window->current_line] = cl.serverTime + duration;
+	window->times[window->current_line]    = Sys_Milliseconds();
+	window->endTimes[window->current_line] = Sys_Milliseconds() + duration;
 	window->lines[window->current_line]    = con.current;
 
 	if ( !extra )
@@ -288,9 +332,10 @@ void Con_UpdateMessageWindowLine( MessageWindow *window, int extra, int duration
 
 	for ( i = 0; i < window->activeLines; i++ ) {
 		j = ( window->current_line + i ) % window->count;
-		if ( window->endTimes[j] - window->fadeout > cl.serverTime ) {
-			window->times[j]    += cl.serverTime + window->fadeout - window->endTimes[j];
-			window->endTimes[j]  = cl.serverTime + window->fadeout;
+		if ( window->endTimes[j] - window->fadeout > Sys_Milliseconds() ) {
+			lineTime = window->endTimes[j] - window->times[j];
+			window->times[j]    = window->fadeout - lineTime + Sys_Milliseconds();
+			window->endTimes[j] = window->fadeout + Sys_Milliseconds();
 		}
 	}
 }
@@ -593,8 +638,6 @@ void Con_DrawMessageWindowBottomUp( MessageWindow *window, int charset,
 	int    slot;
 	int    line;
 	int    idx;
-	int    startTime;
-	int    endTime;
 	int    lineHeight;
 	float  alphaOut;
 	int    elapsed;
@@ -603,15 +646,14 @@ void Con_DrawMessageWindowBottomUp( MessageWindow *window, int charset,
 
 	/* age out expired lines and accumulate the scroll-in offset */
 	for ( slot = window->current_line; slot < window->current_line + window->count; slot++ ) {
-		idx       = slot % window->count;
-		startTime = window->times[idx];
-		if ( !startTime )
+		idx = slot % window->count;
+		if ( !window->times[idx] )
 			continue;
 
-		if ( startTime > cl.serverTime )
+		if ( window->times[idx] > Sys_Milliseconds() )
 			window->times[idx] = 0;
 		else {
-			elapsed = cl.serverTime - startTime;
+			elapsed = Sys_Milliseconds() - window->times[idx];
 			if ( elapsed < window->scrolltime )
 				yStart += FastRound( (float)( ( 1.0f - (float)elapsed / window->scrolltime ) * lineHeight ) );
 		}
@@ -619,22 +661,20 @@ void Con_DrawMessageWindowBottomUp( MessageWindow *window, int charset,
 
 	/* draw the surviving lines from the bottom up */
 	for ( line = window->current_line + window->count - 1; line >= window->current_line; line-- ) {
-		idx       = line % window->count;
-		startTime = window->times[idx];
-		if ( !startTime )
+		idx = line % window->count;
+		if ( !window->times[idx] )
 			continue;
 
-		endTime = window->endTimes[idx];
-		if ( cl.serverTime - endTime >= 0 ) {
+		if ( Sys_Milliseconds() - window->endTimes[idx] >= 0 ) {
 			window->times[idx] = 0;
 			continue;
 		}
 
-		elapsed = cl.serverTime - startTime;
+		elapsed = Sys_Milliseconds() - window->times[idx];
 		if ( elapsed < window->fadein )
 			alphaOut = (float)( (double)elapsed * alpha / window->fadein );
-		else if ( endTime - cl.serverTime < window->fadeout )
-			alphaOut = (float)( (double)( endTime - cl.serverTime ) * alpha / window->fadeout );
+		else if ( window->endTimes[idx] - Sys_Milliseconds() < window->fadeout )
+			alphaOut = (float)( (double)( window->endTimes[idx] - Sys_Milliseconds() ) * alpha / window->fadeout );
 		else
 			alphaOut = alpha;
 
@@ -657,18 +697,15 @@ void Con_DrawMessageWindow(
 	int   slotIdx;
 	int   y;
 	int   savedY;
-	int   startTime;
-	int   endTime;
 	short *textPtr;
 	int   scanIdx;
-	int   scanTime;
-	int   scrollDelta;
+	int   msec;
 	float colorAlpha;
 
 	savedY = 0;
 
 
-	if ( cl.snap.ps.pm_type != 5 && ( cls.keyCatchers & ( KEYCATCH_UI | KEYCATCH_CGAME ) ) != 0 )
+	if ( cl.snap.ps.pm_type != PM_INTERMISSION && ( cls.keyCatchers & ( KEYCATCH_UI | KEYCATCH_CGAME ) ) != 0 )
 		return;
 
 	switch ( orientation ) {
@@ -692,42 +729,40 @@ void Con_DrawMessageWindow(
 		y = yStart - 12;
 
 	for ( slot = window->current_line; slot < window->current_line + window->count; slot++ ) {
-		slotIdx   = slot % window->count;
-		startTime = window->times[slotIdx];
-		if ( !startTime )
+		slotIdx = slot % window->count;
+		if ( !window->times[slotIdx] )
 			continue;
 
-		if ( startTime > cl.serverTime ) {
+		if ( window->times[slotIdx] > Sys_Milliseconds() ) {
 			window->times[slotIdx] = 0;
 			continue;
 		}
 
-		endTime = window->endTimes[slotIdx];
-		if ( cl.serverTime > endTime ) {
-			scrollDelta = endTime + window->scrolltime - cl.serverTime;
-			if ( scrollDelta > 0 ) {
+		if ( Sys_Milliseconds() > window->endTimes[slotIdx] ) {
+			msec = window->endTimes[slotIdx] + window->scrolltime - Sys_Milliseconds();
+			if ( msec > 0 ) {
 				if ( upward )
-					y -= FastRound( (float)( scrollDelta ) / window->scrolltime * 12.0f );
+					y -= FastRound( (float)( msec ) / window->scrolltime * 12.0f );
 				else
-					y += FastRound( (float)( scrollDelta ) / window->scrolltime * 12.0f );
+					y += FastRound( (float)( msec ) / window->scrolltime * 12.0f );
 			}
 			continue;
 		}
 
 
 		colorAlpha = alpha;
-		if ( cl.serverTime - startTime < window->fadein )
-			colorAlpha = (float)( cl.serverTime - startTime ) / window->fadein * alpha;
-		else if ( endTime - cl.serverTime < window->fadeout )
-			colorAlpha = (float)( endTime - cl.serverTime ) / window->fadeout * alpha;
+		if ( Sys_Milliseconds() - window->times[slotIdx] < window->fadein )
+			colorAlpha = (float)( Sys_Milliseconds() - window->times[slotIdx] ) / window->fadein * alpha;
+		else if ( window->endTimes[slotIdx] - Sys_Milliseconds() < window->fadeout )
+			colorAlpha = (float)( window->endTimes[slotIdx] - Sys_Milliseconds() ) / window->fadeout * alpha;
 
-		textPtr = &con.text[con.linewidth * ( window->lines[slotIdx] % con.totallines )];
+		textPtr = &con.text[con.linewidth * ( window->lines[slot % window->count] % con.totallines )];
 
 		if ( upward ) {
 			if ( !groupCount ) {
-				scanTime = window->times[slot % window->count];
+				msec = window->times[slot % window->count];
 				for ( scanIdx = slot + 1; scanIdx < window->current_line + window->count; scanIdx++ ) {
-					if ( window->times[scanIdx % window->count] != scanTime )
+					if ( window->times[scanIdx % window->count] != msec )
 						break;
 					groupCount++;
 				}
@@ -769,13 +804,17 @@ void Con_DrawSay( int y ) {
 		if ( chat_team ) {
 			text = va( "%s:", SEH_SafeTranslateString( "EXE_SAYTEAM" ) );
 			re_Text_Paint( 8.0f, (float)( y + 16 ), 0, 1.0f / 3.0f, textColor, text, 0, 0, 3 );
-			textWidth = re.Text_Width( text, 0, 1.0f / 3.0f, 0.0f, 0 );
+			textWidth = re.Text_Width( text, 0, 1.0f / 3.0f, 0.0f, 0 ) + 8;
+		} else if ( chat_squad ) {
+			text = va( "%s:", SEH_SafeTranslateString( "PATCH_1_5_SAYSQUAD" ) );
+			re_Text_Paint( 8.0f, (float)( y + 16 ), 0, 1.0f / 3.0f, textColor, text, 0, 0, 3 );
+			textWidth = re.Text_Width( text, 0, 1.0f / 3.0f, 0.0f, 0 ) + 8;
 		} else {
 			text = va( "%s:", SEH_SafeTranslateString( "EXE_SAY" ) );
 			re_Text_Paint( 8.0f, (float)( y + 16 ), 0, 1.0f / 3.0f, textColor, text, 0, 0, 3 );
-			textWidth = re.Text_Width( text, 0, 1.0f / 3.0f, 0.0f, 0 );
+			textWidth = re.Text_Width( text, 0, 1.0f / 3.0f, 0.0f, 0 ) + 8;
 		}
-		Field_Draw( &chatField, textWidth + 8, y, 1 );
+		Field_Draw( &chatField, textWidth, y, 1 );
 	}
 }
 

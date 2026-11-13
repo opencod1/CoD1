@@ -214,7 +214,11 @@ typedef enum cvarFlags_e {
 enum {
 	MAX_CVAR_VALUE_STRING = 0x100,
 	MAX_CVAR_NAME_LENGTH  = 0x40,
+#ifdef SINGLEPLAYER
 	MAX_CVARS             = 0x400,
+#else
+	MAX_CVARS             = 0x800,
+#endif
 };
 
 // the modules that run in the virtual machine can't access the cvar_t directly,

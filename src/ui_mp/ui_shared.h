@@ -22,6 +22,7 @@
 #define ITEM_TYPE_BIND              13  // multiple list setting, enumerated
 #define ITEM_TYPE_MENUMODEL         14  // special menu model
 #define ITEM_TYPE_UPREDITFIELD      15  // editable text, forced to upper case
+#define ITEM_TYPE_DECIMALFIELD      16  // editable text, associated with a cvar, allows a decimal point
 
 #define ITEM_ALIGN_LEFT             0   // left alignment
 #define ITEM_ALIGN_CENTER           1   // center alignment
@@ -618,6 +619,8 @@ int         Q_strncmp( const char *s1, const char *s2, int n );
 void        Q_strncpyz( char *dest, const char *src, int destsize );
 void        Q_strcat( char *dest, int size, const char *src );
 qboolean    Q_isnumeric( int c );
+char        Q_GetDecimalDelimiter( int language );
+void        Q_LocalizedFloatToString( float f, char *buffer, unsigned int maxlen, int numDecimalPlaces, int language );
 void        Com_StripExtension( const char *in, char *out );
 char        *va( const char *format, ... );
 void        Com_Error( int level, const char *fmt, ... );

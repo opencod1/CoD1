@@ -42,6 +42,10 @@ int trap_Milliseconds( void ) {
 	return syscall( CG_MILLISECONDS );
 }
 
+const char *trap_DateTimeStamp( void ) {
+	return (const char *)syscall( CG_DATETIMESTAMP );
+}
+
 void trap_Cvar_Register( vmCvar_t *cvar, const char *var_name, const char *value, int flags ) {
 	syscall( CG_CVAR_REGISTER, cvar, var_name, value, flags );
 }
@@ -975,4 +979,8 @@ void trap_SetViewAngles( const vec3_t angles ) {
 
 void trap_SyncTimes( void ) {
 	syscall( CG_SYNCTIMES );
+}
+
+void trap_ExecuteString( const char *text ) {
+	syscall( CG_EXECUTESTRING, text );
 }

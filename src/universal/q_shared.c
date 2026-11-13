@@ -885,7 +885,12 @@ void Info_SetValueForKey( char *s, const char *key, const char *value ) {
 	int i, j;
 
 	if ( strlen( s ) >= MAX_INFO_STRING ) {
+#ifdef SINGLEPLAYER
 		Com_Error( ERR_DROP, "\x15" "Info_SetValueForKey: oversize infostring" );
+#else
+		Com_Printf( "\x15" "Info_SetValueForKey: oversize infostring" );
+		return;
+#endif
 	}
 
 	j = 0;
@@ -901,16 +906,31 @@ void Info_SetValueForKey( char *s, const char *key, const char *value ) {
 	cleanValue[j] = 0;
 
 	if ( strchr( key, '\\' ) ) {
+#ifdef SINGLEPLAYER
 		Com_Error( ERR_DROP, "\x15" "Can't use keys with a \\\nkey: '%s'\nvalue: '%s'",
 				   key, value );
+#else
+		Com_Printf( "\x15" "Can't use keys with a \\\nkey: '%s'\nvalue: '%s'", key, value );
+		return;
+#endif
 	}
 	if ( strchr( key, ';' ) ) {
+#ifdef SINGLEPLAYER
 		Com_Error( ERR_DROP, "\x15" "Can't use keys with a semicolon\nkey: '%s'\nvalue: '%s'",
 				   key, value );
+#else
+		Com_Printf( "\x15" "Can't use keys with a semicolon\nkey: '%s'\nvalue: '%s'", key, value );
+		return;
+#endif
 	}
 	if ( strchr( key, '\"' ) ) {
+#ifdef SINGLEPLAYER
 		Com_Error( ERR_DROP, "\x15" "Can't use keys with a \"\nkey: '%s'\nvalue: '%s'",
 				   key, value );
+#else
+		Com_Printf( "\x15" "Can't use keys with a \"\nkey: '%s'\nvalue: '%s'", key, value );
+		return;
+#endif
 	}
 
 	Info_RemoveKey( s, key );
@@ -918,12 +938,25 @@ void Info_SetValueForKey( char *s, const char *key, const char *value ) {
 		return;
 	}
 
+#ifdef SINGLEPLAYER
 	Com_sprintf( newi, sizeof( newi ), "\\%s\\%s", key, cleanValue );
+#else
+	if ( Com_sprintf( newi, sizeof( newi ), "\\%s\\%s", key, cleanValue ) <= 0 ) {
+		Com_Printf( "\x15" "Server info buffer length exceeded, not including key/value pair in response\n" );
+		return;
+	}
+#endif
 
 	if ( strlen( newi ) + strlen( s ) > MAX_INFO_STRING ) {
+#ifdef SINGLEPLAYER
 		Com_Error( ERR_DROP,
 				   "\x15" "Info string length exceeded\nkey: '%s'\nvalue: '%s'\nInfo string:\n%s\n",
 				   key, value, s );
+#else
+		Com_Printf( "\x15" "Info string length exceeded\nkey: '%s'\nvalue: '%s'\nInfo string:\n%s\n",
+					key, value, s );
+		return;
+#endif
 	}
 
 	strcat( s, newi );
@@ -942,7 +975,12 @@ void Info_SetValueForKey_Big( char *s, const char *key, const char *value ) {
 	int i, j;
 
 	if ( strlen( s ) >= BIG_INFO_STRING ) {
+#ifdef SINGLEPLAYER
 		Com_Error( ERR_DROP, "\x15" "Info_SetValueForKey: oversize infostring" );
+#else
+		Com_Printf( "\x15" "Info_SetValueForKey: oversize infostring" );
+		return;
+#endif
 	}
 
 	j = 0;
@@ -958,16 +996,31 @@ void Info_SetValueForKey_Big( char *s, const char *key, const char *value ) {
 	cleanValue[j] = 0;
 
 	if ( strchr( key, '\\' ) ) {
+#ifdef SINGLEPLAYER
 		Com_Error( ERR_DROP, "\x15" "Can't use keys with a \\\nkey: '%s'\nvalue: '%s'",
 				   key, value );
+#else
+		Com_Printf( "\x15" "Can't use keys with a \\\nkey: '%s'\nvalue: '%s'", key, value );
+		return;
+#endif
 	}
 	if ( strchr( key, ';' ) ) {
+#ifdef SINGLEPLAYER
 		Com_Error( ERR_DROP, "\x15" "Can't use keys with a semicolon\nkey: '%s'\nvalue: '%s'",
 				   key, value );
+#else
+		Com_Printf( "\x15" "Can't use keys with a semicolon\nkey: '%s'\nvalue: '%s'", key, value );
+		return;
+#endif
 	}
 	if ( strchr( key, '\"' ) ) {
+#ifdef SINGLEPLAYER
 		Com_Error( ERR_DROP, "\x15" "Can't use keys with a \"\nkey: '%s'\nvalue: '%s'",
 				   key, value );
+#else
+		Com_Printf( "\x15" "Can't use keys with a \"\nkey: '%s'\nvalue: '%s'", key, value );
+		return;
+#endif
 	}
 
 	Info_RemoveKey_Big( s, key );
@@ -975,12 +1028,25 @@ void Info_SetValueForKey_Big( char *s, const char *key, const char *value ) {
 		return;
 	}
 
+#ifdef SINGLEPLAYER
 	Com_sprintf( newi, sizeof( newi ), "\\%s\\%s", key, cleanValue );
+#else
+	if ( Com_sprintf( newi, sizeof( newi ), "\\%s\\%s", key, cleanValue ) <= 0 ) {
+		Com_Printf( "\x15" "Server info buffer length exceeded, not including key/value pair in response\n" );
+		return;
+	}
+#endif
 
 	if ( strlen( newi ) + strlen( s ) > BIG_INFO_STRING ) {
+#ifdef SINGLEPLAYER
 		Com_Error( ERR_DROP,
 				   "\x15" "BIG Info string length exceeded\nkey: '%s'\nvalue: '%s'\nInfo string:\n%s\n",
 				   key, value, s );
+#else
+		Com_Printf( "\x15" "BIG Info string length exceeded\nkey: '%s'\nvalue: '%s'\nInfo string:\n%s\n",
+					key, value, s );
+		return;
+#endif
 	}
 
 	strcat( s, newi );
@@ -1136,3 +1202,41 @@ void OrientationDirFromWorldDir( const orientation_t *orient, const float *world
 	out[1] = orient->axis[1][2] * worldDir[2] + orient->axis[1][0] * worldDir[0] + orient->axis[1][1] * worldDir[1];
 	out[2] = orient->axis[2][2] * worldDir[2] + orient->axis[2][0] * worldDir[0] + orient->axis[2][1] * worldDir[1];
 }
+#ifndef SINGLEPLAYER
+/*
+=================
+Q_GetDecimalDelimiter
+
+French, German, Italian, Spanish, Russian and Polish write a decimal comma
+=================
+*/
+char Q_GetDecimalDelimiter( int language ) {
+	if ( language == 1 || language == 2 || language == 3 || language == 4 || language == 6 || language == 7 ) {
+		return ',';
+	}
+	return '.';
+}
+
+/*
+=================
+Q_LocalizedFloatToString
+=================
+*/
+void Q_LocalizedFloatToString( float f, char *buffer, unsigned int maxlen, int numDecimalPlaces, int language ) {
+	unsigned int i;
+	char delimiter;
+
+	_snprintf( buffer, maxlen - 1, "%.*f", numDecimalPlaces, f );
+	buffer[maxlen - 1] = 0;
+
+	delimiter = Q_GetDecimalDelimiter( language );
+	if ( delimiter != '.' ) {
+		for ( i = 0; i < maxlen; i++ ) {
+			if ( buffer[i] == '.' ) {
+				buffer[i] = delimiter;
+				return;
+			}
+		}
+	}
+}
+#endif

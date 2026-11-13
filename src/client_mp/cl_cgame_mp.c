@@ -454,6 +454,8 @@ int CL_CgameSystemCalls( int *args ) {
 			return 0;
 		case CG_MILLISECONDS:
 			return Sys_Milliseconds();
+		case CG_DATETIMESTAMP:
+			return (int)Sys_DateTimeStamp();
 		case CG_CVAR_REGISTER:
 			Cvar_Register( (vmCvar_t *)args[1], (const char *)args[2], (const char *)args[3], args[4] );
 			return 0;
@@ -1185,6 +1187,9 @@ int CL_CgameSystemCalls( int *args ) {
 			if ( cls.state == CA_ACTIVE )
 				CL_FirstSnapshot();
 			return 0;
+		case CG_EXECUTESTRING:
+			Cmd_ExecuteString( (const char *)args[1] );
+			return 0;
 		default:
 			Com_Error( ERR_DROP, "\x15" "Bad cgame system trap: %i", *args );
 	}
@@ -1365,6 +1370,11 @@ void CL_AdjustTimeDelta( void ) {
 			if ( deltaDelta < 0 ) {
 				deltaDelta = 0;
 			}
+			if ( !frameTime ) {
+				cl.serverTimeDelta = newDelta;
+				cl.oldServerTime = cl.snap.serverTime;
+				cl.serverTime = cl.snap.serverTime;
+			}
 		}
 	} else {
 		deltaDelta = -deltaDelta;
@@ -1475,6 +1485,8 @@ void CL_UpdateTimeDemo( void ) {
 }
 
 void CL_SetCGameTime( void ) {
+	int tn;
+
 	if ( cls.state != CA_ACTIVE ) {
 		if ( cls.state != CA_PRIMED ) {
 			return;
@@ -1515,7 +1527,14 @@ void CL_SetCGameTime( void ) {
 
 	if ( clc.demoplaying && cl_freezeDemo->integer ) {
 	} else {
-		cl.serverTime = cls.realtime + cl.serverTimeDelta;
+		tn = cl_timeNudge->integer;
+		if ( tn < -30 ) {
+			tn = -30;
+		} else if ( tn > 30 ) {
+			tn = 30;
+		}
+
+		cl.serverTime = cls.realtime + cl.serverTimeDelta - tn;
 
 		if ( cl.serverTime < cl.oldServerTime ) {
 			cl.serverTime = cl.oldServerTime;
@@ -1640,14 +1659,6 @@ void CL_UpdateColor( void ) {
 	CL_UpdateColorInternal( "g_TeamColor_Allies", cl.color_allies );
 	CL_UpdateColorInternal( "g_TeamColor_Axis", cl.color_axis );
 	RB_UpdateColor( cl.color_allies, cl.color_axis );
-}
-
-/*
-====================
-CL_SwapCinLong
-====================
-*/
-void CL_SwapCinLong( void ) {
 }
 
 void CL_GetGameState( gameState_t *gs ) {

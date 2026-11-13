@@ -71,6 +71,21 @@ qboolean OnSameTeam( gentity_t *ent1, gentity_t *ent2 ) {
 
 
 /*
+==============
+InSameSquad
+==============
+*/
+qboolean InSameSquad( gentity_t *ent1, gentity_t *ent2 ) {
+	if ( !OnSameTeam( ent1, ent2 ) ) {
+		return qfalse;
+	} else if ( !ent1->client->sess.squad ) {
+		return qfalse;
+	} else {
+		return ent1->client->sess.squad == ent2->client->sess.squad;
+	}
+}
+
+/*
 ===========
 Team_GetLocation
 

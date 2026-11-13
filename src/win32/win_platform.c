@@ -24,6 +24,23 @@ int Sys_Milliseconds( void ) {
 	return sys_curtime;
 }
 
+#ifndef SINGLEPLAYER
+/*
+================
+Sys_DateTimeStamp
+
+"yyyyMMdd-HHmmss" in local time, for screenshot and demo names
+================
+*/
+const char *Sys_DateTimeStamp( void ) {
+	static char stamp[16];
+
+	GetDateFormatA( LOCALE_SYSTEM_DEFAULT, 0, NULL, "yyyyMMdd-", stamp, 10 );
+	GetTimeFormatA( LOCALE_SYSTEM_DEFAULT, 0, NULL, "HHmmss", stamp + 9, 7 );
+	return stamp;
+}
+#endif
+
 int tmp;   /* for fastftol */
 
 int fastftol( float f ) {

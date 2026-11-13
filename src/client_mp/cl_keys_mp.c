@@ -5,6 +5,7 @@
 #include "../qcommon/pb_engine.h"
 #include "../universal/com_sndalias.h"
 int chat_playerNum;
+qboolean chat_squad;
 
 /* field completion state */
 char shortestMatch[MAX_TOKEN_CHARS];
@@ -625,6 +626,9 @@ void Message_Key( int key ) {
 			if ( chat_playerNum != -1 ) {
 				Com_sprintf( buffer, sizeof( buffer ), "tell %i \"" "\x15" "%s\"\n",
 							 chat_playerNum, chatField.buffer );
+			} else if ( chat_squad ) {
+				Com_sprintf( buffer, sizeof( buffer ), "say_squad" "\"" "\x15" "%s\"\n",
+							 chatField.buffer );
 			} else if ( chat_team ) {
 				Com_sprintf( buffer, sizeof( buffer ), "say_team \"" "\x15" "%s\"\n",
 							 chatField.buffer );
@@ -901,6 +905,7 @@ void CL_KeyEvent( int key, int down, unsigned time ) {
 	char *kb;
 	char cmd[1024];
 	qboolean bypassMenu = qfalse;
+	qboolean allowConsole;
 
 	keys[key].down = down;
 
@@ -955,7 +960,10 @@ void CL_KeyEvent( int key, int down, unsigned time ) {
 	}
 
 	if ( key == '`' || key == '~' ) {
-		if ( down ) {
+		/* a server can lock its clients out of the console; it can always be closed */
+		allowConsole = ( cls.keyCatchers & KEYCATCH_CONSOLE ) || com_sv_running->integer
+		               || !sv_disableClientConsole->integer;
+		if ( down && allowConsole ) {
 			Con_ToggleConsole_f();
 		}
 		return;
@@ -1003,6 +1011,9 @@ void CL_KeyEvent( int key, int down, unsigned time ) {
 			case CA_CONNECTED:
 				/* escape cancels a connection attempt */
 				CL_Disconnect( qtrue );
+				if ( com_sv_running->integer ) {
+					Cvar_Set( "sv_killserver", "1" );
+				}
 				break;
 			default:
 				if ( uivm ) {

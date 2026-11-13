@@ -1489,30 +1489,3 @@ int XModelGetStaticBounds( const XModel *model, const float *axis, float *mins,
 	}
 	return 1;
 }
-#ifndef SINGLEPLAYER
-
-/*
-====================
-XModel_SwapShort
-====================
-*/
-void XModel_SwapShort( void ) {
-}
-
-/*
-====================
-XModel_SwapLong
-====================
-*/
-void XModel_SwapLong( void ) {
-}
-
-/*
-====================
-XModel_SwapFloat
-====================
-*/
-float XModel_SwapFloat( float f ) {
-	return f;
-}
-#endif

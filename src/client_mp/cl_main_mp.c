@@ -43,6 +43,8 @@ cvar_t *cl_forceavidemo;
 cvar_t *cl_freelook;
 cvar_t *cl_freezeDemo;
 cvar_t *cl_ingame;
+cvar_t *cl_wwwDownload;
+cvar_t *cl_executeString;           /* run once in CL_Frame, then cleared */
 cvar_t *cl_mouseAccel;
 cvar_t *cl_noprint;
 cvar_t *cl_sensitivity;
@@ -52,6 +54,7 @@ cvar_t *cl_trn;
 cvar_t *cl_showTimeDelta;
 cvar_t *cl_showMouseRate;
 cvar_t *cl_shownuments;
+cvar_t *cl_timeNudge;
 cvar_t *cl_timeout;
 cvar_t *cl_updateavailable;
 cvar_t *cl_updatefiles;
@@ -91,7 +94,7 @@ void CL_ServerInfoPacket( netadr_t from, msg_t *msg, int time );
 #define MAX_VIDEO_HANDLES   16
 #define RETRANSMIT_TIMEOUT  3000
 
-#define PROTOCOL_VERSION    5
+#define PROTOCOL_VERSION    6
 
 /* demo files carry their own version in the extension */
 #define DEMO_PROTOCOL_VERSION   2
@@ -362,7 +365,7 @@ void CL_ReadDemoMessage( void ) {
 		return;
 	}
 
-	clc.lastPacketTime = cls.realtime;
+	clc.lastPacketTime = cls.realRealtime;
 	msg.readcount = 0;
 	clc.reliableAcknowledge = MSG_ReadLong( &msg );
 	if ( clc.reliableAcknowledge < clc.reliableSequence - 64 ) {
@@ -479,19 +482,36 @@ void CL_ClearState( void ) {
 	memset( &cl, 0, sizeof( cl ) );
 }
 
+/*
+=====================
+CL_ClearStaticDownload
+
+Clears the download state kept in cls; reset cls.wwwDlDisconnected first
+=====================
+*/
+void CL_ClearStaticDownload( void ) {
+	cls.downloadRestart = qfalse;
+	cls.downloadTempName[0] = 0;
+	cls.downloadName[0] = 0;
+	cls.originalDownloadName[0] = 0;
+}
+
 void CL_Disconnect( qboolean showMainMenu ) {
 	if ( com_cl_running ) {
 		if ( com_cl_running->integer ) {
 			Cvar_Set( "r_uiFullScreen", "1" );
 			if ( clc.demorecording )
 				CL_StopRecord_f();
-			if ( clc.download ) {
-				FS_FCloseFile( clc.download );
-				clc.download = 0;
+			if ( !cls.wwwDlDisconnected ) {
+				/* stop the download, unless a www download goes on without the server */
+				if ( clc.download ) {
+					FS_FCloseFile( clc.download );
+					clc.download = 0;
+				}
+				cls.downloadName[0] = 0;
+				cls.downloadTempName[0] = 0;
+				Cvar_Set( "cl_downloadName", "" );
 			}
-			clc.downloadName[0] = 0;
-			clc.downloadTempName[0] = 0;
-			Cvar_Set( "cl_downloadName", "" );
 			autoupdateStarted = 0;
 			autoupdateFilename[0] = 0;
 			if ( clc.demofile ) {
@@ -513,7 +533,14 @@ void CL_Disconnect( qboolean showMainMenu ) {
 
 			memset( &clc, 0, sizeof( clc ) );
 
+			if ( !cls.wwwDlDisconnected )
+				CL_ClearStaticDownload();
+
 			cls.state = CA_DISCONNECTED;
+
+			/* the next server says again whether its clients get a console */
+			Cvar_Set( "sv_disableClientConsole", "0" );
+
 			cl_connectedToPureServer = 0;
 			fs_checksumFeed = 0;
 		}
@@ -661,6 +688,7 @@ void CL_Connect_f( void ) {
 	if ( !NET_StringToAdr( cls.servername, (netadr_t *) clc.serverAddress ) ) {
 		Com_Printf( "Bad server address\n" );
 		cls.state = CA_DISCONNECTED;
+		Cvar_Set( "ui_dl_running", "0" );
 		return;
 	}
 	if ( !( (netadr_t *) clc.serverAddress )->port ) {
@@ -947,20 +975,36 @@ void CL_Clientinfo_f( void ) {
 }
 
 void CL_DownloadsComplete( void ) {
+	Cvar_Set( "ui_dl_running", "0" );
+
 	if ( autoupdateStarted ) {
 		if ( strlen( autoupdateFilename ) > 4 ) {
 			char *fn = va( "%s/%s", FS_ShiftStr( "ni]Zm^l", 7 ), autoupdateFilename );
+			/* the process spawn exits or drops, so clear a disconnected download first */
+			if ( cls.wwwDlDisconnected ) {
+				cls.wwwDlDisconnected = qfalse;
+				CL_ClearStaticDownload();
+			}
 			Sys_StartProcess( fn, 1 );
 		}
 		autoupdateStarted = 0;
-		CL_Disconnect( qtrue );
+		if ( !cls.wwwDlDisconnected ) {
+			CL_Disconnect( qtrue );
+		}
+		cls.wwwDlDisconnected = qfalse;
+		CL_ClearStaticDownload();
 		return;
 	}
 
-	if ( clc.downloadRestart ) {
-		clc.downloadRestart = 0;
+	if ( cls.downloadRestart ) {
+		cls.downloadRestart = 0;
 		FS_Restart( clc.checksumFeed );
-		CL_AddReliableCommand( "donedl" );
+		if ( !cls.wwwDlDisconnected ) {
+			/* ask the server for a new gamestate */
+			CL_AddReliableCommand( "donedl" );
+		}
+		cls.wwwDlDisconnected = qfalse;
+		CL_ClearStaticDownload();
 		return;
 	}
 
@@ -993,9 +1037,9 @@ void CL_BeginDownload( const char *localName, const char *remoteName ) {
 		localName,
 		remoteName );
 
-	strncpy( clc.downloadName, localName, sizeof( clc.downloadName ) - 1 );
-	clc.downloadName[sizeof( clc.downloadName ) - 1] = 0;
-	Com_sprintf( clc.downloadTempName, sizeof( clc.downloadTempName ), "%s.tmp", localName );
+	strncpy( cls.downloadName, localName, sizeof( cls.downloadName ) - 1 );
+	cls.downloadName[sizeof( cls.downloadName ) - 1] = 0;
+	Com_sprintf( cls.downloadTempName, sizeof( cls.downloadTempName ), "%s.tmp", localName );
 
 	Cvar_Set( "cl_downloadName", remoteName );
 	Cvar_Set( "cl_downloadSize", "0" );
@@ -1034,7 +1078,7 @@ void CL_NextDownload( void ) {
 		}
 		CL_BeginDownload( localName, remoteName );
 
-		clc.downloadRestart = 1;
+		cls.downloadRestart = 1;
 
 		memmove( (char *)clc.downloadList, s, strlen( s ) + 1 );
 
@@ -1047,6 +1091,12 @@ void CL_NextDownload( void ) {
 void CL_InitDownloads( void ) {
 	char missingfiles[1024];
 	char *dir = FS_ShiftStr( "ni]Zm^l", 7 );
+
+	/* a new gamestate ends any www download */
+	clc.wwwDlInProgress = qfalse;
+	clc.wwwDlAborting = qfalse;
+	cls.wwwDlDisconnected = qfalse;
+	CL_ClearStaticDownload();
 
 	if ( autoupdateStarted
 		 && NET_CompareAdr( cls.autoupdateServer,
@@ -1097,11 +1147,11 @@ void CL_CheckForResend( void ) {
 	if ( cls.state != CA_CONNECTING && cls.state != CA_CHALLENGING ) {
 		return;
 	}
-	if ( cls.realtime - clc.connectTime < 3000 ) {
+	if ( cls.realRealtime - clc.connectTime < 3000 ) {
 		return;
 	}
 
-	clc.connectTime = cls.realtime;
+	clc.connectTime = cls.realRealtime;
 	clc.connectPacketCount++;
 
 	switch ( cls.state ) {
@@ -1202,8 +1252,18 @@ void CL_DisconnectPacket( netadr_t from ) {
 		return;
 	}
 
-	if ( cls.realtime - clc.lastPacketTime >= 3000 ) {
+	/* a packet within the last three seconds: it might be a malicious spoof */
+	if ( cls.realRealtime - clc.lastPacketTime < 3000 ) {
+		return;
+	}
+
+	if ( !cls.wwwDlDisconnected ) {
 		Com_Error( ERR_DROP, "EXE_SERVER_DISCONNECTED" );
+		CL_Disconnect( qtrue );
+	} else {
+		/* a disconnected www download keeps the download screen up */
+		CL_Disconnect( qfalse );
+		Cvar_Set( "ui_dl_running", "1" );
 	}
 }
 
@@ -1451,7 +1511,7 @@ void CL_ConnectionlessPacket( netadr_t from, msg_t *msg, int time ) {
 		Netchan_Setup( &clc.netchan, NS_CLIENT, from,
 		               (int) Cvar_VariableValue( "net_qport" ) );
 		cls.state = CA_CONNECTED;
-		clc.lastPacketTime = cls.realtime;
+		clc.lastPacketTime = cls.realRealtime;
 		clc.lastPacketSentTime = -9999;
 		return;
 	}
@@ -1524,7 +1584,7 @@ void CL_CheckTimeout( void ) {
 	if ( ( !cl_paused->integer || !sv_paused->integer )
 		 && cls.state >= CA_CONNECTED && cls.state != CA_CINEMATIC
 		 && cls.state != CA_LOGO
-		 && cls.realtime - clc.lastPacketTime > cl_timeout->value * 1000 ) {
+		 && cls.realRealtime - clc.lastPacketTime > cl_timeout->value * 1000 ) {
 		if ( ++cl.timeoutcount > 5 ) {
 			Com_Error( ERR_DROP, "EXE_ERR_SERVER_TIMEOUT" );
 			return;
@@ -1532,6 +1592,107 @@ void CL_CheckTimeout( void ) {
 	} else {
 		cl.timeoutcount = 0;
 	}
+}
+
+/*
+==================
+CL_WWWDownload
+
+Runs the www download loop, and on completion moves the file in place
+==================
+*/
+void CL_WWWDownload( void ) {
+	extern cvar_t *fs_homepath;
+	char to_ospath[MAX_OSPATH];
+	dlStatus_t ret;
+	static qboolean bAbort = qfalse;
+
+	if ( clc.wwwDlAborting ) {
+		if ( !bAbort ) {
+			Com_DPrintf( "CL_WWWDownload: WWWDlAborting\n" );
+			bAbort = qtrue;
+		}
+		return;
+	}
+	if ( bAbort ) {
+		Com_DPrintf( "CL_WWWDownload: WWWDlAborting done\n" );
+		bAbort = qfalse;
+	}
+
+	ret = DL_DownloadLoop();
+
+	if ( ret == DL_CONTINUE ) {
+		return;
+	}
+
+	if ( ret == DL_DONE ) {
+		/* as in CL_ParseDownload, but with OS paths */
+		clc.download = 0;
+		FS_BuildOSPath( fs_homepath->string, cls.originalDownloadName, "", to_ospath );
+		to_ospath[strlen( to_ospath ) - 1] = '\0';
+		if ( rename( cls.downloadTempName, to_ospath ) ) {
+			FS_CopyFile( cls.downloadTempName, to_ospath );
+			remove( cls.downloadTempName );
+		}
+		*cls.downloadTempName = *cls.downloadName = 0;
+		Cvar_Set( "cl_downloadName", "" );
+		if ( cls.wwwDlDisconnected ) {
+			/* an autoupdate starts its setup from CL_DownloadsComplete */
+			if ( !autoupdateStarted ) {
+				/* the server may send us to another disconnected download */
+				Cbuf_AddText( "reconnect\n" );
+			}
+		} else {
+			CL_AddReliableCommand( "wwwdl done" );
+			/* remember the redirect, in case the file turns out to have the wrong checksum */
+			if ( strlen( clc.redirectedList ) + strlen( cls.originalDownloadName ) + 1 >= sizeof( clc.redirectedList ) ) {
+				Com_Printf( "ERROR: redirectedList overflow (%s)\n", clc.redirectedList );
+			} else {
+				strcat( clc.redirectedList, "@" );
+				strcat( clc.redirectedList, cls.originalDownloadName );
+			}
+		}
+	} else {
+		if ( cls.wwwDlDisconnected ) {
+			/* there is no server to tell, and reconnecting would only fail again */
+			const char *error = va( "Download failure while getting '%s'\n", cls.downloadName );
+			cls.wwwDlDisconnected = qfalse;
+			CL_ClearStaticDownload();
+			Com_Error( ERR_DROP, error );
+		} else {
+			/* the same abort as in CL_ParseDownload */
+			Com_Printf( "Download failure while getting '%s'\n", cls.downloadName );
+			CL_AddReliableCommand( "wwwdl fail" );
+			clc.wwwDlAborting = qtrue;
+		}
+		return;
+	}
+
+	clc.wwwDlInProgress = qfalse;
+	CL_NextDownload();
+}
+
+/*
+==================
+CL_WWWBadChecksum
+
+FS_ComparePaks asks if a pak with the wrong checksum was downloaded through a redirect
+==================
+*/
+qboolean CL_WWWBadChecksum( const char *pakname ) {
+	if ( strstr( clc.redirectedList, va( "@%s", pakname ) ) ) {
+		Com_Printf( "WARNING: file %s obtained through download redirect has wrong checksum\n", pakname );
+		Com_Printf( "         this likely means the server configuration is broken\n" );
+		if ( strlen( clc.badChecksumList ) + strlen( pakname ) + 1 >= sizeof( clc.badChecksumList ) ) {
+			Com_Printf( "ERROR: badChecksumList overflowed (%s)\n", clc.badChecksumList );
+			return qfalse;
+		}
+		strcat( clc.badChecksumList, "@" );
+		strcat( clc.badChecksumList, pakname );
+		Com_DPrintf( "bad checksums: %s\n", clc.badChecksumList );
+		return qtrue;
+	}
+	return qfalse;
 }
 
 void CL_CheckUserinfo( void ) {
@@ -1683,7 +1844,7 @@ void CL_CheckAutoUpdate( void ) {
 					 BigShort( cls.autoupdateServer.port ) );
 
 		NET_OutOfBandPrint( NS_CLIENT, cls.autoupdateServer,
-							"getUpdateInfo \"%s\" \"%s\"\n", "1.4", "win-x86" );
+							"getUpdateInfo \"%s\" \"%s\"\n", "1.5", "win-x86" );
 	}
 
 	autoupdateChecked = qtrue;
@@ -1871,12 +2032,14 @@ void CL_SetServerInfo( serverInfo_t *server, const char *info, int ping ) {
 			server->minPing = atoi( Info_ValueForKey( info, "minping" ) );
 			server->maxPing = atoi( Info_ValueForKey( info, "maxping" ) );
 			server->allowAnonymous = atoi( Info_ValueForKey( info, "sv_allowAnonymous" ) );
+			server->consoleDisabled = atoi( Info_ValueForKey( info, "con_disabled" ) );
 			server->bPassword = atoi( Info_ValueForKey( info, "pswrd" ) );
 			server->pure = atoi( Info_ValueForKey( info, "pure" ) );
 			server->friendlyfire = atoi( Info_ValueForKey( info, "ff" ) );
 			server->killcam = atoi( Info_ValueForKey( info, "kc" ) );
 			server->hardware = atoi( Info_ValueForKey( info, "hw" ) );
 			server->mod = atoi( Info_ValueForKey( info, "mod" ) );
+			server->timeoutsAllowed = atoi( Info_ValueForKey( info, "timeoutsallowed" ) );
 			server->punkbuster = atoi( Info_ValueForKey( info, "pb" ) );
 		}
 		server->ping = ping;
@@ -2047,7 +2210,7 @@ void CL_UpdateInfoPacket( netadr_t from ) {
 		 && !Q_stricmp( cl_updateavailable->string, "1" ) ) {
 		Cvar_Set( "cl_updatefiles", Cmd_Argv( 2 ) );
 		Cvar_Set( "cl_updateversion", Cmd_Argv( 3 ) );
-		Cvar_Set( "cl_updateoldversion", "1.4" );
+		Cvar_Set( "cl_updateoldversion", "1.5" );
 	}
 }
 
@@ -2811,7 +2974,7 @@ void CL_PacketEvent( netadr_t from, msg_t *msg, int time ) {
 		return;
 	}
 
-	clc.lastPacketTime = cls.realtime;
+	clc.lastPacketTime = cls.realRealtime;
 
 	if ( !Netchan_Process( &clc.netchan, msg ) ) {
 		return;
@@ -2835,7 +2998,7 @@ void CL_PacketEvent( netadr_t from, msg_t *msg, int time ) {
 	}
 }
 
-void CL_Frame( int msec ) {
+void CL_Frame( int msec, int realMsec ) {
 	extern void CL_SendCmd( void );
 	extern void CL_SetCGameTime( void );
 	extern void MSS_Update( void );
@@ -2843,6 +3006,11 @@ void CL_Frame( int msec ) {
 
 	if ( !com_cl_running->integer ) {
 		return;
+	}
+
+	if ( cls.state == CA_ACTIVE && *cl_executeString->string ) {
+		Cmd_ExecuteString( cl_executeString->string );
+		Cvar_Set( "cl_executeString", "" );
 	}
 
 	CL_UpdateColor();
@@ -2871,17 +3039,23 @@ void CL_Frame( int msec ) {
 
 	CL_MakeMonkeyDoLaundry();
 
-	cls.realFrametime = msec;
+	cls.realFrametime = realMsec;
 	cls.frametime = msec;
+	cls.realRealtime += cls.realFrametime;
 	cls.realtime += cls.frametime;
 
-	/* msec is the value after the avidemo adjustment above */
 	if ( ((cvar_t *)cl_timegraph)->integer ) {
-		SCR_DebugGraph( msec * 0.25f, 0 );
+		SCR_DebugGraph( realMsec * 0.25f, 0 );
 	}
 
 	CL_CheckUserinfo();
 	CL_CheckTimeout();
+
+	/* a www download may go on after the server disconnected us */
+	if ( ( cls.state == CA_CONNECTED && clc.wwwDlInProgress ) || cls.wwwDlDisconnected ) {
+		CL_WWWDownload();
+	}
+
 	CL_SendCmd();
 	CL_CheckForResend();
 	CL_SetCGameTime();
@@ -2905,11 +3079,13 @@ void CL_Init( void ) {
 	CL_ClearState();
 	cls.state = CA_DISCONNECTED;
 	cls.realtime = 0;
+	cls.realRealtime = 0;
 
 	CL_InitInput();
 
 	cl_noprint = Cvar_Get( "cl_noprint", "0", 0 );
 	cl_timeout = Cvar_Get( "cl_timeout", "200", 0 );
+	cl_timeNudge = Cvar_Get( "cl_timeNudge", "0", CVAR_TEMP );
 	cl_shownet = Cvar_Get( "cl_shownet", "0", CVAR_TEMP );
 	cl_shownuments = Cvar_Get( "cl_shownuments", "0", CVAR_TEMP );
 	cl_visibleClients = Cvar_Get( "cl_visibleClients", "0", CVAR_TEMP );
@@ -2937,6 +3113,7 @@ void CL_Init( void ) {
 	cl_freelook = Cvar_Get( "cl_freelook", "1", CVAR_ARCHIVE );
 	cl_showMouseRate = Cvar_Get( "cl_showmouserate", "0", 0 );
 	cl_allowDownload = Cvar_Get( "cl_allowDownload", "0", CVAR_ARCHIVE );
+	cl_wwwDownload = Cvar_Get( "cl_wwwDownload", "1", CVAR_ARCHIVE | CVAR_USERINFO );
 	cl_conXOffset = Cvar_Get( "cl_conXOffset", "0", 0 );
 	cl_inGameVideo = Cvar_Get( "r_inGameVideo", "1", CVAR_ARCHIVE );
 	cl_serverStatusResendTime = Cvar_Get( "cl_serverStatusResendTime", "750", 0 );
@@ -2997,6 +3174,8 @@ void CL_Init( void ) {
 	cl_serverloadgametype = Cvar_Get( "cl_serverloadgametype", "", CVAR_ROM );
 	cl_serverloadwaiting = Cvar_Get( "cl_serverloadwaiting", "0", CVAR_ROM );
 
+	cl_executeString = Cvar_Get( "cl_executeString", "", 0 );
+
 	strncpy( cls.autoupdateServerNames[0], "au2cod1.activision.com", 63 ); cls.autoupdateServerNames[0][63] = 0;
 	strncpy( cls.autoupdateServerNames[1], "au2cod2.activision.com", 63 ); cls.autoupdateServerNames[1][63] = 0;
 	strncpy( cls.autoupdateServerNames[2], "au2cod3.activision.com", 63 ); cls.autoupdateServerNames[2][63] = 0;
@@ -3026,7 +3205,7 @@ void CL_Init( void ) {
 	Cmd_AddCommand( "fs_openedList", CL_OpenedPK3List_f );
 	Cmd_AddCommand( "fs_referencedList", CL_ReferencedPK3List_f );
 	Cmd_AddCommand( "updatehunkusage", CL_UpdateLevelHunkUsage );
-	Cmd_AddCommand( "updatescreen", SCR_UpdateScreen );
+	Cmd_AddCommand( "updatescreen", SCR_UpdateScreen_f );
 	Cmd_AddCommand( "startSingleplayer", CL_startSingleplayer_f );
 	Cmd_AddCommand( "setRecommended", CL_SetRecommended_f );
 	Cmd_AddCommand( "cubemapShot", CL_CubeMapShot_f );
@@ -3034,7 +3213,10 @@ void CL_Init( void ) {
 
 	autoupdateChecked = 0;
 	autoupdateStarted = 0;
-	CL_CheckAutoUpdate();
+	Cvar_Get( "cl_noautoupdate", "0", CVAR_ROM );
+	if ( !Cvar_VariableValue( "cl_noautoupdate" ) ) {
+		CL_CheckAutoUpdate();
+	}
 
 	CL_InitRef();
 	SCR_Init();
@@ -3104,12 +3286,4 @@ void CL_Shutdown( void ) {
 
 	memset( &cls, 0, sizeof( cls ) );
 	Com_Printf( "-----------------------\n" );
-}
-
-/*
-====================
-CL_SwapDemoLong
-====================
-*/
-void CL_SwapDemoLong( void ) {
 }

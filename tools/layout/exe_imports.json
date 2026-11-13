@@ -111,20 +111,16 @@
    "KERNEL32.dll",
    [
     [
+     "GetLocaleInfoA",
+     349
+    ],
+    [
      "GetUserDefaultLCID",
      450
     ],
     [
      "GetCPInfo",
      241
-    ],
-    [
-     "GetDateFormatA",
-     307
-    ],
-    [
-     "GetTimeFormatA",
-     447
     ],
     [
      "GetStringTypeW",
@@ -149,6 +145,10 @@
     [
      "VirtualProtect",
      859
+    ],
+    [
+     "SetConsoleCtrlHandler",
+     712
     ],
     [
      "GetEnvironmentStringsW",
@@ -239,16 +239,16 @@
      593
     ],
     [
-     "GetLocaleInfoW",
-     350
+     "DeleteFileA",
+     120
     ],
     [
-     "GetLocaleInfoA",
-     349
+     "LCMapStringA",
+     544
     ],
     [
-     "TlsAlloc",
-     822
+     "EnumSystemLocalesA",
+     161
     ],
     [
      "GetCurrentThread",
@@ -347,6 +347,14 @@
      586
     ],
     [
+     "GetTickCount",
+     446
+    ],
+    [
+     "DebugBreak",
+     111
+    ],
+    [
      "GetSystemDirectoryA",
      422
     ],
@@ -359,36 +367,32 @@
      44
     ],
     [
-     "SetConsoleCtrlHandler",
-     712
+     "GetTimeFormatA",
+     447
     ],
     [
-     "GetTempPathA",
-     438
-    ],
-    [
-     "DeleteFileA",
-     120
+     "GetDateFormatA",
+     307
     ],
     [
      "MulDiv",
      592
     ],
     [
-     "EnumSystemLocalesA",
-     161
-    ],
-    [
      "IsValidLocale",
      541
+    ],
+    [
+     "IsValidCodePage",
+     539
     ],
     [
      "SetEnvironmentVariableW",
      746
     ],
     [
-     "IsValidCodePage",
-     539
+     "SetCurrentDirectoryA",
+     740
     ],
     [
      "GetACP",
@@ -419,16 +423,20 @@
      780
     ],
     [
-     "GetTickCount",
-     446
-    ],
-    [
-     "LCMapStringA",
-     544
-    ],
-    [
      "SetEndOfFile",
      744
+    ],
+    [
+     "GetLocaleInfoW",
+     350
+    ],
+    [
+     "TlsAlloc",
+     822
+    ],
+    [
+     "GetTempPathA",
+     438
     ],
     [
      "GetVersionExA",
@@ -441,14 +449,6 @@
     [
      "CreateToolhelp32Snapshot",
      104
-    ],
-    [
-     "GetCurrentDirectoryA",
-     301
-    ],
-    [
-     "GetModuleFileNameA",
-     357
     ],
     [
      "SetUnhandledExceptionFilter",
@@ -577,6 +577,14 @@
     [
      "GetTempFileNameA",
      436
+    ],
+    [
+     "GetModuleFileNameA",
+     357
+    ],
+    [
+     "GetCurrentDirectoryA",
+     301
     ]
    ]
   ],
@@ -593,12 +601,8 @@
    "USER32.dll",
    [
     [
-     "MapVirtualKeyA",
-     467
-    ],
-    [
-     "SystemParametersInfoA",
-     665
+     "RegisterWindowMessageA",
+     551
     ],
     [
      "MoveWindow",
@@ -613,12 +617,16 @@
      599
     ],
     [
-     "UnregisterHotKey",
-     694
+     "UnregisterClassA",
+     691
     ],
     [
-     "RegisterWindowMessageA",
-     551
+     "KillTimer",
+     434
+    ],
+    [
+     "MapVirtualKeyA",
+     467
     ],
     [
      "EnumThreadWindows",
@@ -803,6 +811,14 @@
     [
      "RegisterHotKey",
      542
+    ],
+    [
+     "UnregisterHotKey",
+     694
+    ],
+    [
+     "SystemParametersInfoA",
+     665
     ]
    ]
   ],
@@ -900,6 +916,34 @@
     ],
     [
      "#10",
+     null
+    ],
+    [
+     "#6",
+     null
+    ],
+    [
+     "#101",
+     null
+    ],
+    [
+     "#1",
+     null
+    ],
+    [
+     "#13",
+     null
+    ],
+    [
+     "#7",
+     null
+    ],
+    [
+     "#51",
+     null
+    ],
+    [
+     "#5",
      null
     ],
     [
@@ -1012,8 +1056,8 @@
      221
     ],
     [
-     "_AIL_load_sample_buffer@16",
-     130
+     "_AIL_set_preference@8",
+     281
     ],
     [
      "_AIL_sample_volume_pan@12",
@@ -1024,8 +1068,8 @@
      258
     ],
     [
-     "_AIL_set_preference@8",
-     281
+     "_AIL_minimum_sample_buffer_size@12",
+     142
     ],
     [
      "_AIL_sample_ms_position@12",
@@ -1236,8 +1280,8 @@
      222
     ],
     [
-     "_AIL_minimum_sample_buffer_size@12",
-     142
+     "_AIL_load_sample_buffer@16",
+     130
     ]
    ]
   ]
@@ -1901,6 +1945,16 @@
   [
    "name",
    "KERNEL32.dll",
+   "GetTimeFormatA"
+  ],
+  [
+   "name",
+   "KERNEL32.dll",
+   "GetDateFormatA"
+  ],
+  [
+   "name",
+   "KERNEL32.dll",
    "MulDiv"
   ],
   [
@@ -2271,6 +2325,16 @@
   [
    "name",
    "KERNEL32.dll",
+   "DebugBreak"
+  ],
+  [
+   "name",
+   "KERNEL32.dll",
+   "GetTickCount"
+  ],
+  [
+   "name",
+   "KERNEL32.dll",
    "MoveFileA"
   ],
   [
@@ -2516,6 +2580,11 @@
   [
    "name",
    "KERNEL32.dll",
+   "SetConsoleCtrlHandler"
+  ],
+  [
+   "name",
+   "KERNEL32.dll",
    "VirtualProtect"
   ],
   [
@@ -2542,16 +2611,6 @@
    "name",
    "KERNEL32.dll",
    "GetStringTypeW"
-  ],
-  [
-   "name",
-   "KERNEL32.dll",
-   "GetTimeFormatA"
-  ],
-  [
-   "name",
-   "KERNEL32.dll",
-   "GetDateFormatA"
   ],
   [
    "name",
@@ -2621,22 +2680,12 @@
   [
    "name",
    "KERNEL32.dll",
-   "GetTickCount"
-  ],
-  [
-   "name",
-   "KERNEL32.dll",
    "SetEndOfFile"
   ],
   [
    "name",
    "KERNEL32.dll",
    "GetLocaleInfoW"
-  ],
-  [
-   "name",
-   "KERNEL32.dll",
-   "SetConsoleCtrlHandler"
   ],
   [
    "name",
@@ -2652,6 +2701,16 @@
    "name",
    "USER32.dll",
    "SetForegroundWindow"
+  ],
+  [
+   "name",
+   "USER32.dll",
+   "UnregisterClassA"
+  ],
+  [
+   "name",
+   "USER32.dll",
+   "KillTimer"
   ],
   [
    "name",
@@ -2671,6 +2730,11 @@
   [
    "name",
    "KERNEL32.dll",
+   "SetCurrentDirectoryA"
+  ],
+  [
+   "name",
+   "KERNEL32.dll",
    "SetUnhandledExceptionFilter"
   ],
   [
@@ -2681,7 +2745,7 @@
  ],
  "thunk_runs": [
   {
-   "start": "0x52a2a0",
+   "start": "0x52c890",
    "thunks": [
     [
      "WINMM.dll",
@@ -3034,7 +3098,7 @@
    ]
   },
   {
-   "start": "0x52a4b0",
+   "start": "0x52caa0",
    "thunks": [
     [
      "mss32.dll",
@@ -3043,7 +3107,7 @@
    ]
   },
   {
-   "start": "0x52a4d0",
+   "start": "0x52cac0",
    "thunks": [
     [
      "mss32.dll",
@@ -3276,6 +3340,14 @@
     [
      "KERNEL32.dll",
      "DeleteFileA"
+    ],
+    [
+     "KERNEL32.dll",
+     "GetTimeFormatA"
+    ],
+    [
+     "KERNEL32.dll",
+     "GetDateFormatA"
     ],
     [
      "KERNEL32.dll",
@@ -3552,7 +3624,25 @@
    ]
   },
   {
-   "start": "0x537b26",
+   "start": "0x552640",
+   "thunks": [
+    [
+     "KERNEL32.dll",
+     "GetTickCount"
+    ]
+   ]
+  },
+  {
+   "start": "0x56960e",
+   "thunks": [
+    [
+     "KERNEL32.dll",
+     "GetCurrentProcessId"
+    ]
+   ]
+  },
+  {
+   "start": "0x56c346",
    "thunks": [
     [
      "KERNEL32.dll",
@@ -3561,11 +3651,47 @@
    ]
   },
   {
-   "start": "0x53c440",
+   "start": "0x56fe80",
    "thunks": [
+    [
+     "WSOCK32.dll",
+     "#6"
+    ],
+    [
+     "WSOCK32.dll",
+     "#101"
+    ],
+    [
+     "WSOCK32.dll",
+     "#1"
+    ],
+    [
+     "WSOCK32.dll",
+     "#13"
+    ],
+    [
+     "WSOCK32.dll",
+     "#7"
+    ],
+    [
+     "WSOCK32.dll",
+     "#51"
+    ],
+    [
+     "WSOCK32.dll",
+     "#5"
+    ],
     [
      "KERNEL32.dll",
      "GetSystemDirectoryA"
+    ],
+    [
+     "KERNEL32.dll",
+     "DebugBreak"
+    ],
+    [
+     "KERNEL32.dll",
+     "GetTickCount"
     ],
     [
      "KERNEL32.dll",
@@ -3765,6 +3891,10 @@
     ],
     [
      "KERNEL32.dll",
+     "SetConsoleCtrlHandler"
+    ],
+    [
+     "KERNEL32.dll",
      "VirtualProtect"
     ],
     [
@@ -3786,14 +3916,6 @@
     [
      "KERNEL32.dll",
      "GetStringTypeW"
-    ],
-    [
-     "KERNEL32.dll",
-     "GetTimeFormatA"
-    ],
-    [
-     "KERNEL32.dll",
-     "GetDateFormatA"
     ],
     [
      "KERNEL32.dll",
@@ -3849,19 +3971,11 @@
     ],
     [
      "KERNEL32.dll",
-     "GetTickCount"
-    ],
-    [
-     "KERNEL32.dll",
      "SetEndOfFile"
     ],
     [
      "KERNEL32.dll",
      "GetLocaleInfoW"
-    ],
-    [
-     "KERNEL32.dll",
-     "SetConsoleCtrlHandler"
     ],
     [
      "USER32.dll",
@@ -3876,6 +3990,14 @@
      "SetForegroundWindow"
     ],
     [
+     "USER32.dll",
+     "UnregisterClassA"
+    ],
+    [
+     "USER32.dll",
+     "KillTimer"
+    ],
+    [
      "GDI32.dll",
      "SwapBuffers"
     ],
@@ -3886,11 +4008,15 @@
    ]
   },
   {
-   "start": "0x53e1be",
+   "start": "0x572426",
    "thunks": [
     [
      "KERNEL32.dll",
      "SetEnvironmentVariableW"
+    ],
+    [
+     "KERNEL32.dll",
+     "SetCurrentDirectoryA"
     ],
     [
      "KERNEL32.dll",
@@ -3907,8 +4033,8 @@
   {
    "after": null,
    "runs": [
-    "0x52a2a0",
-    "0x52a4d0"
+    "0x52c890",
+    "0x52cac0"
    ],
    "thunks": [
     [
@@ -4490,6 +4616,14 @@
     [
      "KERNEL32.dll",
      "DeleteFileA"
+    ],
+    [
+     "KERNEL32.dll",
+     "GetTimeFormatA"
+    ],
+    [
+     "KERNEL32.dll",
+     "GetDateFormatA"
     ],
     [
      "KERNEL32.dll",
@@ -4768,12 +4902,48 @@
   {
    "after": "string.obj",
    "runs": [
-    "0x53c440"
+    "0x56fe80"
    ],
    "thunks": [
     [
+     "WSOCK32.dll",
+     "#6"
+    ],
+    [
+     "WSOCK32.dll",
+     "#101"
+    ],
+    [
+     "WSOCK32.dll",
+     "#1"
+    ],
+    [
+     "WSOCK32.dll",
+     "#13"
+    ],
+    [
+     "WSOCK32.dll",
+     "#7"
+    ],
+    [
+     "WSOCK32.dll",
+     "#51"
+    ],
+    [
+     "WSOCK32.dll",
+     "#5"
+    ],
+    [
      "KERNEL32.dll",
      "GetSystemDirectoryA"
+    ],
+    [
+     "KERNEL32.dll",
+     "DebugBreak"
+    ],
+    [
+     "KERNEL32.dll",
+     "GetTickCount"
     ],
     [
      "KERNEL32.dll",
@@ -4973,6 +5143,10 @@
     ],
     [
      "KERNEL32.dll",
+     "SetConsoleCtrlHandler"
+    ],
+    [
+     "KERNEL32.dll",
      "VirtualProtect"
     ],
     [
@@ -4994,14 +5168,6 @@
     [
      "KERNEL32.dll",
      "GetStringTypeW"
-    ],
-    [
-     "KERNEL32.dll",
-     "GetTimeFormatA"
-    ],
-    [
-     "KERNEL32.dll",
-     "GetDateFormatA"
     ],
     [
      "KERNEL32.dll",
@@ -5057,19 +5223,11 @@
     ],
     [
      "KERNEL32.dll",
-     "GetTickCount"
-    ],
-    [
-     "KERNEL32.dll",
      "SetEndOfFile"
     ],
     [
      "KERNEL32.dll",
      "GetLocaleInfoW"
-    ],
-    [
-     "KERNEL32.dll",
-     "SetConsoleCtrlHandler"
     ],
     [
      "USER32.dll",
@@ -5084,6 +5242,14 @@
      "SetForegroundWindow"
     ],
     [
+     "USER32.dll",
+     "UnregisterClassA"
+    ],
+    [
+     "USER32.dll",
+     "KillTimer"
+    ],
+    [
      "GDI32.dll",
      "SwapBuffers"
     ],
@@ -5096,12 +5262,16 @@
   {
    "after": "w_cmp.obj",
    "runs": [
-    "0x53e1be"
+    "0x572426"
    ],
    "thunks": [
     [
      "KERNEL32.dll",
      "SetEnvironmentVariableW"
+    ],
+    [
+     "KERNEL32.dll",
+     "SetCurrentDirectoryA"
     ],
     [
      "KERNEL32.dll",
@@ -5136,7 +5306,7 @@
  "library_objects": [
   {
    "source": "mss32_auto.c",
-   "before_run": "0x52a4d0"
+   "before_run": "0x52cac0"
   }
  ]
 }

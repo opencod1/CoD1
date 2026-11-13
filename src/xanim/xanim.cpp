@@ -4005,13 +4005,3 @@ void XAnimCloneAnimTree( const XAnimTree *from, XAnimTree *to ) {
 		}
 	}
 }
-#ifndef SINGLEPLAYER
-
-/*
-====================
-XAnim_SwapShort
-====================
-*/
-void XAnim_SwapShort( void ) {
-}
-#endif

@@ -126,6 +126,9 @@ vmCvar_t cg_norender;
 vmCvar_t cg_animState;
 vmCvar_t cl_waitForFire;
 vmCvar_t cg_dumpAnims;
+vmCvar_t cg_autoscreenshot;
+vmCvar_t cg_autodemo;
+vmCvar_t cg_showdemoname;
 vmCvar_t cg_developer;
 vmCvar_t con_minicon;
 vmCvar_t cg_version;
@@ -280,7 +283,7 @@ cvarTable_t cvarTable[] = {
 	{ &cg_predictItems, "cg_predictItems", "1", CVAR_ARCHIVE },
 	{ &cg_drawTeamOverlay, "cg_drawTeamOverlay", "2", CVAR_ARCHIVE },
 	{ &cg_stats, "cg_stats", "0", 0 },
-	{ &cg_timescale, "timescale", "1", 0 },
+	{ &cg_timescale, "timescale", "1", CVAR_CHEAT },
 	{ &pmove_fixed, "pmove_fixed", "0", 0 },
 	{ &pmove_msec, "pmove_msec", "8", 0 },
 	{ &cg_hudFiles, "cg_hudFiles", "ui_mp/hud.txt", 0 },
@@ -301,6 +304,9 @@ cvarTable_t cvarTable[] = {
 	{ &cg_animState, "cg_animState", "0", CVAR_CHEAT },
 	{ &cl_waitForFire, "cl_waitForFire", "0", CVAR_ROM },
 	{ &cg_dumpAnims, "cg_dumpAnims", "-1", CVAR_CHEAT },
+	{ &cg_autoscreenshot, "cg_autoscreenshot", "0", CVAR_ARCHIVE },
+	{ &cg_autodemo, "cg_autodemo", "0", CVAR_ARCHIVE },
+	{ &cg_showdemoname, "cg_showdemoname", "1", CVAR_ARCHIVE },
 	{ &cg_developer, "developer", "0", CVAR_TEMP },
 	{ &con_minicon, "con_minicon", "0", CVAR_ARCHIVE },
 	{ &cg_version, "version", "0", CVAR_TEMP },
@@ -1578,11 +1584,37 @@ Picks up a vote already in progress.
 */
 static void CG_InitVote( void ) {
 	cgs.voteTime = atoi( CG_ConfigString( CS_VOTE_TIME ) );
+	if ( cgs.voteTime ) {
+		cgs.voteTime += trap_Milliseconds();
+	}
 	cgs.voteYes = atoi( CG_ConfigString( CS_VOTE_YES ) );
 	cgs.voteNo = atoi( CG_ConfigString( CS_VOTE_NO ) );
 	Q_strncpyz( cgs.voteString,
 				trap_SE_LocalizeMessage( CG_ConfigString( CS_VOTE_STRING ), "vote string" ),
 				sizeof( cgs.voteString ) );
+}
+
+/*
+=================
+CG_InitMatchTimeout
+
+Picks up a match timeout already in progress.
+=================
+*/
+static void CG_InitMatchTimeout( void ) {
+	cgs.matchTimeoutNoCountdown = qfalse;
+	if ( cg_timescale.integer == 1 ) {
+		cgs.matchTimeoutTime = 0;
+		return;
+	}
+	cgs.matchTimeoutTime = atoi( CG_ConfigString( CS_MATCHTIMEOUT_TIME ) );
+	if ( cgs.matchTimeoutTime ) {
+		cgs.matchTimeoutNoCountdown = qtrue;
+		cgs.matchTimeoutTime += trap_Milliseconds();
+	}
+	Q_strncpyz( cgs.matchTimeoutString,
+				trap_SE_LocalizeMessage( CG_ConfigString( CS_MATCHTIMEOUT_STRING ), "timeout string" ),
+				sizeof( cgs.matchTimeoutString ) );
 }
 
 /*
@@ -1704,6 +1736,7 @@ void CG_Init( int serverMessageNum, int serverCommandSequence, int clientNum ) {
 	CG_StartAmbient();
 
 	CG_InitVote();
+	CG_InitMatchTimeout();
 }
 
 /*

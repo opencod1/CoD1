@@ -29,7 +29,6 @@ void        BG_CalculateWeaponPosition_Sway( const playerState_t *ps, vec3_t swa
                                          vec3_t swayOffset, vec3_t swayAngles, float scale, int msec );
 
 extern vmCvar_t g_inactivity;
-extern vmCvar_t g_speed;
 extern vmCvar_t g_gravity;
 extern vmCvar_t g_synchronousClients;
 extern vmCvar_t g_debugMove;
@@ -1072,7 +1071,7 @@ void ClientEndFrame( gentity_t *ent ) {
 	}
 
 	client->ps.gravity = (int)g_gravity.value;
-	client->ps.speed = (int)g_speed.value;
+	client->ps.speed = client->sess.maxSpeed;
 	client->currentAimSpreadScale = client->ps.aimSpreadScale * ( 1.0 / 255.0 );
 
 	G_CheckForPreventFriendlyFire( ent );

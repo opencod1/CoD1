@@ -1216,7 +1216,7 @@ void SV_InitGameVM( qboolean restart, int matchState ) {
 	Scr_NearHook( gameCallbacks );
 
 	Sys_LoadingKeepAlive();
-	VM_Call( vm, GAME_INIT, svs.time, Com_Milliseconds(), restart, matchState );
+	VM_Call( vm, GAME_INIT, svs.gameTime, Com_Milliseconds(), restart, matchState );
 	Sys_LoadingKeepAlive();
 
 	for ( i = 0 ; i < sv_maxclients->integer ; i++ ) {

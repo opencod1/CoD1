@@ -56,9 +56,41 @@ vmCvar_t g_debugAlloc;
 vmCvar_t g_debugBullets;
 vmCvar_t g_motd;
 vmCvar_t g_allowVote;
+vmCvar_t g_allowVoteMapRestart;
+vmCvar_t g_allowVoteMapRotate;
+vmCvar_t g_allowVoteTypeMap;
+vmCvar_t g_allowVoteMap;
+vmCvar_t g_allowVoteGameType;
+vmCvar_t g_allowVoteKick;
+vmCvar_t g_allowVoteClientKick;
+vmCvar_t g_allowVoteTempBanUser;
+vmCvar_t g_allowVoteTempBanClient;
+vmCvar_t g_allowVoteDrawFriend;
+vmCvar_t g_allowVoteKillCam;
+vmCvar_t g_allowVoteFriendlyFire;
 vmCvar_t g_listEntity;
+vmCvar_t ui_allowVote;
+vmCvar_t ui_allowVoteMapRestart;
+vmCvar_t ui_allowVoteMapRotate;
+vmCvar_t ui_allowVoteTypeMap;
+vmCvar_t ui_allowVoteMap;
+vmCvar_t ui_allowVoteGameType;
+vmCvar_t ui_allowVoteKick;
+vmCvar_t ui_allowVoteClientKick;
+vmCvar_t ui_allowVoteTempBanUser;
+vmCvar_t ui_allowVoteTempBanClient;
+vmCvar_t ui_allowVoteDrawFriend;
+vmCvar_t ui_allowVoteKillCam;
+vmCvar_t ui_allowVoteFriendlyFire;
+vmCvar_t scr_drawfriend;
+vmCvar_t scr_friendlyfire;
+vmCvar_t scr_killcam;
+vmCvar_t ui_drawfriend;
+vmCvar_t ui_friendlyfire;
+vmCvar_t ui_killcam;
 vmCvar_t g_complaintlimit;
 vmCvar_t g_voiceChatsAllowed;
+vmCvar_t g_deadChat;
 vmCvar_t g_developer;
 vmCvar_t g_ScoresBanner_Allies;
 vmCvar_t g_ScoresBanner_Axis;
@@ -101,11 +133,21 @@ vmCvar_t g_useGear;
 vmCvar_t g_languagewarnings;
 vmCvar_t g_languagewarningsaserrors;
 vmCvar_t g_dumpAnims;
+vmCvar_t g_autoscreenshot;
+vmCvar_t g_autodemo;
+vmCvar_t g_timeoutsAllowed;
+vmCvar_t g_timeoutBank;
+vmCvar_t g_timeoutLength;
+vmCvar_t g_timeoutRecovery;
+vmCvar_t ui_timeoutsAllowed;
+vmCvar_t ui_timeoutBank;
+vmCvar_t ui_timeoutLength;
+vmCvar_t ui_timeoutRecovery;
 
 static cvarTable_t gameCvarTable[] = {
 	{ &g_cheats,                    "sv_cheats",                   "",                                 0, 0, qfalse },
 	{ NULL,                         "gamename",                    "Call of Duty",                     CVAR_SERVERINFO | CVAR_ROM, 0, qfalse },
-	{ NULL,                         "gamedate",                    "Apr 13 2004",                      CVAR_ROM, 0, qfalse },
+	{ NULL,                         "gamedate",                    "Nov 10 2004",                      CVAR_ROM, 0, qfalse },
 	{ NULL,                         "sv_mapname",                  "",                                 CVAR_SERVERINFO | CVAR_ROM, 0, qfalse },
 	{ &g_gametype,                  "g_gametype",                  "dm",                               CVAR_SERVERINFO | CVAR_LATCH, 0, qfalse },
 	{ &g_maxclients,                "sv_maxclients",               "20",                               CVAR_ARCHIVE | CVAR_SERVERINFO | CVAR_LATCH, 0, qfalse },
@@ -130,10 +172,42 @@ static cvarTable_t gameCvarTable[] = {
 	{ &g_debugAlloc,                "g_debugAlloc",                "0",                                0, 0, qfalse },
 	{ &g_debugBullets,              "g_debugBullets",              "0",                                CVAR_CHEAT, 0, qfalse },
 	{ &g_motd,                      "g_motd",                      "",                                 0, 0, qfalse },
-	{ &g_allowVote,                 "g_allowVote",                 "1",                                0, 0, qfalse },
+	{ &g_allowVote,                 "g_allowVote",                 "1",                                CVAR_ARCHIVE | CVAR_LATCH, 0, qfalse },
+	{ &g_allowVoteMapRestart,       "g_allowVoteMapRestart",       "1",                                CVAR_ARCHIVE | CVAR_LATCH, 0, qfalse },
+	{ &g_allowVoteMapRotate,        "g_allowVoteMapRotate",        "1",                                CVAR_ARCHIVE | CVAR_LATCH, 0, qfalse },
+	{ &g_allowVoteTypeMap,          "g_allowVoteTypeMap",          "1",                                CVAR_ARCHIVE | CVAR_LATCH, 0, qfalse },
+	{ &g_allowVoteMap,              "g_allowVoteMap",              "1",                                CVAR_ARCHIVE | CVAR_LATCH, 0, qfalse },
+	{ &g_allowVoteGameType,         "g_allowVoteGameType",         "1",                                CVAR_ARCHIVE | CVAR_LATCH, 0, qfalse },
+	{ &g_allowVoteKick,             "g_allowVoteKick",             "0",                                CVAR_ARCHIVE | CVAR_LATCH, 0, qfalse },
+	{ &g_allowVoteClientKick,       "g_allowVoteClientKick",       "0",                                CVAR_ARCHIVE | CVAR_LATCH, 0, qfalse },
+	{ &g_allowVoteTempBanUser,      "g_allowVoteTempBanUser",      "0",                                CVAR_ARCHIVE, 0, qfalse },
+	{ &g_allowVoteTempBanClient,    "g_allowVoteTempBanClient",    "0",                                CVAR_ARCHIVE | CVAR_LATCH, 0, qfalse },
+	{ &g_allowVoteDrawFriend,       "g_allowVoteDrawFriend",       "0",                                CVAR_ARCHIVE | CVAR_LATCH, 0, qfalse },
+	{ &g_allowVoteKillCam,          "g_allowVoteKillCam",          "0",                                CVAR_ARCHIVE | CVAR_LATCH, 0, qfalse },
+	{ &g_allowVoteFriendlyFire,     "g_allowVoteFriendlyFire",     "0",                                CVAR_ARCHIVE | CVAR_LATCH, 0, qfalse },
 	{ &g_listEntity,                "g_listEntity",                "0",                                0, 0, qfalse },
+	{ &ui_allowVote,                "ui_allowVote",                "1",                                CVAR_SYSTEMINFO, 0, qfalse },
+	{ &ui_allowVoteMapRestart,      "ui_allowVoteMapRestart",      "1",                                CVAR_SYSTEMINFO, 0, qfalse },
+	{ &ui_allowVoteMapRotate,       "ui_allowVoteMapRotate",       "1",                                CVAR_SYSTEMINFO, 0, qfalse },
+	{ &ui_allowVoteTypeMap,         "ui_allowVoteTypeMap",         "1",                                CVAR_SYSTEMINFO, 0, qfalse },
+	{ &ui_allowVoteMap,             "ui_allowVoteMap",             "1",                                CVAR_SYSTEMINFO, 0, qfalse },
+	{ &ui_allowVoteGameType,        "ui_allowVoteGameType",        "1",                                CVAR_SYSTEMINFO, 0, qfalse },
+	{ &ui_allowVoteKick,            "ui_allowVoteKick",            "0",                                CVAR_SYSTEMINFO, 0, qfalse },
+	{ &ui_allowVoteClientKick,      "ui_allowVoteClientKick",      "0",                                CVAR_SYSTEMINFO, 0, qfalse },
+	{ &ui_allowVoteTempBanUser,     "ui_allowVoteTempBanUser",     "0",                                CVAR_SYSTEMINFO, 0, qfalse },
+	{ &ui_allowVoteTempBanClient,   "ui_allowVoteTempBanClient",   "0",                                CVAR_SYSTEMINFO, 0, qfalse },
+	{ &ui_allowVoteDrawFriend,      "ui_allowVoteDrawFriend",      "0",                                CVAR_SYSTEMINFO, 0, qfalse },
+	{ &ui_allowVoteKillCam,         "ui_allowVoteKillCam",         "0",                                CVAR_SYSTEMINFO, 0, qfalse },
+	{ &ui_allowVoteFriendlyFire,    "ui_allowVoteFriendlyFire",    "0",                                CVAR_SYSTEMINFO, 0, qfalse },
+	{ &scr_drawfriend,              "scr_drawfriend",              "0",                                CVAR_ARCHIVE | CVAR_ROM, 0, qfalse },
+	{ &scr_friendlyfire,            "scr_friendlyfire",            "0",                                CVAR_ARCHIVE | CVAR_ROM, 0, qfalse },
+	{ &scr_killcam,                 "scr_killcam",                 "1",                                CVAR_ARCHIVE | CVAR_ROM, 0, qfalse },
+	{ &ui_drawfriend,               "ui_drawfriend",               "0",                                CVAR_SYSTEMINFO, 0, qfalse },
+	{ &ui_friendlyfire,             "ui_friendlyfire",             "0",                                CVAR_SYSTEMINFO, 0, qfalse },
+	{ &ui_killcam,                  "ui_killcam",                  "1",                                CVAR_SYSTEMINFO, 0, qfalse },
 	{ &g_complaintlimit,            "g_complaintlimit",            "3",                                CVAR_ARCHIVE, 0, qtrue },
 	{ &g_voiceChatsAllowed,         "g_voiceChatsAllowed",         "4",                                CVAR_ARCHIVE, 0, qfalse },
+	{ &g_deadChat,                  "g_deadChat",                  "0",                                CVAR_ARCHIVE, 0, qfalse },
 	{ &g_developer,                 "developer",                   "0",                                CVAR_TEMP, 0, qfalse },
 	{ &g_ScoresBanner_Allies,       "g_ScoresBanner_Allies",       "gfx/hud/hud@mpflag_american.tga",  CVAR_WOLFINFO, 0, qfalse },
 	{ &g_ScoresBanner_Axis,         "g_ScoresBanner_Axis",         "gfx/hud/hud@mpflag_german.tga",    CVAR_WOLFINFO, 0, qfalse },
@@ -176,6 +250,16 @@ static cvarTable_t gameCvarTable[] = {
 	{ &g_languagewarnings,          "cl_languagewarnings",         "0",                                0, 0, qfalse },
 	{ &g_languagewarningsaserrors,  "cl_languagewarningsaserrors", "0",                                0, 0, qfalse },
 	{ &g_dumpAnims,                 "g_dumpAnims",                 "-1",                               CVAR_CHEAT, 0, qfalse },
+	{ &g_autoscreenshot,            "g_autoscreenshot",            "0",                                CVAR_ARCHIVE, 0, qfalse },
+	{ &g_autodemo,                  "g_autodemo",                  "0",                                CVAR_ARCHIVE, 0, qfalse },
+	{ &g_timeoutsAllowed,           "g_timeoutsallowed",           "0",                                CVAR_ARCHIVE | CVAR_SERVERINFO | CVAR_LATCH, 0, qfalse },
+	{ &g_timeoutBank,               "g_timeoutBank",               "180000",                           CVAR_ARCHIVE | CVAR_LATCH, 0, qfalse },
+	{ &g_timeoutLength,             "g_timeoutlength",             "90000",                            CVAR_ARCHIVE | CVAR_LATCH, 0, qfalse },
+	{ &g_timeoutRecovery,           "g_timeoutRecovery",           "10000",                            CVAR_ARCHIVE | CVAR_LATCH, 0, qfalse },
+	{ &ui_timeoutsAllowed,          "ui_timeoutsAllowed",          "180000",                           CVAR_SYSTEMINFO, 0, qfalse },
+	{ &ui_timeoutBank,              "ui_timeoutBank",              "180000",                           CVAR_SYSTEMINFO, 0, qfalse },
+	{ &ui_timeoutLength,            "ui_timeoutLength",            "90000",                            CVAR_SYSTEMINFO, 0, qfalse },
+	{ &ui_timeoutRecovery,          "ui_timeoutRecovery",          "10000",                            CVAR_SYSTEMINFO, 0, qfalse },
 };
 
 static int gameCvarTableSize = sizeof( gameCvarTable ) / sizeof( gameCvarTable[0] );
@@ -714,6 +798,58 @@ void G_UpdateCvars( void ) {
 
 /*
 =================
+G_SetUICvars
+
+Mirror the server settings the ui menus show into their ui_ cvars
+=================
+*/
+void G_SetUICvars( void ) {
+	char buffer[256];
+
+	trap_Cvar_VariableStringBuffer( "g_allowvote", buffer, sizeof( buffer ) );
+	trap_Cvar_Set( "ui_allowvote", buffer );
+	trap_Cvar_VariableStringBuffer( "g_allowVoteMapRestart", buffer, sizeof( buffer ) );
+	trap_Cvar_Set( "ui_allowVoteMapRestart", buffer );
+	trap_Cvar_VariableStringBuffer( "g_allowVoteMapRotate", buffer, sizeof( buffer ) );
+	trap_Cvar_Set( "ui_allowVoteMapRotate", buffer );
+	trap_Cvar_VariableStringBuffer( "g_allowVoteTypeMap", buffer, sizeof( buffer ) );
+	trap_Cvar_Set( "ui_allowVoteTypeMap", buffer );
+	trap_Cvar_VariableStringBuffer( "g_allowVoteMap", buffer, sizeof( buffer ) );
+	trap_Cvar_Set( "ui_allowVoteMap", buffer );
+	trap_Cvar_VariableStringBuffer( "g_allowVoteGameType", buffer, sizeof( buffer ) );
+	trap_Cvar_Set( "ui_allowVoteGameType", buffer );
+	trap_Cvar_VariableStringBuffer( "g_allowVoteKick", buffer, sizeof( buffer ) );
+	trap_Cvar_Set( "ui_allowVoteKick", buffer );
+	trap_Cvar_VariableStringBuffer( "g_allowVoteClientKick", buffer, sizeof( buffer ) );
+	trap_Cvar_Set( "ui_allowVoteClientKick", buffer );
+	trap_Cvar_VariableStringBuffer( "g_allowVoteTempBanUser", buffer, sizeof( buffer ) );
+	trap_Cvar_Set( "ui_allowVoteTempBanUser", buffer );
+	trap_Cvar_VariableStringBuffer( "g_allowVoteTempBanClient", buffer, sizeof( buffer ) );
+	trap_Cvar_Set( "ui_allowVoteTempBanClient", buffer );
+	trap_Cvar_VariableStringBuffer( "g_allowVoteDrawFriend", buffer, sizeof( buffer ) );
+	trap_Cvar_Set( "ui_allowVoteDrawFriend", buffer );
+	trap_Cvar_VariableStringBuffer( "g_allowVoteKillCam", buffer, sizeof( buffer ) );
+	trap_Cvar_Set( "ui_allowVoteKillCam", buffer );
+	trap_Cvar_VariableStringBuffer( "g_allowVoteFriendlyFire", buffer, sizeof( buffer ) );
+	trap_Cvar_Set( "ui_allowVoteFriendlyFire", buffer );
+	trap_Cvar_VariableStringBuffer( "scr_drawfriend", buffer, sizeof( buffer ) );
+	trap_Cvar_Set( "ui_drawfriend", buffer );
+	trap_Cvar_VariableStringBuffer( "scr_friendlyfire", buffer, sizeof( buffer ) );
+	trap_Cvar_Set( "ui_friendlyfire", buffer );
+	trap_Cvar_VariableStringBuffer( "scr_killcam", buffer, sizeof( buffer ) );
+	trap_Cvar_Set( "ui_killcam", buffer );
+	trap_Cvar_VariableStringBuffer( "g_timeoutsAllowed", buffer, sizeof( buffer ) );
+	trap_Cvar_Set( "ui_timeoutsAllowed", buffer );
+	trap_Cvar_VariableStringBuffer( "g_timeoutBank", buffer, sizeof( buffer ) );
+	trap_Cvar_Set( "ui_timeoutBank", buffer );
+	trap_Cvar_VariableStringBuffer( "g_timeoutLength", buffer, sizeof( buffer ) );
+	trap_Cvar_Set( "ui_timeoutLength", buffer );
+	trap_Cvar_VariableStringBuffer( "g_timeoutRecovery", buffer, sizeof( buffer ) );
+	trap_Cvar_Set( "ui_timeoutRecovery", buffer );
+}
+
+/*
+=================
 G_FreeEntities
 =================
 */
@@ -748,7 +884,7 @@ void G_InitGame( int levelTime, int randomSeed, int restart, int savepersist ) {
 
 	G_Printf( "------- Game Initialization -------\n" );
 	G_Printf( "gamename: %s\n", GAMEVERSION );
-	G_Printf( "gamedate: %s\n", "Apr 13 2004" );
+	G_Printf( "gamedate: %s\n", "Nov 10 2004" );
 
 	srand( randomSeed );
 	holdrand = trap_Milliseconds();
@@ -772,6 +908,9 @@ void G_InitGame( int levelTime, int randomSeed, int restart, int savepersist ) {
 
 	memset( &bg, 0, sizeof( bg ) );
 	memset( &bgs, 0, sizeof( bgs ) );
+
+	level.alliesTimeoutBank = g_timeoutBank.integer;
+	level.axisTimeoutBank = g_timeoutBank.integer;
 
 	level.initializing = qtrue;
 	level.time = levelTime;
@@ -845,6 +984,8 @@ void G_InitGame( int levelTime, int randomSeed, int restart, int savepersist ) {
 
 	// general initialization
 	G_FindTeams();
+
+	G_SetUICvars();
 
 	SaveRegisteredItems();
 
@@ -1111,7 +1252,16 @@ Print to the logfile with a time stamp if it is open
 void QDECL G_LogPrintf( const char *fmt, ... ) {
 	va_list argptr;
 	char string[1024];
+	char string2[1024];
 	int min, tens, sec;
+
+	if ( !level.logFile ) {
+		return;
+	}
+
+	va_start( argptr, fmt );
+	vsprintf( string2, fmt, argptr );
+	va_end( argptr );
 
 	sec = level.time / 1000;
 
@@ -1120,15 +1270,7 @@ void QDECL G_LogPrintf( const char *fmt, ... ) {
 	tens = sec / 10;
 	sec -= tens * 10;
 
-	Com_sprintf( string, sizeof( string ), "%3i:%i%i ", min, tens, sec );
-
-	va_start( argptr, fmt );
-	vsprintf( string + 7, fmt, argptr );
-	va_end( argptr );
-
-	if ( !level.logFile ) {
-		return;
-	}
+	Com_sprintf( string, sizeof( string ), "%3i:%i%i %s", min, tens, sec, string2 );
 
 	trap_FS_Write( string, strlen( string ), level.logFile );
 }
@@ -1141,21 +1283,21 @@ CheckVote
 void CheckVote( void ) {
 	int needed;
 
-	if ( level.voteExecuteTime && level.voteExecuteTime < level.time ) {
+	if ( level.voteExecuteTime && level.voteExecuteTime < trap_Milliseconds() ) {
 		level.voteExecuteTime = 0;
 		trap_SendConsoleCommand( EXEC_APPEND, va( "%s\n", level.voteString ) );
 	}
 	if ( !level.voteTime ) {
 		return;
 	}
-	if ( level.time - level.voteTime >= 0 ) {
+	if ( trap_Milliseconds() - level.voteTime >= 0 ) {
 		trap_SendServerCommand( -1, 0, "e \"GAME_VOTEFAILED\"" );
 	} else {
 		needed = level.numVotingClients / 2 + 1;
 		if ( level.voteYes >= needed ) {
 			// execute the command, then remove the vote
 			trap_SendServerCommand( -1, 0, "e \"GAME_VOTEPASSED\"" );
-			level.voteExecuteTime = level.time + 3000;
+			level.voteExecuteTime = trap_Milliseconds() + 3000;
 		} else if ( level.voteNo > level.numVotingClients - needed ) {
 			// same behavior as a timeout
 			trap_SendServerCommand( -1, 0, "e \"GAME_VOTEFAILED\"" );
@@ -1168,6 +1310,43 @@ void CheckVote( void ) {
 	trap_SetConfigstring( CS_VOTE_TIME, "" );
 }
 
+
+/*
+==================
+CheckMatchTimeout
+
+Run out the timeout clock, then the recovery period that follows it
+==================
+*/
+void CheckMatchTimeout( void ) {
+	if ( level.timeoutRecoveryTime && level.timeoutRecoveryTime < trap_Milliseconds() ) {
+		level.timeoutRecoveryTime = 0;
+		trap_SetConfigstring( CS_MATCHTIMEOUT_TIME, "" );
+		trap_Cvar_Set( "timescale", "1" );
+		return;
+	}
+
+	if ( !level.timeoutLength ) {
+		return;
+	}
+	if ( level.timeoutLength + level.timeoutStartTime > trap_Milliseconds() ) {
+		return;
+	}
+
+	Com_sprintf( level.timeoutString, sizeof( level.timeoutString ), "PATCH_1_5_TIMEOUT_ENDING\x15" );
+
+	if ( level.timeoutTeam == TEAM_ALLIES ) {
+		level.alliesTimeoutBank -= level.timeoutLength;
+	} else {
+		level.axisTimeoutBank -= level.timeoutLength;
+	}
+	level.timeoutLength = 0;
+	level.timeoutRecoveryTime = trap_Milliseconds() + g_timeoutRecovery.integer;
+
+	trap_SetConfigstring( CS_MATCHTIMEOUT_TIME, va( "%i", g_timeoutRecovery.integer ) );
+	trap_SetConfigstring( CS_MATCHTIMEOUT_STRING, level.timeoutString );
+	trap_SendServerCommand( -1, 0, "e \"PATCH_1_5_TIMEOUT_EXPIRED\"" );
+}
 
 /*
 ==================
@@ -1508,6 +1687,7 @@ void G_RunFrame( int levelTime ) {
 	// cancel vote if timed out
 	CheckVote();
 
+	CheckMatchTimeout();
 
 	SendScoreboardMessageToAllIntermissionClients();
 

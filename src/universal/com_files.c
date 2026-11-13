@@ -2628,13 +2628,3 @@ int FS_FTell( fileHandle_t f ) {
 void FS_Flush( fileHandle_t f ) {
 	fflush( fsh[f].handleFiles.file.o );
 }
-#ifndef SINGLEPLAYER
-
-/*
-====================
-FS_SwapLong
-====================
-*/
-void FS_SwapLong( void ) {
-}
-#endif

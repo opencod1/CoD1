@@ -134,6 +134,11 @@ void SV_Map_f( void ) {
 
 	cheats = ( Q_stricmp( Cmd_Argv( 0 ), "devmap" ) == 0 );
 
+	// a paused server would never finish loading the map
+	if ( com_sv_running->integer && com_timescale->value <= 0 ) {
+		Cvar_SetValue( "timescale", 1 );
+	}
+
 	if ( com_sv_running->integer && !_stricmp( basename, sv_mapname->string ) ) {
 		SV_MapRestart_f();
 	} else {
@@ -158,6 +163,10 @@ void SV_MapRestart_f( void ) {
 	if ( !com_sv_running->integer ) {
 		Com_Printf( "Server is not running.\n" );
 		return;
+	}
+
+	if ( com_timescale->value <= 0 ) {
+		Cvar_SetValue( "timescale", 1 );
 	}
 
 	Cvar_Get( "g_gametype", "dm", CVAR_SERVERINFO | CVAR_LATCH );
@@ -204,6 +213,7 @@ void SV_MapRestart_f( void ) {
 
 	for ( i = 0 ; i < 3 ; i++ ) {
 		svs.time += 100;
+		svs.gameTime += 100;
 		SV_RunFrame();
 	}
 
@@ -663,6 +673,45 @@ void SV_StringUsage_f( void ) {
 	MT_DumpTree();
 }
 
+void SV_SetDrawFriend_f( void ) {
+	const char  *value;
+
+	if ( Cmd_Argc() != 2 ) {
+		Com_Printf( "Usage: %s <integer>\n", Cmd_Argv( 0 ) );
+		return;
+	}
+
+	value = Cmd_Argv( 1 );
+	Cvar_Set( "scr_drawfriend", value );
+	Cvar_Set( "ui_drawfriend", value );
+}
+
+void SV_SetFriendlyFire_f( void ) {
+	const char  *value;
+
+	if ( Cmd_Argc() == 1 ) {
+		Com_Printf( "Usage: %s <integer>\n", Cmd_Argv( 0 ) );
+		return;
+	}
+
+	value = Cmd_Argv( 1 );
+	Cvar_Set( "scr_friendlyfire", value );
+	Cvar_Set( "ui_friendlyfire", value );
+}
+
+void SV_SetKillcam_f( void ) {
+	const char  *value;
+
+	if ( Cmd_Argc() == 1 ) {
+		Com_Printf( "Usage: %s <integer>\n", Cmd_Argv( 0 ) );
+		return;
+	}
+
+	value = Cmd_Argv( 1 );
+	Cvar_Set( "scr_killcam", value );
+	Cvar_Set( "ui_killcam", value );
+}
+
 void SV_AddOperatorCommands( void ) {
 	if ( sv_commandsInitialized ) {
 		return;
@@ -694,6 +743,9 @@ void SV_AddOperatorCommands( void ) {
 
 	Cmd_AddCommand( "scriptUsage", SV_ScriptUsage_f );
 	Cmd_AddCommand( "stringUsage", SV_StringUsage_f );
+	Cmd_AddCommand( "setdrawfriend", SV_SetDrawFriend_f );
+	Cmd_AddCommand( "setfriendlyfire", SV_SetFriendlyFire_f );
+	Cmd_AddCommand( "setkillcam", SV_SetKillcam_f );
 }
 
 void SV_RemoveOperatorCommands( void ) {

@@ -432,6 +432,8 @@ void GScr_LoadConsts( void ) {
 	scr_const.auto_change = GScr_AllocString( "auto_change" );
 	scr_const.manual_change = GScr_AllocString( "manual_change" );
 	scr_const.freelook = GScr_AllocString( "freelook" );
+	scr_const.squad_alpha = GScr_AllocString( "squad_alpha" );
+	scr_const.squad_bravo = GScr_AllocString( "squad_bravo" );
 }
 
 /*
@@ -1654,6 +1656,31 @@ void ScrCmd_GetOrigin( unsigned int entnum ) {
 	VectorCopy( ent->r.currentOrigin, origin );
 
 	Scr_AddVector( origin );
+}
+
+/*
+=============
+ScrCmd_GetStance
+
+Returns "prone", "crouch" or "stand" for a player.
+=============
+*/
+void ScrCmd_GetStance( unsigned int entnum ) {
+	gentity_t   *ent;
+
+	ent = GetEntity( entnum );
+
+	if ( ent->client ) {
+		if ( ent->client->ps.pm_flags & PMF_PRONE ) {
+			Scr_AddConstString( scr_const.prone );
+		} else if ( ent->client->ps.pm_flags & PMF_DUCKED ) {
+			Scr_AddConstString( scr_const.crouch );
+		} else {
+			Scr_AddConstString( scr_const.stand );
+		}
+	} else {
+		Scr_Error( "GetStance is only defined for players." );
+	}
 }
 
 /*
@@ -4787,6 +4814,7 @@ static BuiltinMethodDef scr_methods[] = {
 	{ "unlink",                         ScrCmd_Unlink },
 	{ "enablelinkto",                   ScrCmd_EnableLinkTo },
 	{ "getorigin",                      ScrCmd_GetOrigin },
+	{ "getstance",                      ScrCmd_GetStance },
 	{ "geteye",                         ScrCmd_GetEye },
 	{ "useby",                          ScrCmd_UseBy },
 	{ "istouching",                     ScrCmd_IsTouching },

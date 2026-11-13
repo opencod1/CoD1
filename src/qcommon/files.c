@@ -633,10 +633,31 @@ qboolean FS_idPak( const char *pak, const char *base ) {
 }
 #endif
 
+#ifndef SINGLEPLAYER
+/*
+================
+FS_serverPak
+
+A pak whose name holds "_svr_" stays on the server and is never downloaded
+================
+*/
+qboolean FS_serverPak( const char *pak ) {
+	char teststr[MAX_QPATH];
+
+	strcpy( teststr, pak );
+	Q_strlwr( teststr );
+
+	return strstr( teststr, "_svr_" ) != NULL;
+}
+#endif
+
 qboolean FS_ComparePaks( char *neededpaks, int len, qboolean dlstring ) {
 	searchpath_t *sp;
 	qboolean havepak;
 	char dest[MAX_OSPATH];
+#ifndef SINGLEPLAYER
+	char rmv[MAX_OSPATH];
+#endif
 	int i;
 
 	if ( !fs_numServerReferencedPaks ) {
@@ -649,6 +670,11 @@ qboolean FS_ComparePaks( char *neededpaks, int len, qboolean dlstring ) {
 		if ( FS_idPak( fs_serverReferencedPakNames[i], "main" ) ) {
 			continue;
 		}
+#ifndef SINGLEPLAYER
+		if ( FS_serverPak( fs_serverReferencedPakNames[i] ) ) {
+			continue;
+		}
+#endif
 
 		havepak = qfalse;
 		for ( sp = fs_searchpaths ; sp ; sp = sp->next ) {
@@ -684,6 +710,14 @@ qboolean FS_ComparePaks( char *neededpaks, int len, qboolean dlstring ) {
 			Q_strcat( neededpaks, len, ".pk3" );
 			if ( FS_SV_FileExists( va( "%s.pk3", fs_serverReferencedPakNames[i] ) ) ) {
 				Q_strcat( neededpaks, len, " (local file exists with wrong checksum)" );
+#ifndef SINGLEPLAYER
+				if ( CL_WWWBadChecksum( va( "%s.pk3", fs_serverReferencedPakNames[i] ) ) ) {
+					// remove a potentially malicious download file
+					FS_BuildOSPath( fs_homepath->string, va( "%s.pk3", fs_serverReferencedPakNames[i] ), "", rmv );
+					rmv[strlen( rmv ) - 1] = '\0';
+					FS_Remove( rmv );
+				}
+#endif
 			}
 			Q_strcat( neededpaks, len, "\n" );
 		}

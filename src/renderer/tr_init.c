@@ -386,7 +386,13 @@ int R_TakeScreenshot( GLsizei width, GLint x, GLint y, GLsizei height, const cha
 	buffer[15] = (byte)( height >> 8 );
 	buffer[16] = 24;                           /* bits per pixel */
 
+#ifdef SINGLEPLAYER
 	qglReadPixels( x, y, width, height, GL_RGB, GL_UNSIGNED_BYTE, buffer + 18 );
+#else
+	qglReadBuffer( GL_FRONT );
+	qglReadPixels( x, y, width, height, GL_RGB, GL_UNSIGNED_BYTE, buffer + 18 );
+	qglReadBuffer( GL_BACK );
+#endif
 
 	/* swap RGB -> BGR in place */
 	c = 3 * ( height * width + 6 );
@@ -415,7 +421,13 @@ int R_TakeScreenshotJPEG( const char *fileName, GLint x, GLint y, GLsizei width,
 	GLvoid *buffer;
 
 	buffer = (GLvoid *)ri.Hunk_AllocateTempMemory( 4 * glConfig.vidWidth * glConfig.vidHeight );
+#ifdef SINGLEPLAYER
 	qglReadPixels( x, y, width, height, GL_RGBA, GL_UNSIGNED_BYTE, buffer );
+#else
+	qglReadBuffer( GL_FRONT );
+	qglReadPixels( x, y, width, height, GL_RGBA, GL_UNSIGNED_BYTE, buffer );
+	qglReadBuffer( GL_BACK );
+#endif
 
 	if ( tr.overbrightBits > 0 && glConfig.deviceSupportsGamma )
 		R_GammaCorrect( (unsigned char *)buffer, 4 * glConfig.vidWidth * glConfig.vidHeight );
@@ -471,7 +483,13 @@ void R_LevelShot( void ) {
 	buffer[14] = 128;
 	buffer[16] = 24;        /* pixel size */
 
+#ifdef SINGLEPLAYER
 	qglReadPixels( 0, 0, glConfig.vidWidth, glConfig.vidHeight, GL_RGB, GL_UNSIGNED_BYTE, source );
+#else
+	qglReadBuffer( GL_FRONT );
+	qglReadPixels( 0, 0, glConfig.vidWidth, glConfig.vidHeight, GL_RGB, GL_UNSIGNED_BYTE, source );
+	qglReadBuffer( GL_BACK );
+#endif
 
 	/* resample from source */
 	xScale = glConfig.vidWidth * (float)( 1.0f / 512.0f );
@@ -528,7 +546,13 @@ void R_SaveGameShot( const char *baseName ) {
 	sprintf( fileName, "%s.jpg", baseName );
 
 	source = (byte *)ri.Hunk_AllocateTempMemory( glConfig.vidWidth * glConfig.vidHeight * 4 );
+#ifdef SINGLEPLAYER
 	qglReadPixels( 0, 0, glConfig.vidWidth, glConfig.vidHeight, GL_RGBA, GL_UNSIGNED_BYTE, source );
+#else
+	qglReadBuffer( GL_FRONT );
+	qglReadPixels( 0, 0, glConfig.vidWidth, glConfig.vidHeight, GL_RGBA, GL_UNSIGNED_BYTE, source );
+	qglReadBuffer( GL_BACK );
+#endif
 
 	buffer = (byte *)ri.Hunk_AllocateTempMemory( 512 * 512 * 4 );
 

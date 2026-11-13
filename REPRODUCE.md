@@ -1,7 +1,7 @@
-# Reproducing the retail 1.4 images
+# Reproducing the retail 1.5 images
 
-This tag (`v1.4`) rebuilds Call of Duty 1.4 byte for byte with the compiler the game was built with,
-Visual C++ 7.0 (Visual Studio .NET 2002): the four images of the 1.4 multiplayer (protocol 5, Apr
+This tag (`v1.5`) rebuilds Call of Duty 1.5 byte for byte with the compiler the game was built with,
+Visual C++ 7.0 (Visual Studio .NET 2002): the four images of the 1.5 multiplayer (protocol 6, Nov
 2004) and the four of the single player 1.3, which the 1.3, 1.4 and 1.5 releases ship.
 
 Run every command below from the root of your checkout of this tag, wherever it is. Getting the
@@ -15,7 +15,7 @@ source and the Visual Studio build are in [README.md](README.md).
   SDK). It is Microsoft's and not redistributable, so the repository does not include it: step 1
   sets it up from your own copy of the media. You are responsible for your right to use it and for
   where it comes from.
-* Nothing from the game. Your own retail 1.4 files are only needed if you want to compare the result
+* Nothing from the game. Your own retail 1.5 files are only needed if you want to compare the result
   with them (step 3).
 
 ## 1. Set up the compiler (once)
@@ -53,20 +53,20 @@ When it ends it lists each image with its sha256, and every line should end in `
 recorded original`: the hashes are the ones in the tables below. The exit status is 1 if any image
 failed to build or differs.
 
-The result is in `release/1.4/`, laid out like the game folder, with each image's PDB and map:
+The result is in `release/1.5/`, laid out like the game folder, with each image's PDB and map:
 
 | file | where it goes |
 | --- | --- |
 | `CoDMP.exe`, `CoDSP.exe`, `gamex86.dll`, `cgamex86.dll`, `uix86.dll` | the game folder |
 | `main/game_mp_x86.dll`, `main/cgame_mp_x86.dll`, `main/ui_mp_x86.dll` | the game's `main/` folder |
 
-Each image's build log is in `release/1.4/logs/`. The intermediate build folders are removed when
+Each image's build log is in `release/1.5/logs/`. The intermediate build folders are removed when
 the build ends (`--keep` keeps them).
 
 ## 3. Compare with your own game (optional)
 
 ```
-python -I tools/build.py --original "<your Call of Duty 1.4 folder>"
+python -I tools/build.py --original "<your Call of Duty 1.5 folder>"
 ```
 
 The folder holds `CoDMP.exe` and the three `*_mp_x86.dll` (flat or under `main/`), and the
@@ -77,14 +77,14 @@ not comparable: the retail file is encrypted (see below). Nothing from the game 
 
 ## The expected hashes
 
-Multiplayer 1.4:
+Multiplayer 1.5:
 
-| image | sha256 of the retail 1.4 file (and of the rebuilt one) |
+| image | sha256 of the retail 1.5 file (and of the rebuilt one) |
 | --- | --- |
-| CoDMP.exe | `fe2402b747c47f3fd9f85d63fe56b8636d1475d74bc91a93e7b77fc99c00ace7` |
-| game_mp_x86.dll | `b2b3ee9bd20d7299af6df729801be915c7423e38b67bddcd4950357af0d70264` |
-| cgame_mp_x86.dll | `205fad6fc170aa3302a9701fb61d82204a33469e49d9a8a1a5c34aae0900b3be` |
-| ui_mp_x86.dll | `47ff5b64122fc438061e1e1265732fb31ae38605af6a5a60840ebb7346d36d56` |
+| CoDMP.exe | `2b9f5825f8fe1173d6831a7ef4f967e813a6bf620343e7428c8ffae712cdeae9` |
+| game_mp_x86.dll | `b86c24695080007fdb5b595760a2d298bfa17ea0c6fe3e05874c0f19562544f7` |
+| cgame_mp_x86.dll | `ba648846f7542bfd4defb82023aae43b4fdebcae5c51f46adedd38e39a5ebaf0` |
+| ui_mp_x86.dll | `59e7ae5891a7e08b9a0c715813369dfc50ea33f9b2550a5ca3fc459cdf563c71` |
 
 Single player 1.3:
 
@@ -141,7 +141,7 @@ images compile from a copy of the source with the single-player blocks taken out
 multiplayer source, and both sides from copies without the blocks marked "newer compilers only".
 Nothing on the single-player side of a shared file can move a multiplayer byte.
 
-**This patch.** `tools/layout/VERSION` (1.4) names the multiplayer patch. `tools/layout/SP_VERSION`
+**This patch.** `tools/layout/VERSION` (1.5) names the multiplayer patch. `tools/layout/SP_VERSION`
 (1.3) names the single-player build, and the `exe_sp_*_1.3.json` manifests are its executable's.
 
 ## What the tree holds

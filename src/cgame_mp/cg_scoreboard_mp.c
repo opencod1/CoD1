@@ -824,7 +824,7 @@ qboolean CG_DrawScoreboard( void ) {
 	float   fade;
 	float   *fadeColor;
 
-	if ( cl_paused.integer ) {
+	if ( cl_paused.integer || !cg_timescale.integer ) {
 		return qfalse;
 	}
 

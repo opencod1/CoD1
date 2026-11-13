@@ -257,11 +257,14 @@ typedef enum surfaceType_e {
 #define CS_LOCALIZED_STRINGS_COUNT 256
 #define CS_SHADERS              1500
 #define CS_SHADERS_COUNT        128
+#define CS_MATCHTIMEOUT_TIME    1628    // msec left in the match timeout, 0 = none
+#define CS_MATCHTIMEOUT_STRING  1629
 
 // G_Say modes
 #define SAY_ALL                 0
 #define SAY_TEAM                1
 #define SAY_TELL                2
+#define SAY_SQUAD               3
 
 typedef enum team_e {
 	TEAM_FREE,

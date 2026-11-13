@@ -173,7 +173,7 @@ void SV_WriteSnapshotToClient( client_t *client, msg_t *msg ) {
 
 	MSG_WriteByte( msg, svc_snapshot );
 
-	MSG_WriteLong( msg, svs.time );
+	MSG_WriteLong( msg, svs.gameTime );
 
 	MSG_WriteByte( msg, lastframe );
 
@@ -339,7 +339,7 @@ void SV_AddEntitiesVisibleFromPoint( const vec3_t origin, int clientNum, int *eN
 
 		/* a sound is sent to everyone until its broadcast time runs out */
 		if ( ent->r.broadcastTime ) {
-			if ( ent->r.broadcastTime < 0 || ent->r.broadcastTime - svs.time >= 0 ) {
+			if ( ent->r.broadcastTime < 0 || ent->r.broadcastTime - svs.gameTime >= 0 ) {
 				SV_AddEntToSnapshot( eNums, e );
 				continue;
 			}
@@ -784,7 +784,7 @@ qboolean SV_GetArchivedClientInfo( int clientNum, int *pArchiveTime, playerState
 		return qfalse;
 	}
 
-	timeDelta = svs.time - cache->time;
+	timeDelta = svs.gameTime - cache->time;
 
 	for ( i = 0 ; i < cache->num_clients ; i++ ) {
 		cc = &svs.cachedSnapshotClients[ ( cache->first_client + i )
@@ -869,7 +869,7 @@ void SV_BuildClientSnapshot( client_t *cl ) {
 	frame->first_entity = svs.nextSnapshotEntities;
 	frame->first_client = svs.nextSnapshotClients;
 
-	if ( sv.state == SS_DEAD ) {
+	if ( sv.state != SS_GAME ) {
 		return;
 	}
 
@@ -881,7 +881,7 @@ void SV_BuildClientSnapshot( client_t *cl ) {
 	SV_SetClientArchiveTime( clientNum, frameTime );
 
 	if ( cache ) {
-		timeDelta = svs.time - cache->time;
+		timeDelta = svs.gameTime - cache->time;
 	} else {
 		timeDelta = 0;
 	}
@@ -1096,7 +1096,7 @@ void SV_ArchiveSnapshot( void ) {
 	int i, len, offset, room;
 	byte buf[SV_ARCHIVE_MSG_BYTES];
 
-	if ( sv.state == SS_DEAD ) {
+	if ( sv.state != SS_GAME ) {
 		return;
 	}
 	if ( !svs.archiveEnabled ) {
@@ -1132,7 +1132,7 @@ void SV_ArchiveSnapshot( void ) {
 		MSG_WriteBit0( &msg );
 #pragma inline_depth()
 		MSG_WriteLong( &msg, cache->archivedFrame );
-		MSG_WriteLong( &msg, svs.time );
+		MSG_WriteLong( &msg, svs.gameTime );
 
 		maxclients = sv_maxclients->integer;
 		numCached = cache->num_clients;
@@ -1225,7 +1225,7 @@ void SV_ArchiveSnapshot( void ) {
 		}
 	} else {
 		MSG_WriteBit1( &msg );
-		MSG_WriteLong( &msg, svs.time );
+		MSG_WriteLong( &msg, svs.gameTime );
 
 		cache = &svs.cachedSnapshotFrames[ svs.nextCachedSnapshotFrames
 									% SV_NUM_CACHED_SNAPSHOT_FRAMES ];
@@ -1235,7 +1235,7 @@ void SV_ArchiveSnapshot( void ) {
 		cache->num_clients   = 0;
 		cache->first_client  = svs.nextCachedSnapshotClients;
 		cache->usesDelta     = 0;
-		cache->time          = svs.time;
+		cache->time          = svs.gameTime;
 
 		for ( i = 0, cl = svs.clients ; i < sv_maxclients->integer ; i++, cl++ ) {
 			if ( cl->state < CS_CONNECTED ) {

@@ -185,10 +185,12 @@ project "CodMP"
     removefiles {
         SRC.."/game_mp/**", SRC.."/cgame_mp/**", SRC.."/ui_mp/**",
         SRC.."/Debug/**", SRC.."/Release/**",
+        SRC.."/libwww/**",                   -- its own static library below
     }
     removefiles (SP_ONLY)
     files { SRC.."/win32/cod.rc" }       -- app icon (cod.rc -> cod.ico)
     links (WIN_LIBS)
+    links { "libwww" }                   -- qcommon/dl_main.c (HTTP/FTP downloads)
     exeLinkFlags()
 
 -- ============================ CodSP (single player) ====================
@@ -212,7 +214,9 @@ project "CodSP"
         SRC.."/ui/**", SRC.."/game/**", SRC.."/cgame/**",
         -- no CD key hash; win32/win_net.c compiles to nothing (retail CoDSP.exe imports no WSOCK32)
         SRC.."/stringed/stringed_unassigned.cpp",
+        SRC.."/libwww/**",                   -- HTTP downloads (MP since 1.5)
         SRC.."/pb/**",                       -- PunkBuster (MP since 1.2)
+        SRC.."/qcommon/dl_main.c",           -- MP downloads
         SRC.."/universal/win_desktop.c",     -- MP since 1.4
     }
     removefiles (MP_ONLY)
@@ -340,6 +344,29 @@ project "game"
     links (DLL_LIBS)
     filter "configurations:Release"
         inlining "Auto"
+    filter {}
+-- ============================ libwww (static) ===========================
+-- W3C libwww 5.4.0 (src/libwww, W3C licence: src/libwww/COPYRIGHT.html), the
+-- HTTP/FTP library behind CodMP's downloads (qcommon/dl_main.c).  Retail links
+-- it as a static library of plain C objects: no whole-program optimisation,
+-- so its code stays outside LTCG.  It is the distribution's Win32 build:
+-- _WINDOWS with asynchronous sockets (WSAAsyncSelect), no DLL exports.
+project "libwww"
+    location (SRC.."/libwww")
+    kind "StaticLib"
+    targetname "libwww"
+    targetdir (BUILD.."/vs/lib")
+    defines { "_WINDOWS", "WWW_WIN_ASYNC" }
+    includedirs { SRC.."/libwww/modules/md5" }   -- HTDigest.h's md5.h
+    files {
+        SRC.."/libwww/Library/src/*.c", SRC.."/libwww/Library/src/*.h",
+        SRC.."/libwww/Library/src/windows/config.h",
+        SRC.."/libwww/modules/md5/md5.c", SRC.."/libwww/modules/md5/md5.h",
+    }
+    -- HTInet.c uses the old CRT's timezone and daylight globals; newer CRTs only have _timezone and
+    -- _daylight (the retail-compiler build reads no per-file settings)
+    filter ("files:"..SRC.."/libwww/Library/src/HTInet.c")
+        defines { "timezone=_timezone", "daylight=_daylight" }
     filter {}
 
 -- Visual Studio opens a solution in the first configuration its .sln lists, and premake

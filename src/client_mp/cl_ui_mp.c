@@ -282,12 +282,14 @@ void LAN_GetServerInfo( int source, int n, char *buf, int buflen ) {
 		Info_SetValueForKey( info, "nettype", va( "%i", server->netType ) );
 		Info_SetValueForKey( info, "addr", NET_AdrToString( server->adr ) );
 		Info_SetValueForKey( info, "sv_allowAnonymous", va( "%i", server->allowAnonymous ) );
+		Info_SetValueForKey( info, "con_disabled", va( "%i", server->consoleDisabled ) );
 		Info_SetValueForKey( info, "pswrd", va( "%i", server->bPassword ) );
 		Info_SetValueForKey( info, "pure", va( "%i", server->pure ) );
 		Info_SetValueForKey( info, "ff", va( "%i", server->friendlyfire ) );
 		Info_SetValueForKey( info, "kc", va( "%i", server->killcam ) );
 		Info_SetValueForKey( info, "hw", va( "%i", server->hardware ) );
 		Info_SetValueForKey( info, "mod", va( "%i", server->mod ) );
+		Info_SetValueForKey( info, "timeoutsallowed", va( "%i", server->timeoutsAllowed ) );
 		Info_SetValueForKey( info, "pb", va( "%i", server->punkbuster ) );
 		Q_strncpyz( buf, info, buflen );
 	} else {
@@ -1050,14 +1052,4 @@ void CL_ShutdownUI( void ) {
 	VM_Call( uivm, UI_SHUTDOWN );
 	VM_Free( uivm );
 	uivm = NULL;
-}
-
-void CL_SwapShort( void ) {
-}
-
-void CL_SwapLong( void ) {
-}
-
-float CL_SwapFloat( float f ) {
-	return f;
 }

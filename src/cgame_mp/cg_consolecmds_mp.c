@@ -372,6 +372,7 @@ void CG_InitConsoleCommands( void ) {
 	trap_AddCommand( "stats" );
 	trap_AddCommand( "say" );
 	trap_AddCommand( "say_team" );
+	trap_AddCommand( "say_squad" );
 	trap_AddCommand( "tell" );
 	trap_AddCommand( "team" );
 	trap_AddCommand( "follow" );
@@ -379,4 +380,6 @@ void CG_InitConsoleCommands( void ) {
 	trap_AddCommand( "vote" );
 	trap_AddCommand( "follownext" );
 	trap_AddCommand( "followprev" );
+	trap_AddCommand( "matchtimeout" );
+	trap_AddCommand( "matchtimein" );
 }

@@ -284,16 +284,6 @@ def main():
         storage_lib = WORK / "ui_zero_storage.lib"
         run([vc7.tool("lib"), "/nologo", "/out:" + str(storage_lib), str(WORK / "ui_zero_storage.obj")], WORK / "ui_zero_storage.lib.log")
         storage_inputs, crt = [], ["LIBCMT.lib", str(storage_lib)]
-        # "plain_bss_lead" (hex): bytes retail has between the end of .data's initialized
-        # contributions and the CRT members' plain .bss (1.4: 0x10, the CRT .bss starts on the
-        # next 32-byte boundary after adj_fdiv.obj's .data, as in the regular build; cf.
-        # dll_storage.py). An object's contribution precedes every library member's.
-        lead = int(manifest.get("plain_bss_lead", "0"), 16)
-        if lead:
-            path = WORK / "ui_plain_bss_lead.c"
-            path.write_text('#pragma bss_seg(".bss")\n__declspec(align(1)) unsigned char uiZeroStoragePlainBssLead[0x%x];\n' % lead)
-            run([vc7.tool("cl"), "/nologo", "/c", "/TC", "/MT", "/Zl", "/O2", "/W1", "/Fo" + str(path.with_suffix(".obj")), str(path)], WORK / "plain_bss_lead.compile.log")
-            storage_inputs = [str(path.with_suffix(".obj"))]
     else:
         storage_inputs = [str(WORK / "ui_zero_storage.obj")]
         crt = extract_crt(manifest)

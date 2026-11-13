@@ -134,8 +134,8 @@ void Com_EndRedirect( void ) {
 void Com_PrintMessage( int channel, const char *msg ) {
 #ifndef SINGLEPLAYER
 	PbCaptureConsoleOutput( (char *)msg, MAXPRINTMSG );
-
 #endif
+
 	if ( rd_buffer ) {
 		if ( channel != 4 ) {
 			if ( ( strlen( msg ) + strlen( rd_buffer ) ) > ( rd_buffersize - 1 ) ) {
@@ -185,6 +185,62 @@ void Com_PrintMessage( int channel, const char *msg ) {
 		}
 	}
 }
+
+#ifndef SINGLEPLAYER
+/*
+=================
+Com_VPrintf
+
+The print callback of the http download library: prints like Com_Printf, and
+returns the length of the printed text
+=================
+*/
+int QDECL Com_VPrintf( const char *fmt, va_list argptr ) {
+	char msg[MAXPRINTMSG];
+
+	_vsnprintf( msg, MAXPRINTMSG, fmt, argptr );
+	PbCaptureConsoleOutput( msg, MAXPRINTMSG );
+
+	if ( rd_buffer ) {
+		if ( ( strlen( msg ) + strlen( rd_buffer ) ) > ( rd_buffersize - 1 ) ) {
+			rd_flush( rd_buffer );
+			*rd_buffer = 0;
+		}
+		Q_strcat( rd_buffer, rd_buffersize, msg );
+		return strlen( msg );
+	}
+
+	if ( com_dedicated && !com_dedicated->integer ) {
+		CL_ConsolePrint( 0, msg, 0, 0 );
+	}
+	Sys_Print( msg );
+
+	if ( com_logfile && com_logfile->integer ) {
+		if ( !logfile && FS_Initialized() && !opening_etconsole ) {
+			struct tm *newtime;
+			time_t aclock;
+
+			opening_etconsole = qtrue;
+
+			time( &aclock );
+			newtime = localtime( &aclock );
+
+			logfile = FS_FOpenFileWrite( "etconsole.log" );
+			Com_Printf( "logfile opened on %s\n", asctime( newtime ) );
+			if ( com_logfile->integer > 1 ) {
+				FS_ForceFlush( logfile );
+			}
+
+			opening_etconsole = qfalse;
+		}
+		if ( logfile && FS_Initialized() ) {
+			FS_Write( msg, strlen( msg ), logfile );
+		}
+	}
+
+	return strlen( msg );
+}
+#endif
 
 void QDECL Com_Printf( const char *fmt, ... ) {
 	va_list argptr;
@@ -266,6 +322,7 @@ void Com_ErrorCleanup( void ) {
 	Com_Restart();
 }
 
+#ifdef SINGLEPLAYER
 void Com_CleanupSkeletons( void ) {
 	com_skelTimeStamp++;
 	if ( !com_skelTimeStamp ) {
@@ -274,6 +331,25 @@ void Com_CleanupSkeletons( void ) {
 	bSV_AllowedAllocSkel = 0;
 	bCL_AllowedAllocSkel = 0;
 }
+#else
+void Com_ResetSkeletonCache( void ) {
+	com_skelTimeStamp++;
+	if ( !com_skelTimeStamp ) {
+		com_skelTimeStamp = 1;
+	}
+}
+
+void Com_ClearTempMemory( void ) {
+	Com_ResetSkeletonCache();
+	Hunk_ClearTempMemory();
+	Hunk_ClearTempMemoryHigh();
+}
+
+void Com_CleanupSkeletons( void ) {
+	bSV_AllowedAllocSkel = 0;
+	bCL_AllowedAllocSkel = 0;
+}
+#endif
 
 void Com_SetErrorMessage( const char *errorMessage ) {
 	char *localized;
@@ -304,6 +380,9 @@ void QDECL Com_Error( int code, const char *fmt, ... ) {
 		Sys_Error( "recursive error after: %s", com_errorMessage );
 	}
 
+#ifndef SINGLEPLAYER
+	Com_ClearTempMemory();
+#endif
 	va_start( argptr, fmt );
 	vsprintf( com_errorMessage, fmt, argptr );
 	va_end( argptr );
@@ -348,8 +427,10 @@ void QDECL Com_Error( int code, const char *fmt, ... ) {
 		Com_SetErrorMessage( com_errorMessage );
 	}
 
+#ifdef SINGLEPLAYER
 	Hunk_ClearTempMemory();
 	Hunk_ClearTempMemoryHigh();
+#endif
 	if ( code != ERR_DISCONNECT ) {
 		Scr_Abort();
 	}
@@ -403,8 +484,12 @@ void QDECL Com_Error( int code, const char *fmt, ... ) {
 
 void Com_Quit_f( void ) {
 	if ( !com_errorEntered ) {
+#ifdef SINGLEPLAYER
 		Hunk_ClearTempMemory();
 		Hunk_ClearTempMemoryHigh();
+#else
+		Com_ClearTempMemory();
+#endif
 		Com_CleanupSkeletons();
 		Sys_DestroySplashWindow();
 		CL_Shutdown();
@@ -1135,7 +1220,7 @@ void Com_Init( char *commandLine ) {
 #ifdef SINGLEPLAYER
 	Com_Printf( "%s %s build %s %s\n", "COD", "1.3", "win-x86", "Mar  2 2004" );
 #else
-	Com_Printf( "%s %s build %s %s\n", "COD MP", "1.4", "win-x86", "Apr 13 2004" );
+	Com_Printf( "%s %s build %s %s\n", "COD MP", "1.5", "win-x86", "Nov 10 2004" );
 #endif
 
 	if ( setjmp( abortframe ) ) {
@@ -1220,7 +1305,11 @@ void Com_Init( char *commandLine ) {
 	com_developer_script = Cvar_Get( "developer_script", "0", CVAR_TEMP );
 	com_logfile = Cvar_Get( "logfile", "0", 0 );
 	com_statmon = Cvar_Get( "com_statmon", "0", 0 );
+#ifdef SINGLEPLAYER
 	com_timescale = Cvar_Get( "timescale", "1", CVAR_CHEAT | CVAR_SYSTEMINFO );
+#else
+	com_timescale = Cvar_Get( "timescale", "1", CVAR_CHEAT | CVAR_WOLFINFO );
+#endif
 	com_fixedtime = Cvar_Get( "fixedtime", "0", CVAR_CHEAT );
 	com_viewlog = Cvar_Get( "viewlog", "0", CVAR_CHEAT );
 	com_speeds = Cvar_Get( "com_speeds", "0", 0 );
@@ -1261,9 +1350,9 @@ void Com_Init( char *commandLine ) {
 	com_version = Cvar_Get( "version", s, CVAR_ROM );
 	com_shortversion = Cvar_Get( "shortversion", "1.3", CVAR_ROM | CVAR_SERVERINFO );
 #else
-	s = va( "%s %s build %s %s", "COD MP", "1.4", getBuildNumber(), "win-x86" );
+	s = va( "%s %s build %s %s", "COD MP", "1.5", getBuildNumber(), "win-x86" );
 	com_version = Cvar_Get( "version", s, CVAR_ROM );
-	com_shortversion = Cvar_Get( "shortversion", "1.4", CVAR_ROM | CVAR_SERVERINFO );
+	com_shortversion = Cvar_Get( "shortversion", "1.5", CVAR_ROM | CVAR_SERVERINFO );
 #endif
 
 	Sys_Init();
@@ -1408,6 +1497,7 @@ void Com_WriteDefaults_f( void ) {
 	Com_WriteDefaultsToFile( filename );
 }
 
+#ifdef SINGLEPLAYER
 int Com_ModifyMsec( int msec ) {
 	int clampTime;
 
@@ -1421,13 +1511,47 @@ int Com_ModifyMsec( int msec ) {
 		msec = 1;
 	}
 
-#ifdef SINGLEPLAYER
 	if ( !com_sv_running->integer ) {
 		clampTime = 5000;
 	} else {
 		clampTime = 200;
 	}
+
+	if ( msec > clampTime ) {
+		msec = clampTime;
+	}
+
+	return msec;
+}
 #else
+int Com_ModifyMsec( int msec ) {
+	if ( com_timescale->value < 0 ) {
+		Cvar_Set( "timescale", "0" );
+	}
+
+	if ( com_fixedtime->integer ) {
+		msec = com_fixedtime->integer;
+	} else {
+		msec *= com_timescale->value;
+	}
+
+	if ( msec < 1 && com_timescale->value ) {
+		msec = 1;
+	}
+
+	return msec;
+}
+
+/*
+================
+Com_ClampMsec
+
+Caps the real frame time; the server and the client each scale it themselves
+================
+*/
+int Com_ClampMsec( int msec ) {
+	int clampTime;
+
 	if ( com_dedicated->integer ) {
 		if ( msec > 500 && msec < 500000 ) {
 			Com_Printf( "Hitch warning: %i msec frame time\n", msec );
@@ -1438,7 +1562,6 @@ int Com_ModifyMsec( int msec ) {
 	} else {
 		clampTime = 200;
 	}
-#endif
 
 	if ( msec > clampTime ) {
 		msec = clampTime;
@@ -1446,9 +1569,14 @@ int Com_ModifyMsec( int msec ) {
 
 	return msec;
 }
+#endif
 
 void Com_Frame( void ) {
+#ifdef SINGLEPLAYER
 	int msec, minMsec;
+#else
+	int msec, minMsec, frameMsec;
+#endif
 	int timeBeforeFirstEvents, timeBeforeServer, timeBeforeEvents, timeBeforeClient, timeAfter;
 
 	if ( setjmp( abortframe ) ) {
@@ -1507,7 +1635,12 @@ void Com_Frame( void ) {
 
 	com_lastFrameTime = com_frameTime;
 
+#ifdef SINGLEPLAYER
 	msec = Com_ModifyMsec( msec );
+#else
+	msec = Com_ClampMsec( msec );
+	frameMsec = Com_ModifyMsec( msec );
+#endif
 
 	if ( com_speeds->integer ) {
 		timeBeforeServer = Sys_Milliseconds();
@@ -1574,7 +1707,7 @@ void Com_Frame( void ) {
 		if ( com_speeds->integer ) {
 			timeBeforeClient = Sys_Milliseconds();
 		}
-		CL_Frame( msec );
+		CL_Frame( frameMsec, msec );
 
 		if ( com_statmon->integer || com_speeds->integer ) {
 			int last = com_lastStatmonTime;

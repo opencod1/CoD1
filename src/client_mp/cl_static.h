@@ -21,6 +21,7 @@ typedef struct {
 	byte pure;
 	char friendlyfire;
 	char killcam;
+	char consoleDisabled;
 	byte hardware;
 	byte mod;
 	byte punkbuster;
@@ -28,6 +29,7 @@ typedef struct {
 	short minPing;
 	short maxPing;
 	short ping;
+	short timeoutsAllowed;
 	char hostName[MAX_NAME_LENGTH];
 	char mapName[MAX_NAME_LENGTH];
 	char game[24];
@@ -76,6 +78,7 @@ typedef struct {
 	int             framecount;
 	int             frametime;                  /* msec since last frame */
 	int             realtime;
+	int             realRealtime;               /* advanced by realFrametime: what the net code runs on */
 	int             realFrametime;
 	clientLogo_t    logo;
 	int             numlocalservers;
@@ -96,6 +99,13 @@ typedef struct {
 	int             whiteShader;
 	int             consoleShader;
 	clientDebug_t   debug;
+
+	/* www downloading: kept here because a download may survive a disconnect */
+	qboolean        wwwDlDisconnected;          /* keep going with the download after a disconnect */
+	char            downloadName[MAX_OSPATH];
+	char            downloadTempName[MAX_OSPATH];   /* an OS path for a www download, a qpath otherwise */
+	char            originalDownloadName[MAX_QPATH];    /* the requested file when we were redirected */
+	qboolean        downloadRestart;            /* a pak was downloaded: FS_Restart when done */
 } clientStatic_t;
 
 extern clientStatic_t cls;
@@ -121,14 +131,16 @@ typedef struct {
 	int             lastExecutedServerCommand;
 	char            serverCommands[65536];      /* [64][1024] */
 	int             download;                   /* fileHandle_t */
-	unsigned char   downloadTempName[256];
-	unsigned char   downloadName[256];
 	int             downloadNumber;
 	int             downloadBlock;
 	int             downloadCount;
 	int             downloadSize;
+	int             downloadFlags;              /* download behaviour flags sent by the server */
 	unsigned char   downloadList[1024];
-	int             downloadRestart;
+	qboolean        wwwDlInProgress;            /* a www download is going */
+	qboolean        wwwDlAborting;              /* no CL_WWWDownload until the server sends a gamestate */
+	char            redirectedList[1024];       /* files downloaded through a redirect since the last FS_ComparePaks */
+	char            badChecksumList[1024];      /* files whose www redirect is broken (wrong checksum) */
 	char            demoName[64];
 	int             demorecording;
 	int             demoplaying;

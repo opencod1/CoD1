@@ -257,6 +257,7 @@ typedef struct clientSession_t {
 	char newnetname[32];
 	int handicap;                   // script field "handicap"
 	int maxHealth;                  // script field "maxhealth"
+	int maxSpeed;                   // script field "maxspeed"
 	int enterTime;                  // level.time the client entered the game
 	int connectTime;                // level.time the client first connected to the server
 	int voteCount;                  // to prevent people from constantly calling votes
@@ -267,6 +268,7 @@ typedef struct clientSession_t {
 	int viewmodelIndex;                  // model index, setViewModel()
 	int noSpectate;                 // bit per team the client may not spectate, allowSpectateTeam()
 	qboolean teamInfo;              // send team overlay updates?
+	unsigned short squad;           // script field "sessionsquad"
 	clientState_t cs;               // what the server sends to other clients
 } clientSession_t;
 
@@ -404,6 +406,18 @@ typedef struct {
 	int teamVoteYes[2];
 	int teamVoteNo[2];
 
+	// match timeouts (timeout / timein commands)
+	char timeoutString[MAX_STRING_CHARS];   // CS_MATCHTIMEOUT_STRING
+	int alliesTimeoutBank;          // msec of timeout the team has left
+	int axisTimeoutBank;
+	int alliesTimeouts;             // timeouts called, against g_timeoutsAllowed
+	int axisTimeouts;
+	int timeoutLength;              // msec the running timeout lasts, 0 if none
+	int timeoutStartTime;           // trap_Milliseconds() the timeout began
+	int timeoutRecoveryTime;        // trap_Milliseconds() the recovery period ends
+	int timeoutTeam;                // the team that called it
+	int timeoutReserved;
+
 	// spawn variables
 	qboolean spawning;   // the G_Spawn*() functions are valid
 	int numSpawnVars;
@@ -466,6 +480,10 @@ void CalculateRanks( void );
 void ExitLevel( void );
 void G_LogPrintf( const char *fmt, ... );
 void CheckVote( void );
+void CheckMatchTimeout( void );
+qboolean G_IsInMatchTimeout( void );
+void Cmd_MatchTimeout_f( gentity_t *ent );
+void Cmd_MatchTimein_f( gentity_t *ent );
 void G_UpdateObjectiveToClients( void );
 void G_UpdateHudElemsToClients( void );
 void G_RunThink( gentity_t *ent );
@@ -989,8 +1007,25 @@ extern vmCvar_t g_cheats;                               // "sv_cheats"
 extern vmCvar_t g_dedicated;                            // "dedicated"
 extern vmCvar_t g_gametype;
 extern vmCvar_t g_allowVote;
+extern vmCvar_t g_allowVoteMapRestart;
+extern vmCvar_t g_allowVoteMapRotate;
+extern vmCvar_t g_allowVoteTypeMap;
+extern vmCvar_t g_allowVoteMap;
+extern vmCvar_t g_allowVoteGameType;
+extern vmCvar_t g_allowVoteKick;
+extern vmCvar_t g_allowVoteClientKick;
+extern vmCvar_t g_allowVoteTempBanUser;
+extern vmCvar_t g_allowVoteTempBanClient;
+extern vmCvar_t g_allowVoteDrawFriend;
+extern vmCvar_t g_allowVoteKillCam;
+extern vmCvar_t g_allowVoteFriendlyFire;
 extern vmCvar_t g_complaintlimit;
 extern vmCvar_t g_voiceChatsAllowed;
+extern vmCvar_t g_deadChat;
+extern vmCvar_t g_timeoutsAllowed;
+extern vmCvar_t g_timeoutLength;
+extern vmCvar_t g_timeoutRecovery;
+extern vmCvar_t g_timeoutBank;
 
 //
 // g_combat_mp.c
@@ -1274,6 +1309,7 @@ void        miscGunnerEnemyScan( gentity_t *self );
 void        target_location_linkup( gentity_t *ent );
 void        SP_target_location( gentity_t *self );
 qboolean    OnSameTeam( gentity_t *ent1, gentity_t *ent2 );
+qboolean    InSameSquad( gentity_t *ent1, gentity_t *ent2 );
 gentity_t   *Team_GetLocation( gentity_t *ent );
 qboolean    Team_GetLocationMsg( gentity_t *ent, char *loc, int loclen );
 void        TeamplayInfoMessage( gentity_t *ent );
@@ -1485,6 +1521,8 @@ typedef struct {
 	unsigned short auto_change;
 	unsigned short manual_change;
 	unsigned short freelook;
+	unsigned short squad_alpha;
+	unsigned short squad_bravo;
 } scr_const_t;
 
 extern scr_const_t scr_const;

@@ -553,7 +553,7 @@ void CL_KeyMove( void *cmd ) {
 	side += (int)( CL_KeyState( &kb[KB_MOVERIGHT] ) * 127.0f );
 	side += (int)( CL_KeyState( &kb[KB_MOVELEFT] ) * -127.0f );
 
-	if ( cl.snap.ps.pm_type == 2 || cl.snap.ps.pm_type == 3 || cl.snap.ps.pm_type == 4 ) {
+	if ( cl.snap.ps.pm_type == PM_NOCLIP || cl.snap.ps.pm_type == PM_UFO || cl.snap.ps.pm_type == PM_SPECTATOR ) {
 		up = (int)( CL_KeyState( &kb[KB_MOVEUP] ) * 127.0f );
 	}
 	up += (int)( CL_KeyState( &kb[KB_UP] ) * 127.0f );
@@ -607,6 +607,17 @@ void CL_JoystickMove( void *cmd ) {
 	c->upmove = ClampChar( c->upmove + cl.joystickAxis[2] );
 }
 
+/*
+=================
+CL_IsInMatchTimeout
+
+No client frame time passes while the match is paused
+=================
+*/
+qboolean CL_IsInMatchTimeout( void ) {
+	return !cls.frametime;
+}
+
 void CL_MouseMove( void *cmd ) {
 	usercmd_t	*c = (usercmd_t *)cmd;
 	float		mx, my;
@@ -637,6 +648,10 @@ void CL_MouseMove( void *cmd ) {
 	}
 
 	if ( cl.snap.ps.pm_flags & 0x4000 ) {
+		return;
+	}
+
+	if ( CL_IsInMatchTimeout() ) {
 		return;
 	}
 
@@ -795,16 +810,16 @@ qboolean CL_ReadyToSendPacket( void ) {
 		return qfalse;
 	}
 
-	if ( clc.downloadTempName[0] ) {
+	if ( cls.downloadTempName[0] ) {
 		delta = clc.lastPacketSentTime;
-		delta = cls.realtime - delta;
+		delta = cls.realRealtime - delta;
 		if ( delta < 50 ) return qfalse;
 	}
 
 	if ( cls.state != CA_ACTIVE
 		 && cls.state != CA_PRIMED
-		 && !clc.downloadTempName[0]
-		 && cls.realtime - clc.lastPacketSentTime < 1000 ) {
+		 && !cls.downloadTempName[0]
+		 && cls.realRealtime - clc.lastPacketSentTime < 1000 ) {
 		return qfalse;
 	}
 
@@ -822,7 +837,7 @@ qboolean CL_ReadyToSendPacket( void ) {
 	}
 
 	oldPacketNum = ( clc.netchan.outgoingSequence - 1 ) & PACKET_MASK;
-	delta = cls.realtime - cl.outPackets[ oldPacketNum ].p_realtime;
+	delta = cls.realRealtime - cl.outPackets[ oldPacketNum ].p_realtime;
 	if ( delta < 1000 / cl_maxpackets->integer ) {
 		return qfalse;
 	}
@@ -910,10 +925,10 @@ void CL_WritePacket( void ) {
 								  packet + CL_ENCODE_START );
 
 	packetNum = clc.netchan.outgoingSequence & PACKET_MASK;
-	cl.outPackets[ packetNum ].p_realtime = cls.realtime;
+	cl.outPackets[ packetNum ].p_realtime = cls.realRealtime;
 	cl.outPackets[ packetNum ].p_serverTime = oldcmd->serverTime;
 	cl.outPackets[ packetNum ].p_cmdNumber = cl.cmdNumber;
-	clc.lastPacketSentTime = cls.realtime;
+	clc.lastPacketSentTime = cls.realRealtime;
 
 	size += CL_ENCODE_START;
 	if ( cl_showSend->integer ) {

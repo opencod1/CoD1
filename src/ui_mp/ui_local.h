@@ -295,6 +295,7 @@ extern vmCvar_t ui_browserShowDedicated;
 extern vmCvar_t ui_browserMod;
 extern vmCvar_t ui_browserFriendlyfire;
 extern vmCvar_t ui_browserKillcam;
+extern vmCvar_t ui_browserTimeoutsAllowed;
 extern vmCvar_t ui_browserShowPunkBuster;
 extern vmCvar_t ui_serverStatusTimeOut;
 extern vmCvar_t ui_cmd;

@@ -5,6 +5,9 @@
 #include <ctype.h>
 
 cvar_t      *cvar_vars;
+#ifndef SINGLEPLAYER
+cvar_t      *cvar_consoleLockout;
+#endif
 cvar_t      *cvar_cheats;
 int cvar_modifiedFlags;
 
@@ -94,6 +97,7 @@ void Cvar_Shutdown( void ) {
 	cvar_numIndexes = 0;
 	cvar_vars = NULL;
 	cvar_cheats = NULL;
+	cvar_consoleLockout = NULL;
 	cvar_modifiedFlags = 0;
 #endif
 }
@@ -242,6 +246,13 @@ cvar_t *Cvar_Set2( const char *var_name, const char *value, qboolean force ) {
 			return var;
 		}
 
+#ifndef SINGLEPLAYER
+		if ( cvar_consoleLockout->integer && com_sv_running->integer ) {
+			Com_Printf( "Console is locked out, cannot change cvars.\n" );
+			return var;
+		}
+#endif
+
 		if ( var->flags & CVAR_LATCH ) {
 			if ( var->latchedString ) {
 				if ( !strcmp( value, var->latchedString ) ) {
@@ -352,6 +363,9 @@ void    Cvar_Update( vmCvar_t *vmCvar ) {
 
 void Cvar_Init( void ) {
 	cvar_cheats = Cvar_Get( "sv_cheats", "0", CVAR_SYSTEMINFO | CVAR_ROM );
+#ifndef SINGLEPLAYER
+	cvar_consoleLockout = Cvar_Get( "sv_console_lockout", "0", CVAR_SYSTEMINFO | CVAR_ROM );
+#endif
 	Cvar_AddCommands();
 }
 #ifndef SINGLEPLAYER
