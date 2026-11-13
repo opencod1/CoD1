@@ -168,14 +168,3 @@ void UI_LoadArenas( void ) {
 		}
 	}
 }
-
-// unused
-void UI_SwapShort( void ) {
-}
-
-void UI_SwapLong( void ) {
-}
-
-float UI_SwapFloat( float value ) {
-	return value;
-}

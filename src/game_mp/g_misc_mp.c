@@ -39,20 +39,6 @@ float RotationToYaw( const float v[2] );
 void YawToAxis( float yaw, vec3_t axis[3] );
 
 
-void G_SwapShort( void ) {
-}
-
-
-void G_SwapLong( void ) {
-}
-
-
-// unused
-float G_SwapFloat( float f ) {
-	return f;
-}
-
-
 /*QUAKED info_camp (0 0.5 0) (-4 -4 -4) (4 4 4)
 Used as a positional target for calculations in the utilities (spotlights, etc), but removed during gameplay.
 */

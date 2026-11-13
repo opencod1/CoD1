@@ -12,28 +12,31 @@
 
 typedef struct {
 	netadr_t adr;
+	byte netType;
+	byte clients;
+	byte maxClients;
+	byte dirty;
+	byte allowAnonymous;
+	byte bPassword;
+	byte pure;
+	char friendlyfire;
+	char killcam;
+	byte hardware;
+	byte mod;
+	byte punkbuster;
+	byte requestCount;
+	short minPing;
+	short maxPing;
+	short ping;
 	char hostName[MAX_NAME_LENGTH];
 	char mapName[MAX_NAME_LENGTH];
-	char game[MAX_NAME_LENGTH];
-	int netType;
-	char gameType[MAX_NAME_LENGTH];     /* a string in CoD, not an int */
-	int clients;
-	int maxClients;
-	int minPing;
-	int maxPing;
-	int ping;
-	qboolean visible;
-	int allowAnonymous;
-	int password;                       /* CoD addition */
-	int pure;
-	int friendlyfire;
-	int killcam;
-	int hardware;
-	int mod;
+	char game[24];
+	char gameType[16];
 } serverInfo_t;
 
 #define MAX_OTHER_SERVERS       128
 #define MAX_GLOBAL_SERVERS      20000
+#define MAX_SERVER_REQUESTS     3       /* unanswered info requests before a server is dropped */
 
 typedef struct {
 	byte ip[4];
@@ -77,10 +80,9 @@ typedef struct {
 	clientLogo_t    logo;
 	int             numlocalservers;
 	serverInfo_t    localServers[MAX_OTHER_SERVERS];
+	qboolean        waitglobalserverresponse;
 	int             numglobalservers;
 	serverInfo_t    globalServers[MAX_GLOBAL_SERVERS];
-	int             numGlobalServerAddresses;
-	serverAddress_t globalServerAddresses[MAX_GLOBAL_SERVERS];
 	int             numfavoriteservers;
 	serverInfo_t    favoriteServers[MAX_OTHER_SERVERS];
 	int             pingUpdateSource;

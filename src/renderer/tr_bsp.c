@@ -1948,3 +1948,30 @@ int RE_LoadWorldMap( const char *name, unsigned int *checksum ) {
 		R_LoadSunThroughCvars( tr.sunName );
 	return ri.FS_FreeFile( buffer );
 }
+#ifndef SINGLEPLAYER
+
+/*
+====================
+R_SwapBspShort
+====================
+*/
+void R_SwapBspShort( void ) {
+}
+
+/*
+====================
+R_SwapBspLong
+====================
+*/
+void R_SwapBspLong( void ) {
+}
+
+/*
+====================
+R_SwapBspFloat
+====================
+*/
+float R_SwapBspFloat( float f ) {
+	return f;
+}
+#endif

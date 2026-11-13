@@ -1,6 +1,7 @@
 #include "../qcommon/qcommon.h"
 #include "cl_local.h"
 #include "cl_vm.h"
+#include "../qcommon/pb_engine.h"
 #include "../universal/com_sndalias.h"
 vm_t    *cgvm;
 cvar_t *cl_debugMove;
@@ -90,7 +91,7 @@ void CL_ServerInfoPacket( netadr_t from, msg_t *msg, int time );
 #define MAX_VIDEO_HANDLES   16
 #define RETRANSMIT_TIMEOUT  3000
 
-#define PROTOCOL_VERSION    4
+#define PROTOCOL_VERSION    5
 
 /* demo files carry their own version in the extension */
 #define DEMO_PROTOCOL_VERSION   2
@@ -514,6 +515,7 @@ void CL_Disconnect( qboolean showMainMenu ) {
 
 			cls.state = CA_DISCONNECTED;
 			cl_connectedToPureServer = 0;
+			fs_checksumFeed = 0;
 		}
 	}
 }
@@ -1084,9 +1086,10 @@ void CL_CheckForResend( void ) {
 	float		qport;
 	char	*userinfo;
 	int		i;
-	char	connectBuf[2 * 1024];
-	char	*info = connectBuf;
-	char	*data = connectBuf + 1024;
+	char	pkt[1024 + 1];
+	char	info[1024];
+	char	data[1024];
+	int		pktlen;
 
 	if ( clc.demoplaying ) {
 		return;
@@ -1107,8 +1110,10 @@ void CL_CheckForResend( void ) {
 		     || !Sys_IsLANAddress( *(netadr_t *) clc.serverAddress ) ) {
 			CL_RequestAuthorization();
 		}
-		NET_OutOfBandPrint( NS_CLIENT, *(netadr_t *) clc.serverAddress,
-		                    "getchallenge" );
+		strcpy( pkt, "getchallenge" );
+		pktlen = strlen( pkt );
+		PbClientConnecting( PB_CONNECT_CHALLENGE, pkt, &pktlen );
+		NET_OutOfBandPrint( NS_CLIENT, *(netadr_t *) clc.serverAddress, pkt );
 		break;
 	case CA_CHALLENGING:
 	qport = Cvar_VariableValue( "net_qport" );
@@ -1127,6 +1132,10 @@ void CL_CheckForResend( void ) {
 	data[9 + i] = '"';
 	data[10 + i] = 0;
 
+	pktlen = i + 10;
+	memcpy( pkt, data, pktlen );
+	PbClientConnecting( PB_CONNECT_CONNECT, pkt, &pktlen );
+
 	NET_OutOfBandData( NS_CLIENT, *(netadr_t *) clc.serverAddress,
 	                   i + 10, data );
 
@@ -1136,6 +1145,52 @@ void CL_CheckForResend( void ) {
 		Com_Error( ERR_FATAL, "\x15" "CL_CheckForResend: bad cls.state" );
 		break;
 	}
+}
+
+/*
+===================
+PBget_cl_cdkey
+
+The CD key's letters and digits, for PunkBuster
+===================
+*/
+void PBget_cl_cdkey( char *buf ) {
+	int l, i, j;
+
+	*buf = 0;
+	j = 0;
+	l = strlen( cl_cdkey );
+	if ( l > 32 ) {
+		l = 32;
+	}
+	for ( i = 0; i < l; i++ ) {
+		if ( ( cl_cdkey[i] >= '0' && cl_cdkey[i] <= '9' )
+			 || ( cl_cdkey[i] >= 'a' && cl_cdkey[i] <= 'z' )
+			 || ( cl_cdkey[i] >= 'A' && cl_cdkey[i] <= 'Z' ) ) {
+			buf[j] = cl_cdkey[i];
+			j++;
+		}
+	}
+	buf[j] = 0;
+}
+
+/*
+===================
+CL_SendPbPacket
+
+PunkBuster's packets to the server
+===================
+*/
+void CL_SendPbPacket( int datalen, char *data ) {
+	NET_OutOfBandPbPacket( NS_CLIENT, *(netadr_t *) clc.serverAddress, data, datalen );
+}
+
+char *PB_Q_Serverinfo( void ) {
+	return cl.gameState.stringData + cl.gameState.stringOffsets[0];
+}
+
+char *PB_Q_Serveraddr( void ) {
+	return NET_AdrToString( *(netadr_t *) clc.serverAddress );
 }
 
 void CL_DisconnectPacket( netadr_t from ) {
@@ -1173,14 +1228,8 @@ void CL_MotdPacket( netadr_t from ) {
 	Cvar_Set( "cl_motdString", challenge );
 }
 
-void CL_InitServerInfo( serverInfo_t *server, serverAddress_t *address ) {
-	server->adr.type = NA_IP;
-	server->adr.ip[0] = address->ip[0];
-	server->adr.ip[1] = address->ip[1];
-	server->adr.ip[2] = address->ip[2];
-	server->adr.ip[3] = address->ip[3];
-	server->adr.port = address->port;
-
+void CL_InitServerInfo( serverInfo_t *server, netadr_t adr ) {
+	server->adr = adr;
 	server->clients = 0;
 	server->hostName[0] = '\0';
 	server->mapName[0] = '\0';
@@ -1192,6 +1241,8 @@ void CL_InitServerInfo( serverInfo_t *server, serverAddress_t *address ) {
 	server->gameType[0] = '\0';
 	server->netType = 0;
 	server->allowAnonymous = 0;
+	server->dirty = qtrue;
+	server->requestCount = 0;
 }
 
 /* qsort callback: the global server list is kept sorted by address */
@@ -1203,19 +1254,56 @@ void CL_SortGlobalServers( void ) {
 	qsort( cls.globalServers, cls.numglobalservers, sizeof( cls.globalServers[0] ), CL_CompareAdrSigned );
 }
 
+/*
+===================
+CL_FindServerInfo
+
+Resets every global server entry with this address; false if there is none
+===================
+*/
+qboolean CL_FindServerInfo( netadr_t adr ) {
+	int low, high, mid, cmp;
+
+	low = 0;
+	high = cls.numglobalservers;
+	while ( low < high ) {
+		mid = ( low + high ) / 2;
+		cmp = NET_CompareAdrSigned( &adr, &cls.globalServers[mid].adr );
+		if ( cmp < 0 ) {
+			high = mid;
+			continue;
+		}
+		if ( cmp > 0 ) {
+			low = mid + 1;
+			continue;
+		}
+		do {
+			mid--;
+		} while ( mid >= 0 && !NET_CompareAdrSigned( &adr, &cls.globalServers[mid].adr ) );
+		mid++;
+		do {
+			CL_InitServerInfo( &cls.globalServers[mid], adr );
+			mid++;
+		} while ( mid < cls.numglobalservers && !NET_CompareAdrSigned( &adr, &cls.globalServers[mid].adr ) );
+		return qtrue;
+	}
+
+	return qfalse;
+}
+
 void CL_ServersResponsePacket( netadr_t from, msg_t *msg ) {
-	int i, count, total;
+	int i, count;
 	serverAddress_t addresses[MAX_SERVERSPERPACKET];
 	int numservers;
 	byte *buffptr;
 	byte *buffend;
+	netadr_t adr;
+
+	Com_PumpMessageLoop();
 
 	Com_Printf( "CL_ServersResponsePacket\n" );
 
-	if ( cls.numglobalservers == -1 ) {
-		cls.numglobalservers = 0;
-		cls.numGlobalServerAddresses = 0;
-	}
+	cls.waitglobalserverresponse = qfalse;
 
 	numservers = 0;
 	buffptr = msg->data;
@@ -1264,34 +1352,28 @@ void CL_ServersResponsePacket( netadr_t from, msg_t *msg ) {
 	count = cls.numglobalservers;
 
 	for ( i = 0; i < numservers && count < MAX_GLOBAL_SERVERS; i++ ) {
-		serverInfo_t *server = &cls.globalServers[count];
+		serverAddress_t *addr = &addresses[i];
 
-		CL_InitServerInfo( server, &addresses[i] );
-		count++;
-	}
+		// build net address
+		adr.type = NA_IP;
+		adr.ip[0] = addr->ip[0];
+		adr.ip[1] = addr->ip[1];
+		adr.ip[2] = addr->ip[2];
+		adr.ip[3] = addr->ip[3];
+		adr.port = addr->port;
 
-	if ( cls.numGlobalServerAddresses < MAX_GLOBAL_SERVERS && i < numservers ) {
-		do {
-			if ( count < MAX_GLOBAL_SERVERS ) {
-				break;
-			}
-			{
-			 serverAddress_t *addr = &cls.globalServerAddresses[cls.numGlobalServerAddresses++];
-			 addr->ip[0] = addresses[i].ip[0];
-			 addr->ip[1] = addresses[i].ip[1];
-			 addr->ip[2] = addresses[i].ip[2];
-			 addr->ip[3] = addresses[i].ip[3];
-			 addr->port = addresses[i].port;
-			}
-			i++;
-		} while ( i < numservers );
+		// a new address takes the next free slot
+		if ( !CL_FindServerInfo( adr ) ) {
+			serverInfo_t *server = &cls.globalServers[count++];
+
+			CL_InitServerInfo( server, adr );
+		}
 	}
 
 	cls.numglobalservers = count;
-	total = count + cls.numGlobalServerAddresses;
 	CL_SortGlobalServers();
 
-	Com_Printf( "%d servers parsed (total %d)\n", numservers, total );
+	Com_Printf( "%d servers parsed (total %d)\n", numservers, count );
 }
 
 void CL_ConnectionlessPacket( netadr_t from, msg_t *msg, int time ) {
@@ -1306,6 +1388,16 @@ void CL_ConnectionlessPacket( netadr_t from, msg_t *msg, int time ) {
 	if ( net_profile->integer ) {
 		NetProf_PrepProfiling( &clc.pProf );
 		NetProf_AddPacket( (void *) clc.pProf, size, 0 );
+	}
+
+	// PunkBuster packets: the server's go to the local server's PunkBuster
+	if ( !_strnicmp( (char *)&msg->data[4], "PB_", 3 ) ) {
+		if ( msg->data[7] == 'S' || msg->data[7] == '2' || msg->data[7] == 'I' ) {
+			PbSvAddEvent( PB_EV_PACKET, -1, msg->cursize - 4, (char *)&msg->data[4] );
+		} else {
+			PbClAddEvent( PB_EV_PACKET, msg->cursize - 4, (char *)&msg->data[4] );
+		}
+		return;
 	}
 
 	s = MSG_ReadStringLine( msg );
@@ -1591,7 +1683,7 @@ void CL_CheckAutoUpdate( void ) {
 					 BigShort( cls.autoupdateServer.port ) );
 
 		NET_OutOfBandPrint( NS_CLIENT, cls.autoupdateServer,
-							"getUpdateInfo \"%s\" \"%s\"\n", "1.3", "win-x86" );
+							"getUpdateInfo \"%s\" \"%s\"\n", "1.4", "win-x86" );
 	}
 
 	autoupdateChecked = qtrue;
@@ -1687,6 +1779,10 @@ void CL_startSingleplayer_f( void ) {
 	Sys_StartProcess( "CoDSP.exe", 1 );
 }
 
+void set_cl_punkbuster( char *value ) {
+	Cvar_Set2( "cl_punkbuster", value, qtrue );
+}
+
 void CL_DrawLogo( void ) {
 	int    elapsed;
 	float alpha;
@@ -1775,12 +1871,13 @@ void CL_SetServerInfo( serverInfo_t *server, const char *info, int ping ) {
 			server->minPing = atoi( Info_ValueForKey( info, "minping" ) );
 			server->maxPing = atoi( Info_ValueForKey( info, "maxping" ) );
 			server->allowAnonymous = atoi( Info_ValueForKey( info, "sv_allowAnonymous" ) );
-			server->password = atoi( Info_ValueForKey( info, "pswrd" ) );
+			server->bPassword = atoi( Info_ValueForKey( info, "pswrd" ) );
 			server->pure = atoi( Info_ValueForKey( info, "pure" ) );
 			server->friendlyfire = atoi( Info_ValueForKey( info, "ff" ) );
 			server->killcam = atoi( Info_ValueForKey( info, "kc" ) );
 			server->hardware = atoi( Info_ValueForKey( info, "hw" ) );
 			server->mod = atoi( Info_ValueForKey( info, "mod" ) );
+			server->punkbuster = atoi( Info_ValueForKey( info, "pb" ) );
 		}
 		server->ping = ping;
 	}
@@ -1913,6 +2010,7 @@ void CL_ServerInfoPacket( netadr_t from, msg_t *msg, int time ) {
 	cls.localServers[i].gameType[0] = '\0';
 	cls.localServers[i].netType = from.type;
 	cls.localServers[i].allowAnonymous = 0;
+	cls.localServers[i].punkbuster = 0;
 
 	Q_strncpyz( info, MSG_ReadString( msg ), MAX_INFO_STRING );
 	if ( strlen( info ) ) {
@@ -1949,7 +2047,7 @@ void CL_UpdateInfoPacket( netadr_t from ) {
 		 && !Q_stricmp( cl_updateavailable->string, "1" ) ) {
 		Cvar_Set( "cl_updatefiles", Cmd_Argv( 2 ) );
 		Cvar_Set( "cl_updateversion", Cmd_Argv( 3 ) );
-		Cvar_Set( "cl_updateoldversion", "1.3" );
+		Cvar_Set( "cl_updateoldversion", "1.4" );
 	}
 }
 
@@ -2143,9 +2241,9 @@ void CL_LocalServers_f( void ) {
 	cls.pingUpdateSource = AS_LOCAL;
 
 	for ( i = 0; i < MAX_OTHER_SERVERS; i++ ) {
-		qboolean b = cls.localServers[i].visible;
+		int b = cls.localServers[i].dirty;
 		Com_Memset( &cls.localServers[i], 0, sizeof( cls.localServers[i] ) );
-		cls.localServers[i].visible = b;
+		cls.localServers[i].dirty = b;
 	}
 	Com_Memset( &addresses.to, 0, sizeof( addresses.to ) );
 
@@ -2180,10 +2278,17 @@ void CL_GlobalServers_f( void ) {
 		return;
 	}
 
+	/* a server that misses MAX_SERVER_REQUESTS requests is dropped from the cache */
+	for ( i = 0; i < cls.numglobalservers; i++ ) {
+		if ( !++cls.globalServers[i].requestCount ) {
+			cls.globalServers[i].requestCount = 255;
+		}
+	}
+
 	Com_Printf( "Requesting servers from the master...\n" );
 
 	NET_StringToAdr( "codmaster.activision.com", &to );
-	cls.numglobalservers = -1;
+	cls.waitglobalserverresponse = qtrue;
 	cls.pingUpdateSource = AS_GLOBAL;
 	to.type = NA_IP;
 	to.port = BigShort( 20510 );
@@ -2341,12 +2446,16 @@ void CL_Ping_f( void ) {
 	NET_OutOfBandPrint( NS_CLIENT, adr, "getinfo xxx" );
 }
 
-qboolean CL_UpdateVisiblePings_f( int source ) {
+qboolean CL_UpdateDirtyPings_f( int source ) {
 	int slots, i;
 	char buff[MAX_STRING_CHARS];
 	int pingTime;
 	int max;
 	qboolean status = qfalse;
+
+	if ( cls.state != CA_DISCONNECTED ) {
+		return qfalse;
+	}
 
 	if ( source < AS_LOCAL || source > AS_FAVORITES ) {
 		return qfalse;
@@ -2374,7 +2483,7 @@ qboolean CL_UpdateVisiblePings_f( int source ) {
 			break;
 		}
 		for ( i = 0; i < max; i++ ) {
-			if ( server[i].visible ) {
+			if ( server[i].dirty ) {
 				if ( server[i].ping == -1 ) {
 					int j;
 
@@ -2403,14 +2512,6 @@ qboolean CL_UpdateVisiblePings_f( int source ) {
 						NET_OutOfBandPrint( NS_CLIENT, cl_pinglist[j].adr,
 											"getinfo xxx" );
 						slots++;
-					}
-				} else if ( server[i].ping == 0 ) {
-					if ( source == AS_GLOBAL ) {
-						if ( cls.numGlobalServerAddresses > 0 ) {
-							cls.numGlobalServerAddresses--;
-							CL_InitServerInfo( &server[i],
-								&cls.globalServerAddresses[cls.numGlobalServerAddresses] );
-						}
 					}
 				}
 			}
@@ -2871,6 +2972,8 @@ void CL_Init( void ) {
 	Cvar_Get( "head", "", CVAR_ARCHIVE | CVAR_USERINFO );
 	Cvar_Get( "handicap", "100", CVAR_ARCHIVE | CVAR_USERINFO );
 	Cvar_Get( "cl_anonymous", "0", CVAR_ARCHIVE | CVAR_USERINFO );
+	Cvar_Get( "cl_guid", "unknown", CVAR_USERINFO | CVAR_ROM );
+	Cvar_Get( "cl_punkbuster", "0", CVAR_ARCHIVE | CVAR_USERINFO | CVAR_ROM );
 	Cvar_Get( "password", "", CVAR_USERINFO );
 	Cvar_Get( "cg_predictItems", "1", CVAR_ARCHIVE | CVAR_USERINFO );
 	Cvar_Get( "cg_viewsize", "100", CVAR_ARCHIVE );
@@ -3001,4 +3104,12 @@ void CL_Shutdown( void ) {
 
 	memset( &cls, 0, sizeof( cls ) );
 	Com_Printf( "-----------------------\n" );
+}
+
+/*
+====================
+CL_SwapDemoLong
+====================
+*/
+void CL_SwapDemoLong( void ) {
 }

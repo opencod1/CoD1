@@ -299,7 +299,7 @@ void SV_MapRotate_f( void ) {
 			Com_Printf( "Setting g_gametype: %s.\n", value );
 			if ( com_sv_running->integer
 				 && _stricmp( sv_gametype->string, value ) ) {
-				VM_Call( vm, 17, 0 );
+				VM_Call( vm, GAME_SET_SAVE_PERSIST, 0 );
 			}
 			Cvar_Set( "g_gametype", value );
 

@@ -300,6 +300,11 @@ int trap_LAN_GetServerCount( int source ) {
 	return syscall( UI_LAN_GETSERVERCOUNT, source );
 }
 
+// qtrue while a global server list request is waiting for the master's reply
+qboolean trap_LAN_WaitServerResponse( int source ) {
+	return syscall( UI_LAN_WAITSERVERRESPONSE, source );
+}
+
 int trap_LAN_CompareServers( int source, int sortKey, int sortDir, int s1, int s2 ) {
 	return syscall( UI_LAN_COMPARESERVERS, source, sortKey, sortDir, s1, s2 );
 }
@@ -323,6 +328,11 @@ void trap_LAN_RemoveServer( int source, const char *addr ) {
 // -1 when the slot is empty
 int trap_LAN_GetServerPing( int source, int n ) {
 	return syscall( UI_LAN_GETSERVERPING, source, n );
+}
+
+// qtrue when the server runs PunkBuster
+int trap_LAN_GetServerPunkBuster( int source, int n ) {
+	return syscall( UI_LAN_GETSERVERPUNKBUSTER, source, n );
 }
 
 int trap_LAN_ServerIsDirty( int source, int n ) {

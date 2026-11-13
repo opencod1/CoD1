@@ -856,7 +856,7 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float 
 						const vec3_t groundNormal,
 						void ( *traceFunc )( trace_t *, const vec3_t, const vec3_t, const vec3_t, const vec3_t, int, int ),
 						void ( *traceDownFunc )( trace_t *, const vec3_t, const vec3_t, const vec3_t, const vec3_t, int, int ),
-						qboolean useAltContentMask ) {
+						qboolean useAltContentMask, float proneFeetDist ) {
 	trace_t trace;
 	vec3_t mins, maxs, start, end;
 	vec3_t forward, right, up;
@@ -864,7 +864,7 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float 
 	vec3_t delta;
 	float frontClearance;
 	float minForwardClearance;
-	float groundTraceDepth;
+	float dist = 0;
 	float rearDepth;
 	float traceDist;
 	float slopeDrop;
@@ -915,10 +915,10 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float 
 	AngleVectors( end, forward, right, up );
 	bodyHeight = height - 6;
 
-	// the body itself: 60 units long, less the 6 unit trace radius at each end
+	// the body itself, less the 6 unit trace radius at the far end
 	VectorCopy( origin, start );
 	start[2] += bodyHeight;
-	VectorMA( start, 54, forward, end );
+	VectorMA( start, proneFeetDist - 6, forward, end );
 	traceFunc( &trace, start, mins, maxs, end, clientNum, contentMask );
 
 	if ( g_debugProneCheck.integer ) {
@@ -937,7 +937,7 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float 
 		}
 
 		blockedForward = qtrue;
-		frontClearance = trace.fraction * 54 + 6;
+		frontClearance = trace.fraction * ( proneFeetDist - 6 ) + 6;
 		if ( frontClearance < radius + 2 ) {
 			if ( g_debugProneCheck.integer ) {
 				trap_AddDebugLine( start, trace.endpos, colorRed, g_debugProneCheckDepthCheck.integer, 1 );
@@ -973,7 +973,7 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float 
 				if ( g_debugProneCheck.integer ) {
 					trap_AddDebugLine( start, trace.endpos, colorGreen, g_debugProneCheckDepthCheck.integer, 1 );
 				}
-				frontClearance = 60;
+				frontClearance = proneFeetDist;
 			}
 		} else {
 			if ( g_debugProneCheck.integer ) {
@@ -984,44 +984,33 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float 
 		if ( g_debugProneCheck.integer ) {
 			trap_AddDebugLine( start, trace.endpos, colorGreen, g_debugProneCheckDepthCheck.integer, 1 );
 		}
-		frontClearance = 60;
+		frontClearance = proneFeetDist;
 	}
 
 	VectorCopy( trace.endpos, frontHit );
-
-	if ( !allowFallback ) {
-		// off the ground: the body fits, and there is no ground to describe
-		if ( groundOffset ) {
-			*groundOffset = 0;
-		}
-		if ( pitchDown ) {
-			*pitchDown = 0;
-		}
-		if ( pitchUp ) {
-			*pitchUp = 0;
-		}
-		return qtrue;
-	}
 
 	// middle sample, 24 units along the facing direction
 	VectorMA( origin, 24, forward, start );
 	start[2] += bodyHeight;
 	end[0] = start[0];
 	end[1] = start[1];
-	groundTraceDepth = radius * 2.5f + bodyHeight - 6;
-	end[2] = start[2] - groundTraceDepth;
+	dist = radius * 2.5f + bodyHeight - 6;
+	end[2] = start[2] - dist;
 	traceFunc( &trace, start, mins, maxs, end, clientNum, contentMask );
 	if ( trace.fraction == 1.0f ) {
 		if ( g_debugProneCheck.integer ) {
 			trap_AddDebugLine( start, trace.endpos, colorRed, g_debugProneCheckDepthCheck.integer, 1 );
 		}
+		goto noGround;
+	}
+	if ( trace.normal[2] < 0.7f ) {
 		return qfalse;
 	}
 	if ( g_debugProneCheck.integer ) {
 		trap_AddDebugLine( start, trace.endpos, colorGreen, g_debugProneCheckDepthCheck.integer, 1 );
 	}
 	VectorCopy( trace.endpos, middleHit );
-	slopeDrop = groundTraceDepth * trace.fraction + 6;
+	slopeDrop = trace.fraction * dist + 6;
 
 	if ( blockedForward ) {
 		// the forward trace was cut short, so the front of the body is resting
@@ -1031,7 +1020,7 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float 
 			if ( g_debugProneCheck.integer ) {
 				trap_AddDebugLine( frontHit, middleHit, colorRed, g_debugProneCheckDepthCheck.integer, 1 );
 			}
-			return qfalse;
+			goto noGround;
 		}
 		if ( g_debugProneCheck.integer ) {
 			trap_AddDebugLine( frontHit, middleHit, colorMdCyan, g_debugProneCheckDepthCheck.integer, 1 );
@@ -1043,16 +1032,27 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float 
 		VectorNormalize( delta );
 
 		// halfway between where the body wanted to end and where the connector
-		// reaches; 30 is the 54 unit body less the 24 unit middle offset
-		VectorMA( start, 30, delta, end );
-		end[0] = ( origin[0] + forward[0] * 54 + end[0] ) * 0.5f;
-		end[1] = ( origin[1] + forward[1] * 54 + end[1] ) * 0.5f;
+		// reaches from the middle sample
+		dist = proneFeetDist - 6 - 24;
+		VectorMA( start, dist, delta, end );
+		end[0] = ( origin[0] + forward[0] * ( proneFeetDist - 6 ) + end[0] ) * 0.5f;
+		end[1] = ( origin[1] + forward[1] * ( proneFeetDist - 6 ) + end[1] ) * 0.5f;
 		traceFunc( &trace, start, mins, maxs, end, clientNum, contentMask );
 		if ( trace.fraction < 1.0f ) {
 			if ( g_debugProneCheck.integer ) {
 				trap_AddDebugLine( start, trace.endpos, colorRed, g_debugProneCheckDepthCheck.integer, 1 );
 			}
-			return qfalse;
+			// try stepping up over whatever is in the way
+			VectorCopy( trace.endpos, start );
+			start[2] += 18;
+			end[2] += 18;
+			traceFunc( &trace, start, mins, maxs, end, clientNum, contentMask );
+			if ( trace.fraction < 1.0f ) {
+				if ( g_debugProneCheck.integer ) {
+					trap_AddDebugLine( start, trace.endpos, colorRed, g_debugProneCheckDepthCheck.integer, 1 );
+				}
+				goto noGround;
+			}
 		}
 		if ( g_debugProneCheck.integer ) {
 			trap_AddDebugLine( start, trace.endpos, colorGreen, g_debugProneCheckDepthCheck.integer, 1 );
@@ -1070,6 +1070,9 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float 
 		if ( g_debugProneCheck.integer ) {
 			trap_AddDebugLine( start, trace.endpos, colorRed, g_debugProneCheckDepthCheck.integer, 1 );
 		}
+		goto noGround;
+	}
+	if ( trace.normal[2] < 0.7f ) {
 		return qfalse;
 	}
 	if ( g_debugProneCheck.integer ) {
@@ -1089,6 +1092,9 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float 
 		if ( g_debugProneCheck.integer ) {
 			trap_AddDebugLine( start, trace.endpos, colorRed, g_debugProneCheckDepthCheck.integer, 1 );
 		}
+		goto noGround;
+	}
+	if ( trace.normal[2] < 0.7f ) {
 		return qfalse;
 	}
 	if ( g_debugProneCheck.integer ) {
@@ -1110,7 +1116,7 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float 
 		if ( g_debugProneCheck.integer ) {
 			trap_AddDebugLine( middleHit, frontHit, colorMagenta, g_debugProneCheckDepthCheck.integer, 1 );
 		}
-		return qfalse;
+		goto noGround;
 	}
 
 	// point traces along the body, five units above the ground it found
@@ -1125,7 +1131,7 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float 
 		if ( g_debugProneCheck.integer ) {
 			trap_AddDebugLine( start, end, colorRed, g_debugProneCheckDepthCheck.integer, 1 );
 		}
-		return qfalse;
+		goto noGround;
 	}
 	if ( g_debugProneCheck.integer ) {
 		trap_AddDebugLine( start, end, colorGreen, g_debugProneCheckDepthCheck.integer, 1 );
@@ -1139,7 +1145,7 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float 
 		if ( g_debugProneCheck.integer ) {
 			trap_AddDebugLine( start, end, colorRed, g_debugProneCheckDepthCheck.integer, 1 );
 		}
-		return qfalse;
+		goto noGround;
 	}
 	if ( g_debugProneCheck.integer ) {
 		trap_AddDebugLine( start, end, colorGreen, g_debugProneCheckDepthCheck.integer, 1 );
@@ -1183,6 +1189,22 @@ int BG_CheckProneValid( int clientNum, const vec3_t origin, float radius, float 
 	}
 
 	return qtrue;
+
+noGround:
+	if ( !allowFallback ) {
+		// off the ground: the body fits, and there is no ground to describe
+		if ( groundOffset ) {
+			*groundOffset = 0;
+		}
+		if ( pitchDown ) {
+			*pitchDown = 0;
+		}
+		if ( pitchUp ) {
+			*pitchUp = 0;
+		}
+		return qtrue;
+	}
+	return qfalse;
 }
 
 /*
@@ -1197,8 +1219,8 @@ int BG_CheckProne( int clientNum, const vec3_t origin, float radius, float heigh
 				   const vec3_t groundNormal,
 				   void ( *traceFunc )( trace_t *, const vec3_t, const vec3_t, const vec3_t, const vec3_t, int, int ),
 				   void ( *traceDownFunc )( trace_t *, const vec3_t, const vec3_t, const vec3_t, const vec3_t, int, int ),
-				   qboolean useAltContentMask ) {
+				   qboolean useAltContentMask, float proneFeetDist ) {
 	return BG_CheckProneValid( clientNum, origin, radius, height, yaw, groundOffset, pitchDown,
 							   pitchUp, skipInitialTrace, allowFallback, groundNormal,
-							   traceFunc, traceDownFunc, useAltContentMask );
+							   traceFunc, traceDownFunc, useAltContentMask, proneFeetDist );
 }

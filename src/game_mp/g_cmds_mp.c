@@ -644,6 +644,10 @@ qboolean Cmd_FollowCycle_f( gentity_t *ent, int dir ) {
 		G_Error( "Cmd_FollowCycle_f: bad dir %i", dir );
 	}
 
+	if ( ent->client->sess.sessionState != STATE_SPECTATOR ) {
+		return qfalse;
+	}
+
 	if ( ent->client->sess.forceSpectatorClient >= 0 ) {
 		return qfalse;
 	}

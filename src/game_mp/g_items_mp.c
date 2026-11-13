@@ -1259,7 +1259,7 @@ void G_BounceItem( gentity_t *ent, trace_t *trace ) {
 		vec3_t angles;
 		float lift;
 
-		lift = ( rand() / 32768.0f + 1.0f ) * 0.5f;
+		lift = ( ( rand() / 32768.0f ) + 1.0f ) * 0.5f;
 		trace->endpos[2] += lift;     // make sure it is off ground
 		G_SetOrigin( ent, trace->endpos );
 		ent->s.groundEntityNum = trace->entityNum;

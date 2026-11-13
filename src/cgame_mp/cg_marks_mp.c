@@ -240,20 +240,3 @@ void CG_AddMarks( void ) {
 		trap_R_AddPolyToScene( mp->markShader, mp->poly.numVerts, mp->verts );
 	}
 }
-
-/*
-===============
-CG_SwapShort
-CG_SwapLong
-CG_SwapFloat
-===============
-*/
-void CG_SwapShort( void ) {
-}
-
-void CG_SwapLong( void ) {
-}
-
-float CG_SwapFloat( float f ) {
-	return f;
-}

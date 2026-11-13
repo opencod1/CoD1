@@ -814,6 +814,7 @@ int FS_FOpenFileRead_Internal( const char *qpath, fileHandle_t *file, qboolean u
 	char netpath[MAX_OSPATH];
 	int len;
 	unzFile z;
+	pack_t *impurePak;
 	const char *extension;
 
 	hash = 0;
@@ -859,23 +860,25 @@ int FS_FOpenFileRead_Internal( const char *qpath, fileHandle_t *file, qboolean u
 	*file = FS_HandleForFile( filter_flag );
 	fsh[*file].handleFiles.unique = uniqueFILE;
 
+	impurePak = NULL;
 	for ( search = fs_searchpaths ; search ; search = search->next ) {
 		if ( !FS_UseSearchPath( search ) ) {
 			continue;
 		}
 
-		if ( search->pack ) {
-			hash = FS_HashFileName( qpath, search->pack->hashSize );
+		pak = search->pack;
+		if ( pak ) {
+			hash = FS_HashFileName( qpath, pak->hashSize );
 		}
-		if ( search->pack && search->pack->hashTable[hash] ) {
-			pak = search->pack;
-			/* an unpure pak is skipped unless it is a localized one */
-			if ( !search->localized && !FS_PakIsPure( pak ) ) {
-				continue;
-			}
+		if ( pak && pak->hashTable[hash] ) {
 			pakFile = pak->hashTable[hash];
 			do {
 				if ( !FS_FilenameCompare( pakFile->name, qpath ) ) {
+					if ( !search->localized && !FS_PakIsPure( pak ) ) {
+						/* the file is in an unpure pak: remembered for the error below */
+						impurePak = pak;
+						break;
+					}
 					len = strlen( qpath );
 
 					/* mark the pak as having been referenced and mark specifics on game,
@@ -984,6 +987,9 @@ int FS_FOpenFileRead_Internal( const char *qpath, fileHandle_t *file, qboolean u
 		Com_Printf( "Can't find %s\n", qpath );
 	}
 	*file = 0;
+	if ( impurePak ) {
+		Com_Error( ERR_DROP, va( "EXE_UNPURECLIENTDETECTED\x15\n%s", impurePak->pakFilename ) );
+	}
 	return -1;
 }
 #endif
@@ -2622,3 +2628,13 @@ int FS_FTell( fileHandle_t f ) {
 void FS_Flush( fileHandle_t f ) {
 	fflush( fsh[f].handleFiles.file.o );
 }
+#ifndef SINGLEPLAYER
+
+/*
+====================
+FS_SwapLong
+====================
+*/
+void FS_SwapLong( void ) {
+}
+#endif

@@ -1,4 +1,7 @@
 #include "qcommon.h"
+#ifndef SINGLEPLAYER
+#include "pb_engine.h"
+#endif
 
 #define MAX_VM  3
 
@@ -77,6 +80,28 @@ vm_t *VM_Create( const char *module, int ( *systemCalls )( int * ) ) {
 	Sys_UnableToLoadDLLError();
 	return NULL;
 }
+
+#ifndef SINGLEPLAYER
+/*
+==============
+PbDllHandle
+
+The module handle of a loaded game module, for PunkBuster; modName gets its path
+==============
+*/
+void *PbDllHandle( char *modName ) {
+	int i;
+
+	for ( i = 0 ; i < MAX_VM ; i++ ) {
+		if ( !_stricmp( modName, vmTable[i].name ) ) {
+			strncpy( modName, vmTable[i].fqpath, 255 );
+			modName[255] = 0;
+			return vmTable[i].dllHandle;
+		}
+	}
+	return NULL;
+}
+#endif
 
 void VM_Free( vm_t *vm ) {
 	Sys_UnloadDll( vm->dllHandle );

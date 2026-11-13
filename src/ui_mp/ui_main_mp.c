@@ -170,6 +170,7 @@ vmCvar_t ui_browserShowDedicated;
 vmCvar_t ui_browserMod;
 vmCvar_t ui_browserFriendlyfire;
 vmCvar_t ui_browserKillcam;
+vmCvar_t ui_browserShowPunkBuster;
 
 vmCvar_t ui_serverStatusTimeOut;
 
@@ -254,6 +255,7 @@ cvarTable_t cvarTable[] = {
 	{ &ui_browserMod, "ui_browserMod", "-1", CVAR_ARCHIVE },
 	{ &ui_browserFriendlyfire, "ui_browserFriendlyfire", "-1", CVAR_ARCHIVE },
 	{ &ui_browserKillcam, "ui_browserKillcam", "-1", CVAR_ARCHIVE },
+	{ &ui_browserShowPunkBuster, "ui_browserShowPunkBuster", "-1", CVAR_ARCHIVE },
 
 	{ &ui_serverStatusTimeOut, "ui_serverStatusTimeOut", "7000", CVAR_ARCHIVE},
 
@@ -271,7 +273,7 @@ cvarTable_t cvarTable[] = {
 int cvarTableSize = sizeof( cvarTable ) / sizeof( cvarTable[0] );
 
 // network protocol, for the master server query
-#define PROTOCOL_VERSION    4
+#define PROTOCOL_VERSION    5
 
 static void UI_StartServerRefresh( qboolean full );
 static void UI_StopServerRefresh( void );
@@ -1226,8 +1228,8 @@ static void UI_DrawServerRefreshDate( rectDef_t *rect, int font, float scale, ve
 		lowLight[3] = 0.8 * color[3];
 		LerpColor( color, lowLight, newColor, 0.5 * ( 1.0 + sin( uiInfo.uiDC.realTime / PULSE_DIVISOR ) ) );
 		// NERVE - SMF
-		serverCount = trap_LAN_GetServerCount( ui_netSource.integer );
-		if ( serverCount >= 0 ) {
+		if ( !trap_LAN_WaitServerResponse( ui_netSource.integer ) ) {
+			serverCount = trap_LAN_GetServerCount( ui_netSource.integer );
 			trap_R_Text_Paint( rect->x, rect->y, font, scale, newColor, va( UI_SafeTranslateString( "EXE_GETTINGINFOFORSERVERS" ), serverCount ), 0, 0, textStyle );
 		} else {
 			trap_R_Text_Paint( rect->x, rect->y, font, scale, newColor, UI_SafeTranslateString( "EXE_WAITINGFORMASTERSERVERRESPONSE" ), 0, 0, textStyle );
@@ -1514,7 +1516,7 @@ static qboolean UI_NetGameType_HandleKey( int flags, float *special, int key ) {
 		trap_Cvar_Set( "ui_netGameTypeName", uiInfo.gameTypes[ui_netGameType.integer].gameType );
 		trap_Cvar_Set( "ui_currentNetMap", "0" );
 		UI_MapCountByGameType();
-		Menu_SetFeederSelection( NULL, FEEDER_ALLMAPS, 0, NULL );
+		Menu_SetFeederSelection( NULL, FEEDER_ALLMAPS, 0, "createserver_maps" );
 		UI_SelectCurrentMap();
 		return qtrue;
 	}
@@ -1937,6 +1939,26 @@ static void UI_AddServerToFavoritesList( const char *name, const char *addr ) {
 }
 
 /*
+===============
+UI_UpdateDisplayServers
+
+Rebuilds the display list when the source list changed size
+===============
+*/
+static void UI_UpdateDisplayServers( void ) {
+	int count;
+
+	count = trap_LAN_GetServerCount( ui_netSource.integer );
+	if ( uiInfo.serverStatus.numDisplayServersQueried != count ) {
+		uiInfo.serverStatus.numDisplayServersQueried = count;
+		if ( uiInfo.serverStatus.numDisplayServers ) {
+			uiInfo.serverStatus.currentServer = -1;
+			UI_BuildServerDisplayList( qtrue );
+		}
+	}
+}
+
+/*
 ==============
 UI_RunMenuScript
 ==============
@@ -1947,6 +1969,16 @@ static void UI_RunMenuScript( char **args ) {
 
 	if ( String_Parse( args, &name ) ) {
 		if ( Q_stricmp( name, "StartServer" ) == 0 ) {
+			if ( !ui_dedicated.integer ) {
+				int sv_punkbuster = trap_Cvar_VariableValue( "sv_punkbuster" );
+				int cl_punkbuster = trap_Cvar_VariableValue( "cl_punkbuster" );
+
+				// a listen server running PunkBuster needs the client side too
+				if ( sv_punkbuster && !cl_punkbuster ) {
+					Menus_OpenByName( "startpb_popmenu" );
+					return;
+				}
+			}
 			trap_Cvar_Set( "cg_thirdPerson", "0" );
 			trap_Cvar_SetValue( "dedicated", Com_Clamp( 0, 2, ui_dedicated.integer ) );
 			trap_Cvar_Set( "g_gametype", uiInfo.gameTypes[ui_netGameType.integer].gameType );
@@ -1981,7 +2013,7 @@ static void UI_RunMenuScript( char **args ) {
 			UI_LoadArenas();
 			UI_SelectCurrentGameType();
 			UI_MapCountByGameType();
-			Menu_SetFeederSelection( NULL, FEEDER_ALLMAPS, 0, NULL );
+			Menu_SetFeederSelection( NULL, FEEDER_ALLMAPS, 0, "createserver_maps" );
 			UI_SelectCurrentMap();
 		} else if ( Q_stricmp( name, "saveControls" ) == 0 ) {
 			Controls_SetConfig( qtrue );
@@ -2044,8 +2076,11 @@ static void UI_RunMenuScript( char **args ) {
 			UI_BuildServerDisplayList( qtrue );
 			UI_FeederSelection( FEEDER_SERVERS, 0 );
 		} else if ( Q_stricmp( name, "ServerStatus" ) == 0 ) {
-			trap_LAN_GetServerAddressString( ui_netSource.integer, uiInfo.serverStatus.displayServers[uiInfo.serverStatus.currentServer], uiInfo.serverStatusAddress, sizeof( uiInfo.serverStatusAddress ) );
-			UI_BuildServerStatus( qtrue );
+			UI_UpdateDisplayServers();
+			if ( uiInfo.serverStatus.currentServer >= 0 && uiInfo.serverStatus.currentServer < uiInfo.serverStatus.numDisplayServers ) {
+				trap_LAN_GetServerAddressString( ui_netSource.integer, uiInfo.serverStatus.displayServers[uiInfo.serverStatus.currentServer], uiInfo.serverStatusAddress, sizeof( uiInfo.serverStatusAddress ) );
+				UI_BuildServerStatus( qtrue );
+			}
 		} else if ( Q_stricmp( name, "FoundPlayerServerStatus" ) == 0 ) {
 			Q_strncpyz( uiInfo.serverStatusAddress, uiInfo.foundPlayerServerAddresses[uiInfo.currentFoundPlayerServer], sizeof( uiInfo.serverStatusAddress ) );
 			UI_BuildServerStatus( qtrue );
@@ -2057,9 +2092,16 @@ static void UI_RunMenuScript( char **args ) {
 			Menu_SetFeederSelection( NULL, FEEDER_FINDPLAYER, 0, NULL );
 		} else if ( Q_stricmp( name, "JoinServer" ) == 0 ) {
 			trap_Cvar_Set( "cg_thirdPerson", "0" );
+			UI_UpdateDisplayServers();
 			if ( uiInfo.serverStatus.currentServer >= 0 && uiInfo.serverStatus.currentServer < uiInfo.serverStatus.numDisplayServers ) {
-				trap_LAN_GetServerAddressString( ui_netSource.integer, uiInfo.serverStatus.displayServers[uiInfo.serverStatus.currentServer], buff, 1024 );
-				trap_Cmd_ExecuteText( EXEC_APPEND, va( "connect %s\n", buff ) );
+				// joining a PunkBuster server needs PunkBuster enabled
+				if ( trap_LAN_GetServerPunkBuster( ui_netSource.integer, uiInfo.serverStatus.displayServers[uiInfo.serverStatus.currentServer] ) == 1
+					 && !(int)trap_Cvar_VariableValue( "cl_punkbuster" ) ) {
+					Menus_OpenByName( "joinpb_popmenu" );
+				} else {
+					trap_LAN_GetServerAddressString( ui_netSource.integer, uiInfo.serverStatus.displayServers[uiInfo.serverStatus.currentServer], buff, 1024 );
+					trap_Cmd_ExecuteText( EXEC_APPEND, va( "connect %s\n", buff ) );
+				}
 			}
 		} else if ( Q_stricmp( name, "FoundPlayerJoinServer" ) == 0 ) {
 			if ( uiInfo.currentFoundPlayerServer >= 0 && uiInfo.currentFoundPlayerServer < uiInfo.numFoundPlayerServers ) {
@@ -2117,15 +2159,20 @@ static void UI_RunMenuScript( char **args ) {
 				char name[MAX_NAME_LENGTH];
 				char addr[MAX_NAME_LENGTH];
 
-				trap_LAN_GetServerInfo( ui_netSource.integer, uiInfo.serverStatus.displayServers[uiInfo.serverStatus.currentServer], buff, MAX_STRING_CHARS );
 				name[0] = addr[0] = '\0';
-				Q_strncpyz( name,    Info_ValueForKey( buff, "hostname" ), MAX_NAME_LENGTH );
-				Q_strncpyz( addr,    Info_ValueForKey( buff, "addr" ), MAX_NAME_LENGTH );
+				UI_UpdateDisplayServers();
+				if ( uiInfo.serverStatus.currentServer >= 0 && uiInfo.serverStatus.currentServer < uiInfo.serverStatus.numDisplayServers ) {
+					trap_LAN_GetServerInfo( ui_netSource.integer, uiInfo.serverStatus.displayServers[uiInfo.serverStatus.currentServer], buff, MAX_STRING_CHARS );
+					Q_strncpyz( name,    Info_ValueForKey( buff, "hostname" ), MAX_NAME_LENGTH );
+					Q_strncpyz( addr,    Info_ValueForKey( buff, "addr" ), MAX_NAME_LENGTH );
+				}
 				UI_AddServerToFavoritesList( name, addr );
 			}
 		} else if ( Q_stricmp( name, "deleteFavorite" ) == 0 ) {
-			if ( ui_netSource.integer == AS_FAVORITES ) {
+			if ( ui_netSource.integer == AS_FAVORITES
+				 && uiInfo.serverStatus.currentServer >= 0 && uiInfo.serverStatus.currentServer < uiInfo.serverStatus.numDisplayServers ) {
 				char addr[MAX_NAME_LENGTH];
+				UI_UpdateDisplayServers();
 				trap_LAN_GetServerInfo( ui_netSource.integer, uiInfo.serverStatus.displayServers[uiInfo.serverStatus.currentServer], buff, MAX_STRING_CHARS );
 				addr[0] = '\0';
 				Q_strncpyz( addr,    Info_ValueForKey( buff, "addr" ), MAX_NAME_LENGTH );
@@ -2202,6 +2249,11 @@ static void UI_RunMenuScript( char **args ) {
 		} else if ( Q_stricmp( name, "showSpecScores" ) == 0 ) {
 			if ( atoi( UI_Cvar_VariableString( "ui_isSpectator" ) ) ) {
 				trap_Cmd_ExecuteText( EXEC_APPEND, "+scores\n" );
+			}
+		} else if ( Q_stricmp( name, "setPbClStatus" ) == 0 ) {
+			int status;
+			if ( Int_Parse( args, &status ) ) {
+				trap_SetPbClStatus( status );
 			}
 		} else if ( Q_stricmp( name, "startSingleplayer" ) == 0 ) {
 			trap_Cmd_ExecuteText( EXEC_APPEND, "startSingleplayer\n" );
@@ -2319,6 +2371,10 @@ static void UI_InsertServerIntoDisplayList( int num, int position ) {
 	if ( position < 0 || position > uiInfo.serverStatus.numDisplayServers ) {
 		return;
 	}
+	// keep the selection on the same server
+	if ( position <= uiInfo.serverStatus.currentServer ) {
+		uiInfo.serverStatus.currentServer++;
+	}
 	//
 	uiInfo.serverStatus.numDisplayServers++;
 	for ( i = uiInfo.serverStatus.numDisplayServers; i > position; i-- ) {
@@ -2370,7 +2426,7 @@ static void UI_BinaryServerInsertion( int num ) {
 			return;
 		}
 		// if larger
-		else if ( res == 1 ) {
+		else if ( res > 0 ) {
 			offset += mid;
 			len -= mid;
 		}
@@ -2379,10 +2435,22 @@ static void UI_BinaryServerInsertion( int num ) {
 			len -= mid;
 		}
 	}
-	if ( res == 1 ) {
+	if ( res > 0 ) {
 		offset++;
 	}
 	UI_InsertServerIntoDisplayList( num, offset );
+}
+
+/*
+==================
+UI_ClearDisplayedServers
+==================
+*/
+static void UI_ClearDisplayedServers( void ) {
+	// clear number of displayed servers
+	uiInfo.serverStatus.numDisplayServers = 0;
+	uiInfo.serverStatus.numPlayersOnServers = 0;
+	uiInfo.serverStatus.numDisplayServersQueried = trap_LAN_GetServerCount( ui_netSource.integer );
 }
 
 /*
@@ -2408,7 +2476,7 @@ static void UI_BuildServerDisplayList( qboolean force ) {
 	trap_Cvar_VariableStringBuffer( "cl_motdString", uiInfo.serverStatus.motd, sizeof( uiInfo.serverStatus.motd ) );
 	len = strlen( uiInfo.serverStatus.motd );
 	if ( len == 0 ) {
-		strcpy( uiInfo.serverStatus.motd, va( "%s - %s", UI_SafeTranslateString( "EXE_COD_MULTIPLAYER" ), "1.3" ) );
+		strcpy( uiInfo.serverStatus.motd, va( "%s - %s", UI_SafeTranslateString( "EXE_COD_MULTIPLAYER" ), "1.4" ) );
 		len = strlen( uiInfo.serverStatus.motd );
 	}
 	if ( len != uiInfo.serverStatus.motdLen ) {
@@ -2418,21 +2486,20 @@ static void UI_BuildServerDisplayList( qboolean force ) {
 
 	if ( force ) {
 		numinvisible = 0;
-		// clear number of displayed servers
-		uiInfo.serverStatus.numDisplayServers = 0;
-		uiInfo.serverStatus.numPlayersOnServers = 0;
+		UI_ClearDisplayedServers();
 		// set list box index to zero
-		Menu_SetFeederSelection( NULL, FEEDER_SERVERS, 0, NULL );
+		if ( uiInfo.serverStatus.currentServer >= 0 ) {
+			Menu_SetFeederSelection( NULL, FEEDER_SERVERS, 0, NULL );
+		}
 		// mark all servers as visible so we store ping updates for them
 		trap_LAN_MarkServerDirty( ui_netSource.integer, -1, qtrue );
 	}
 
 	// get the server count (comes from the master)
 	count = trap_LAN_GetServerCount( ui_netSource.integer );
-	if ( count == -1 || ( ui_netSource.integer == AS_LOCAL && count == 0 ) ) {
+	if ( trap_LAN_WaitServerResponse( ui_netSource.integer ) || ( ui_netSource.integer == AS_LOCAL && count == 0 ) ) {
 		// still waiting on a response from the master
-		uiInfo.serverStatus.numDisplayServers = 0;
-		uiInfo.serverStatus.numPlayersOnServers = 0;
+		UI_ClearDisplayedServers();
 		uiInfo.serverStatus.nextDisplayRefresh = uiInfo.uiDC.realTime + 500;
 		return;
 	}
@@ -2521,6 +2588,13 @@ static void UI_BuildServerDisplayList( qboolean force ) {
 				}
 			}
 
+			if ( ui_browserShowPunkBuster.integer >= 0 ) {
+				if ( atoi( Info_ValueForKey( info, "pb" ) ) != ui_browserShowPunkBuster.integer ) {
+					trap_LAN_MarkServerDirty( ui_netSource.integer, i, qfalse );
+					continue;
+				}
+			}
+
 			if ( uiInfo.joinGameTypes[ui_joinGameType.integer].gtEnum[0] ) {
 				if ( Q_stricmp( Info_ValueForKey( info, "gametype" ), uiInfo.joinGameTypes[ui_joinGameType.integer].gameType ) != 0 ) {
 					trap_LAN_MarkServerDirty( ui_netSource.integer, i, qfalse );
@@ -2578,6 +2652,7 @@ serverStatusCvar_t serverStatusCvars[] = {
 	{"fs_game", "@EXE_SV_INFO_MOD", 0},
 	{"mod", "@MENU_MODS", 1},
 	{"scr_killcam", "@EXE_SV_INFO_KILLCAM", 1},
+	{"sv_punkbuster", "@PATCH_1_3_PUNKBUSTER", 1},
 	{NULL, NULL, 0}
 };
 
@@ -2799,6 +2874,7 @@ static void UI_BuildFindPlayerList( qboolean force ) {
 		numFound = 0;
 		numTimeOuts++;
 	}
+	UI_UpdateDisplayServers();
 	for ( i = 0; i < MAX_SERVERSTATUSREQUESTS; i++ ) {
 		// if this pending server is valid
 		if ( uiInfo.pendingServerStatus.server[i].valid ) {
@@ -2850,6 +2926,7 @@ static void UI_BuildFindPlayerList( qboolean force ) {
 			UI_GetServerStatusInfo( uiInfo.pendingServerStatus.server[i].adrstr, NULL );
 			// reuse pending slot
 			uiInfo.pendingServerStatus.server[i].valid = qfalse;
+			UI_UpdateDisplayServers();
 			// if we didn't try to get the status of all servers in the main browser yet
 			if ( uiInfo.pendingServerStatus.num < uiInfo.serverStatus.numDisplayServers ) {
 				uiInfo.pendingServerStatus.server[i].startTime = uiInfo.uiDC.realTime;
@@ -2907,6 +2984,7 @@ static void UI_BuildServerStatus( qboolean force ) {
 		// reset all server status requests
 		trap_LAN_ServerStatus( NULL, NULL, 0 );
 	}
+	UI_UpdateDisplayServers();
 	if ( uiInfo.serverStatus.currentServer < 0 || uiInfo.serverStatus.currentServer > uiInfo.serverStatus.numDisplayServers || uiInfo.serverStatus.numDisplayServers == 0 ) {
 		return;
 	}
@@ -2931,6 +3009,7 @@ static int UI_FeederCount( float feederID ) {
 	} else if ( feederID == FEEDER_MAPS || feederID == FEEDER_ALLMAPS ) {
 		return UI_MapCountByGameType();
 	} else if ( feederID == FEEDER_SERVERS ) {
+		UI_UpdateDisplayServers();
 		return uiInfo.serverStatus.numDisplayServers;
 	} else if ( feederID == FEEDER_SERVERSTATUS ) {
 		return uiInfo.serverStatusInfo.numLines;
@@ -3013,6 +3092,7 @@ static const char *UI_FeederItemText( float feederID, int index, int column, qha
 		int actual;
 		return UI_SelectedMap( index, &actual );
 	} else if ( feederID == FEEDER_SERVERS ) {
+		UI_UpdateDisplayServers();
 		if ( index >= 0 && index < uiInfo.serverStatus.numDisplayServers ) {
 			int ping;
 			if ( lastColumn != column || lastTime > uiInfo.uiDC.realTime + 5000 ) {
@@ -3052,6 +3132,11 @@ static const char *UI_FeederItemText( float feederID, int index, int column, qha
 				} else {
 					return "?";
 				}
+			case SORT_PUNKBUSTER:
+				if ( atoi( Info_ValueForKey( info, "pb" ) ) ) {
+					*handle = uiInfo.pbLogo;
+				}
+				return "";
 			case SORT_MOD:
 				if ( atoi( Info_ValueForKey( info, "mod" ) ) ) {
 					return "X";
@@ -3132,6 +3217,50 @@ static qhandle_t UI_FeederItemImage( float feederID, int index ) {
 	}
 
 	return 0;
+}
+
+/*
+=================
+UI_OverrideCursorPos
+
+Keeps the server list scrolled to the selected server when the
+display list was rebuilt underneath it
+=================
+*/
+void UI_OverrideCursorPos( itemDef_t *item ) {
+	listBoxDef_t *listPtr;
+	int delta, max;
+
+	if ( item->special != FEEDER_SERVERS ) {
+		return;
+	}
+
+	listPtr = (listBoxDef_t *)item->typeData;
+	if ( !listPtr->endPos ) {
+		item->cursorPos = -1;
+		return;
+	}
+
+	if ( uiInfo.serverStatus.currentServer < 0 ) {
+		return;
+	}
+	if ( item->cursorPos < listPtr->startPos || item->cursorPos > listPtr->endPos ) {
+		return;
+	}
+
+	delta = uiInfo.serverStatus.currentServer - item->cursorPos;
+	listPtr->startPos += delta;
+	listPtr->endPos += delta;
+	listPtr->cursorPos += delta;
+	item->cursorPos = uiInfo.serverStatus.currentServer;
+
+	max = Item_ListBox_MaxScroll( item );
+	if ( listPtr->startPos > max ) {
+		listPtr->startPos = max;
+	}
+	if ( listPtr->startPos < 0 ) {
+		listPtr->startPos = 0;
+	}
 }
 
 static void UI_FeederSelection( float feederID, int index ) {
@@ -3438,6 +3567,7 @@ void _UI_Init( void ) {
 	uiInfo.serverHardwareIconList[SERVER_HARDWARE_MAC_DEDICATED] = trap_R_RegisterShaderNoMip( "ui_mp/assets/server_hardware_mac_dedicated", 2 );
 	uiInfo.serverHardwareIconList[SERVER_HARDWARE_WIN_LISTEN] = trap_R_RegisterShaderNoMip( "ui_mp/assets/server_hardware_win_listen", 2 );
 	uiInfo.serverHardwareIconList[SERVER_HARDWARE_MAC_LISTEN] = trap_R_RegisterShaderNoMip( "ui_mp/assets/server_hardware_mac_listen", 2 );
+	uiInfo.pbLogo = trap_R_RegisterShaderNoMip( "ui_mp/assets/punkbusterlogo", 2 );
 
 	trap_LAN_LoadCachedServers();
 
@@ -3828,7 +3958,7 @@ void UI_DrawConnectScreen( qboolean overlay ) {
 
 	if ( cstate.connState < CA_LOADING ) {
 		if ( !Q_stricmp( cstate.servername, "localhost" ) ) {
-			Text_PaintCenter( 320, 55, UI_FONT_DEFAULT, 0.5, colorWhite, va( "%s - %s", UI_SafeTranslateString( "EXE_COD_MULTIPLAYER" ), "1.3" ), 0 );
+			Text_PaintCenter( 320, 55, UI_FONT_DEFAULT, 0.5, colorWhite, va( "%s - %s", UI_SafeTranslateString( "EXE_COD_MULTIPLAYER" ), "1.4" ), 0 );
 		} else {
 			if ( !Q_stricmp( cstate.servername, "Auto-Updater" ) ) {
 				trap_Cvar_VariableStringBuffer( "cl_downloadName", downloadName, sizeof( downloadName ) );
@@ -3993,7 +4123,7 @@ static void UI_DoServerRefresh( void ) {
 				wait = qtrue;
 			}
 		} else {
-			if ( trap_LAN_GetServerCount( ui_netSource.integer ) < 0 ) {
+			if ( trap_LAN_WaitServerResponse( ui_netSource.integer ) ) {
 				wait = qtrue;
 			}
 		}
@@ -4004,6 +4134,8 @@ static void UI_DoServerRefresh( void ) {
 			return;
 		}
 	}
+
+	UI_UpdateDisplayServers();
 
 	// if still trying to retrieve pings
 	if ( trap_LAN_UpdateDirtyPings( ui_netSource.integer ) ) {
@@ -4037,9 +4169,7 @@ static void UI_StartServerRefresh( qboolean full ) {
 
 	uiInfo.serverStatus.refreshActive = qtrue;
 	uiInfo.serverStatus.nextDisplayRefresh = uiInfo.uiDC.realTime + 1000;
-	// clear number of displayed servers
-	uiInfo.serverStatus.numDisplayServers = 0;
-	uiInfo.serverStatus.numPlayersOnServers = 0;
+	UI_ClearDisplayedServers();
 	// mark all servers as visible so we store ping updates for them
 	trap_LAN_MarkServerDirty( ui_netSource.integer, -1, qtrue );
 	// reset all the pings

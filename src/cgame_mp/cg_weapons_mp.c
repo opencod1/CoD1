@@ -80,6 +80,15 @@ static const char *cg_flashTags[] = {
 
 /*
 ==============
+CG_FloatSign
+==============
+*/
+static int CG_FloatSign( float value ) {
+	return 1 - PM_FloatIsNegative( value ) * 2;
+}
+
+/*
+==============
 CG_StartWeaponAnim
 
 Starts a viewmodel animation: full goal weight on the one asked for and none on
@@ -1809,7 +1818,7 @@ void CG_DrawWeaponSelect( void ) {
 						}
 						if ( cg_weaponSelectSpin != 0.0f ) {
 							spinFrac = fabs( cg_weaponSelectSpin );
-							index = PM_FloatSign( cg_weaponSelectSpin ) % numAlts;
+							index = CG_FloatSign( cg_weaponSelectSpin ) % numAlts;
 							iconY = hud.positions[0] - ( hud.positions[0] - hud.positions[index] ) * spinFrac;
 							scale = ( 1.0f - spinFrac ) * cg.fWeapSelectFrac[slot] + 1.0f;
 							width *= scale;

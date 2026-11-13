@@ -57,6 +57,10 @@ int         PM_GetViewHeightLerpTime( const playerState_t *ps, int viewheight,
 void        PM_FootstepEvent( int oldBobCycle, int newBobCycle, qboolean footstep );
 qboolean    PM_ShouldMakeFootsteps( void );
 void        PM_SetProneMovementOverride( void );
+qboolean    BG_CheckProneTurned( playerState_t *ps, float newProneYaw,
+								 void ( *trace )( trace_t *results, const vec3_t start, const vec3_t mins,
+												  const vec3_t maxs, const vec3_t end, int passEntityNum,
+												  int contentMask ) );
 
 //
 // bg_slidemove.c

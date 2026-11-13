@@ -1,4 +1,5 @@
 #include "server.h"
+#include "../qcommon/pb_engine.h"
 
 #include <string.h>
 #include <stdlib.h>
@@ -547,6 +548,17 @@ void SV_SpawnServer( const char *server ) {
 	svs.nextHeartbeatTime = 0x80000000;
 	Cvar_Set( "sv_serverRestarting", "0" );
 	Com_Printf( "-----------------------------------\n" );
+
+	// start or stop PunkBuster with the server
+	if ( *Cvar_VariableString( "sv_punkbuster" ) == '1' ) {
+		EnablePbSv();
+	} else {
+		DisablePbSv();
+	}
+}
+
+void set_sv_punkbuster( char *value ) {
+	Cvar_Set2( "sv_punkbuster", value, qtrue );
 }
 
 void SV_Init( void ) {
@@ -563,6 +575,7 @@ void SV_Init( void ) {
 	sv_privateClients = Cvar_Get( "sv_privateClients", "0", CVAR_SERVERINFO );
 	sv_hostname = Cvar_Get( "sv_hostname", "CoDHost", CVAR_ARCHIVE | CVAR_SERVERINFO );
 	sv_maxclients = Cvar_Get( "sv_maxclients", "20", CVAR_LATCH | CVAR_SERVERINFO );
+	sv_punkbuster = Cvar_Get( "sv_punkbuster", "0", CVAR_ARCHIVE | CVAR_SERVERINFO | CVAR_ROM );
 
 	sv_maxRate = Cvar_Get( "sv_maxRate", "0", CVAR_ARCHIVE | CVAR_SERVERINFO );
 	sv_minPing = Cvar_Get( "sv_minPing", "0", CVAR_ARCHIVE | CVAR_SERVERINFO );
@@ -631,7 +644,7 @@ void SV_Shutdown( const char *finalmsg ) {
 
 	Com_Printf( "----- Server Shutdown -----\n" );
 
-	if ( svs.clients && !com_errorEntered ) {
+	if ( svs.clients ) {
 		SV_FinalMessage( finalmsg );
 	}
 

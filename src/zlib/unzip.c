@@ -1110,3 +1110,21 @@ int unzGetGlobalComment(unzFile file, char *szComment, uLong uSizeBuf)
     *(szComment + s->gi.size_comment) = '\0';
   return (int)uReadThis;
 }
+#ifndef SINGLEPLAYER
+
+/*
+====================
+unz_SwapShort
+====================
+*/
+void unz_SwapShort( void ) {
+}
+
+/*
+====================
+unz_SwapLong
+====================
+*/
+void unz_SwapLong( void ) {
+}
+#endif

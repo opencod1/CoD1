@@ -51,7 +51,7 @@ static qboolean PM_VerifyPronePosition( const vec3_t oldOrigin, const vec3_t old
 		valid = BG_CheckProne( pm->ps->clientNum, pm->ps->origin, pm->ps->maxs[0], 30.0f,
 							   pm->ps->proneDirection,
 							   &pm->ps->fTorsoHeight, &pm->ps->fTorsoPitch, &pm->ps->fWaistPitch,
-							   qtrue, qtrue, NULL, pm->trace3, pm->trace2, qfalse );
+							   qtrue, qtrue, NULL, pm->trace3, pm->trace2, qfalse, 60.0f );
 		if ( !valid ) {
 			VectorCopy( oldOrigin, pm->ps->origin );
 			VectorCopy( oldVelocity, pm->ps->velocity );
@@ -368,7 +368,7 @@ void PM_StepSlideMove( qboolean gravity ) {
 		VectorCopy( pm->ps->origin, down );
 		down[2] -= stepUp;
 		if ( stepDown ) {
-			down[2] -= stepSize * 0.5f;
+			down[2] -= STEPSIZE * 0.5f;
 		}
 		PM_trace( &trace, pm->ps->origin, pm->mins, pm->maxs, down,
 				   pm->ps->clientNum, pm->tracemask );
@@ -407,7 +407,7 @@ void PM_StepSlideMove( qboolean gravity ) {
 
 		if ( stepDown ) {
 			VectorCopy( pm->ps->origin, down );
-			down[2] -= stepSize * 0.5f;
+			down[2] -= STEPSIZE * 0.5f;
 			PM_trace( &trace, pm->ps->origin, pm->mins, pm->maxs, down,
 					   pm->ps->clientNum, pm->tracemask );
 			if ( trace.fraction < 1.0f ) {

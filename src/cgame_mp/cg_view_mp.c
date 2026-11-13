@@ -329,11 +329,11 @@ static void CG_OffsetFirstPersonView( void ) {
 	}
 
 	// add bob height
-	delta = BG_GetVerticalBobFactor( &cg.predictedPlayerState, cg.fBobCycle, cg.xyspeed, 8.0f );
+	delta = BG_GetVerticalBobFactor( &cg.predictedPlayerState, cg.fBobCycle, cg.xyspeed, cg_bobMax.value );
 	cg.refdef.vieworg[2] += delta;
 
 	// and the sideways half of it, along the view right
-	hbob = BG_GetHorizontalBobFactor( &cg.predictedPlayerState, cg.fBobCycle, cg.xyspeed, 8.0f );
+	hbob = BG_GetHorizontalBobFactor( &cg.predictedPlayerState, cg.fBobCycle, cg.xyspeed, cg_bobMax.value );
 	AngleVectors( cg.refdefViewAngles, NULL, right, NULL );
 	VectorMA( cg.refdef.vieworg, hbob, right, cg.refdef.vieworg );
 
@@ -581,7 +581,7 @@ static void CG_CalcTurretViewValues( void ) {
 	for ( i = 0; i < 2; i++ ) {
 		delta[i] = AngleSubtract( cg.refdefViewAngles[i], cent->lerpAngles[i] );
 		if ( delta[i] > maxAngles[i] ) {
-			cg.refdefViewAngles[i] = cent->lerpAngles[i] + ( ( maxAngles[i] ) );
+			cg.refdefViewAngles[i] = cent->lerpAngles[i] + maxAngles[i];
 		} else if ( delta[i] < minAngles[i] ) {
 			cg.refdefViewAngles[i] = cent->lerpAngles[i] + minAngles[i];
 		}

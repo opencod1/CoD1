@@ -18,9 +18,11 @@ local BUILD = base.."build"
 
 -- Only these universal/ units are statically linked into each DLL image:
 -- com_math.c and q_shared (our tree holds it as q_shared.c + q_parse.c), the
--- set tools/build_game.py establishes from the IDB's function folders.  The
+-- set tools/build_game.py establishes from the IDB's function folders, and
+-- since 1.4 win_desktop.c (Sys_RestoreDesktop, first in every image).  The
 -- exes, by contrast, link the whole of universal/.
 local UNIVERSAL = {
+    SRC.."/universal/win_desktop.c",
     SRC.."/universal/com_math.c",
     SRC.."/universal/q_shared.c",
     SRC.."/universal/q_parse.c",
@@ -126,7 +128,7 @@ workspace "opencod1"
     -- of that /TP list is C-compatible and stays /TC here.  Every name these
     -- units share with the C units keeps C linkage (extern "C" blocks).
     filter { "files:"..SRC.."/EffectsCore/FxMemMgr.cpp or "
-                     ..SRC.."/pb/pbmd5.cpp or "
+                     ..SRC.."/pb/pbcl.cpp or "..SRC.."/pb/pbmd5.cpp or "..SRC.."/pb/pbsv.cpp or "
                      ..SRC.."/stringed/stringed_hooks.cpp or "..SRC.."/stringed/stringed_ingame.cpp or "
                      ..SRC.."/stringed/stringed_interface.cpp or "
                      ..SRC.."/script/scr_animtree.cpp or "
@@ -172,7 +174,7 @@ end
 
 local WIN_LIBS = { "kernel32","user32","gdi32","advapi32","winmm",
                    "wsock32","ole32","shell32" }
-local DLL_LIBS = { "kernel32" }
+local DLL_LIBS = { "kernel32","user32","gdi32" }
 
 -- ============================ CodMP (client) ============================
 project "CodMP"
@@ -185,7 +187,6 @@ project "CodMP"
         SRC.."/Debug/**", SRC.."/Release/**",
     }
     removefiles (SP_ONLY)
-    -- pb/pbmd5.cpp is the one PunkBuster unit 1.3 links; nothing calls it yet.
     files { SRC.."/win32/cod.rc" }       -- app icon (cod.rc -> cod.ico)
     links (WIN_LIBS)
     exeLinkFlags()
@@ -212,6 +213,7 @@ project "CodSP"
         -- no CD key hash; win32/win_net.c compiles to nothing (retail CoDSP.exe imports no WSOCK32)
         SRC.."/stringed/stringed_unassigned.cpp",
         SRC.."/pb/**",                       -- PunkBuster (MP since 1.2)
+        SRC.."/universal/win_desktop.c",     -- MP since 1.4
     }
     removefiles (MP_ONLY)
     files { SRC.."/win32/cod.rc" }
@@ -279,6 +281,7 @@ project "ui"
     includedirs { SRC.."/ui" }
     files { SRC.."/ui/**.c", SRC.."/ui/**.h" }
     files (UNIVERSAL)
+    removefiles { SRC.."/universal/win_desktop.c" }   -- MP since 1.4
     linkoptions { defOpt("ui/ui.def") }
     dllImageFlags("0x40000000")
     links (DLL_LIBS)
@@ -304,6 +307,7 @@ project "cgame"
     includedirs { SRC.."/cgame", SRC.."/game" }
     files { SRC.."/cgame/**.c", SRC.."/cgame/**.h" }
     files (UNIVERSAL)
+    removefiles { SRC.."/universal/win_desktop.c" }   -- MP since 1.4
     files (CGAME_SP_BG)
     files { SRC.."/ui/ui_shared.c", SRC.."/ui/ui_shared.h" }
     linkoptions { defOpt("cgame/cgame.def") }
@@ -330,6 +334,7 @@ project "game"
     compileas "C++"
     files { SRC.."/game/**.c", SRC.."/game/**.cpp", SRC.."/game/**.h" }
     files (UNIVERSAL)
+    removefiles { SRC.."/universal/win_desktop.c" }   -- MP since 1.4
     linkoptions { defOpt("game/game.def") }
     dllImageFlags("0x20000000")
     links (DLL_LIBS)

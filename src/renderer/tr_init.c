@@ -1698,3 +1698,23 @@ refexport_t *GetRefAPI( int apiVersion, const refimport_t *rimp ) {
 	re.Text_PaintWithCursor     = RE_Text_PaintWithCursor;
 	return &re;
 }
+#ifndef SINGLEPLAYER
+/*
+=================
+PbGlQuery
+
+PunkBuster's renderer queries for its screenshot capture: the
+glReadPixels entry point, the frame size and the pixel format to read.
+=================
+*/
+int PbGlQuery( int query ) {
+	switch ( query ) {
+		case 101: return (int)qglReadPixels;
+		case 102: return glConfig.vidWidth;
+		case 103: return glConfig.vidHeight;
+		case 104: return GL_RGB;
+		case 105: return GL_UNSIGNED_BYTE;
+	}
+	return 0;
+}
+#endif

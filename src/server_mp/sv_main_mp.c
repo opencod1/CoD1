@@ -1,5 +1,6 @@
 #include "server.h"
 #include "../script/scr_local.h"
+#include "../qcommon/pb_engine.h"
 
 #include <string.h>
 #include <stdlib.h>
@@ -34,6 +35,7 @@ cvar_t   *sv_showloss;
 cvar_t   *sv_padPackets;
 cvar_t   *sv_onlyVisibleClients;
 cvar_t   *sv_kickBanTime;
+cvar_t   *sv_punkbuster;
 cvar_t   *sv_packet_info;
 cvar_t   *sv_showAverageBPS;
 cvar_t   *sv_mapRotation;
@@ -238,6 +240,8 @@ void SVC_Info( netadr_t from ) {
 		Info_SetValueForKey( infostring, "hw", va( "%i", 4 ) );
 	}
 
+	Info_SetValueForKey( infostring, "pb", va( "%i", sv_punkbuster->integer ) );
+
 	// a mod directory, an unpure server or a non-id pak makes the server modded
 	if ( !sv_pure->integer || ( gamedir && gamedir[0] ) ) {
 		modded = qtrue;
@@ -304,6 +308,10 @@ void SVC_RemoteCommand( netadr_t from, msg_t *msg ) {
 		if ( len < (int)sizeof( remaining ) ) {
 			remaining[len] = 0;
 			Cmd_ExecuteString( remaining );
+			// PunkBuster runs its commands at once
+			if ( !Q_stricmpn( remaining, "pb_sv_", 6 ) ) {
+				PbServerForceProcess();
+			}
 		}
 	}
 
@@ -633,12 +641,37 @@ void SV_FlushRedirect( char *outputbuf ) {
 void SV_ConnectionlessPacket( netadr_t from, msg_t *msg ) {
 	char    *s;
 	char    *c;
+	int i;
+	client_t    *cl;
+	int clientNum = -1;
 
 	MSG_BeginReading( msg );
 	MSG_ReadLong( msg );
 
 	/* count it in the out-of-band profile */
 	SV_Netchan_AddOOBProfilePacket( msg->cursize );
+
+	// PunkBuster packets: the client's go to the local client's PunkBuster
+	if ( !Q_stricmpn( (char *)&msg->data[4], "pb_", 3 ) ) {
+		for ( i = 0, cl = svs.clients ; i < sv_maxclients->integer ; i++, cl++ ) {
+			if ( cl->state == CS_FREE ) {
+				continue;
+			}
+			if ( NET_CompareBaseAdr( from, cl->netchan.remoteAddress )
+				 && cl->netchan.remoteAddress.port == from.port ) {
+				clientNum = i;
+				break;
+			}
+		}
+		if ( msg->data[7] == 'C' || msg->data[7] == '1' || msg->data[7] == 'J' ) {
+			if ( !com_dedicated || !com_dedicated->integer ) {
+				PbClAddEvent( PB_EV_PACKET, msg->cursize - 4, (char *)&msg->data[4] );
+			}
+		} else {
+			PbSvAddEvent( PB_EV_PACKET, clientNum, msg->cursize - 4, (char *)&msg->data[4] );
+		}
+		return;
+	}
 
 	if ( !Q_strncmp( "connect", (const char *)msg->data + 4, 7 ) ) {
 		Huff_Decompress( msg, 12 );
@@ -659,6 +692,8 @@ void SV_ConnectionlessPacket( netadr_t from, msg_t *msg ) {
 	} else if ( !Q_stricmp( c, "getchallenge" ) ) {
 		SV_GetChallenge( from );
 	} else if ( !Q_stricmp( c, "connect" ) ) {
+		PbPassConnectString( NET_IsLocalAddress( from ) ? "localhost" : NET_AdrToString( from ),
+							 (char *)msg->data );
 		SV_DirectConnect( from );
 	} else if ( !Q_stricmp( c, "ipAuthorize" ) ) {
 		SV_AuthorizeIpPacket( from );
@@ -667,6 +702,64 @@ void SV_ConnectionlessPacket( netadr_t from, msg_t *msg ) {
 	} else if ( Q_stricmp( c, "disconnect" ) ) {
 		Com_DPrintf( "bad connectionless packet from %s:\n%s\n",
 					 NET_AdrToString( from ), s );
+	}
+}
+
+/*
+=================
+Pb_Q_maxclients, Pb_Q_client, Pb_Q_stats
+
+PunkBuster's questions about the clients
+=================
+*/
+int Pb_Q_maxclients( void ) {
+	return sv_maxclients->integer;
+}
+
+int Pb_Q_client( int clientIndex, pbClientInfo_t *info ) {
+	memset( info, 0, sizeof( *info ) );
+	if ( clientIndex < 0 || clientIndex >= sv_maxclients->integer || !svs.clients
+		 || svs.clients[clientIndex].state < CS_ACTIVE ) {
+		return 0;
+	}
+	strcpy( info->name, svs.clients[clientIndex].name );
+	strcpy( info->guid, svs.clients[clientIndex].PBguid );
+	strcpy( info->ip, NET_AdrToString( svs.clients[clientIndex].netchan.remoteAddress ) );
+	return 1;
+}
+
+int Pb_Q_stats( int clientIndex, char *buf ) {
+	client_t    *cl;
+
+	*buf = 0;
+	if ( clientIndex < 0 || clientIndex >= sv_maxclients->integer || !svs.clients ) {
+		return 0;
+	}
+	cl = &svs.clients[clientIndex];
+	if ( cl->state < CS_ACTIVE ) {
+		return 0;
+	}
+	sprintf( buf, "ping=%d score=%d", cl->ping, SV_GetClientScore( cl ) );
+	return 1;
+}
+
+/*
+=================
+SV_SendPbPacket
+
+PunkBuster's packets to one client, or to every client when clientIndex is -1
+=================
+*/
+void SV_SendPbPacket( int datalen, char *data, int clientIndex ) {
+	int i;
+
+	if ( svs.initialized != qtrue ) {
+		return;
+	}
+	for ( i = 0 ; i < sv_maxclients->integer ; i++ ) {
+		if ( ( clientIndex < 0 || clientIndex == i ) && svs.clients[i].state >= CS_CONNECTED ) {
+			NET_OutOfBandPbPacket( NS_SERVER, svs.clients[i].netchan.remoteAddress, data, datalen );
+		}
 	}
 }
 

@@ -58,6 +58,9 @@ typedef enum weaponAnimNumber_t {
 
 extern vmCvar_t bg_debugWeaponState;
 extern vmCvar_t bg_debugWeaponAnim;
+extern vmCvar_t cg_bobAmplitudeStanding;
+extern vmCvar_t cg_bobAmplitudeDucked;
+extern vmCvar_t cg_bobAmplitudeProne;
 
 void BG_UpdateConditionValue( int client, int condition, int value, qboolean checkConversion );
 
@@ -3143,11 +3146,11 @@ float BG_GetVerticalBobFactor( const playerState_t *ps, float phase, float ampli
 	float scaled;
 
 	if ( ps->viewHeightTarget == ps->proneViewHeight ) {
-		scaled = amplitude * 0.03f;
+		scaled = cg_bobAmplitudeProne.value * amplitude;
 	} else if ( ps->viewHeightTarget == ps->crouchViewHeight ) {
-		scaled = amplitude * 0.0075f;
+		scaled = cg_bobAmplitudeDucked.value * amplitude;
 	} else {
-		scaled = amplitude * 0.007f;
+		scaled = cg_bobAmplitudeStanding.value * amplitude;
 	}
 	if ( scaled > maxAmplitude ) {
 		scaled = maxAmplitude;
@@ -3164,11 +3167,11 @@ float BG_GetHorizontalBobFactor( const playerState_t *ps, float phase, float amp
 	float scaled;
 
 	if ( ps->viewHeightTarget == ps->proneViewHeight ) {
-		scaled = amplitude * 0.03f;
+		scaled = cg_bobAmplitudeProne.value * amplitude;
 	} else if ( ps->viewHeightTarget == ps->crouchViewHeight ) {
-		scaled = amplitude * 0.0075f;
+		scaled = cg_bobAmplitudeDucked.value * amplitude;
 	} else {
-		scaled = amplitude * 0.007f;
+		scaled = cg_bobAmplitudeStanding.value * amplitude;
 	}
 	if ( scaled > maxAmplitude ) {
 		scaled = maxAmplitude;

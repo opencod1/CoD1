@@ -4,6 +4,7 @@
 #define MAX_CMD_BUFFER  16384
 #else
 #include "../server_mp/server.h"
+#include "pb_engine.h"
 #endif
 
 static int cmd_wait;
@@ -544,6 +545,11 @@ void    Cmd_ExecuteString( const char *text ) {
 
 #ifdef SINGLEPLAYER
 	cmd_cmd = text;
+#else
+	// PunkBuster may take the command
+	if ( PbTrapPreExecCmd( (char *)text ) ) {
+		return;
+	}
 #endif
 	Cmd_TokenizeString( text );
 	if ( !Cmd_Argc() ) {
@@ -565,6 +571,18 @@ void    Cmd_ExecuteString( const char *text ) {
 			return;
 		}
 	}
+
+#ifndef SINGLEPLAYER
+	// PunkBuster commands
+	if ( !Q_stricmpn( text, "pb_", 3 ) ) {
+		if ( !Q_stricmpn( text + 3, "sv_", 3 ) ) {
+			PbSvAddEvent( PB_EV_CMD, -1, strlen( text ) + 1, (char *)text );
+		} else {
+			PbClAddEvent( PB_EV_CMD, strlen( text ) + 1, (char *)text );
+		}
+		return;
+	}
+#endif
 
 	if ( Cvar_Command() ) {
 		return;

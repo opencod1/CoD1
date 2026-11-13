@@ -5,7 +5,7 @@
 #include "../game_mp/g_public.h"
 #include "../client_mp/cl_refapi.h"
 
-#define PROTOCOL_VERSION        4
+#define PROTOCOL_VERSION        5
 
 #define MAX_MASTER_SERVERS      5
 #define MAX_ENT_CLUSTERS        16
@@ -161,6 +161,7 @@ typedef struct client_t {
 	unsigned short scriptId;
 	int bIsTestClient;
 	int serverId;
+	char PBguid[33];
 } client_t;
 
 typedef struct challenge_t {
@@ -172,6 +173,7 @@ typedef struct challenge_t {
 	int firstPing;
 	qboolean connected;
 	int guid;
+	char clientPBguid[33];
 } challenge_t;
 
 /* a guid kicked for cheating, refused until banTime has passed */
@@ -279,6 +281,7 @@ extern cvar_t   *sv_padPackets;
 extern cvar_t   *sv_killserver;
 extern cvar_t   *sv_onlyVisibleClients;
 extern cvar_t   *sv_kickBanTime;
+extern cvar_t   *sv_punkbuster;
 extern cvar_t   *sv_packet_info;
 extern cvar_t   *sv_showAverageBPS;
 extern cvar_t   *sv_mapRotation;

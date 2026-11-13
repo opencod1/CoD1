@@ -10,6 +10,7 @@
 
 char bigConfigString[8192];
 
+
 void CL_GetGameState( gameState_t *gs );
 static void CL_GetGlconfig( glconfig_t *config );
 void CL_FirstSnapshot( void );
@@ -1641,6 +1642,13 @@ void CL_UpdateColor( void ) {
 	RB_UpdateColor( cl.color_allies, cl.color_axis );
 }
 
+/*
+====================
+CL_SwapCinLong
+====================
+*/
+void CL_SwapCinLong( void ) {
+}
 
 void CL_GetGameState( gameState_t *gs ) {
 	*gs = cl.gameState;

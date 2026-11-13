@@ -117,6 +117,7 @@ typedef struct serverStatus_s {
 	int         currentServer;
 	int         displayServers[MAX_DISPLAY_SERVERS];
 	int         numDisplayServers;
+	int         numDisplayServersQueried;   // server count the display list was built from
 	int         numPlayersOnServers;
 	int         nextDisplayRefresh;
 	int         nextSortTime;
@@ -214,6 +215,7 @@ typedef struct {
 	int         previewMovie;
 
 	qhandle_t   serverHardwareIconList[SERVER_HARDWARE_COUNT];
+	qhandle_t   pbLogo;
 
 	serverStatus_t serverStatus;
 
@@ -293,6 +295,7 @@ extern vmCvar_t ui_browserShowDedicated;
 extern vmCvar_t ui_browserMod;
 extern vmCvar_t ui_browserFriendlyfire;
 extern vmCvar_t ui_browserKillcam;
+extern vmCvar_t ui_browserShowPunkBuster;
 extern vmCvar_t ui_serverStatusTimeOut;
 extern vmCvar_t ui_cmd;
 extern vmCvar_t ui_isSpectator;
@@ -363,10 +366,6 @@ void        UI_RegisterCvars( void );
 void        UI_UpdateCvars( void );
 const char *UI_ConfigString( int index );
 const char *UI_SafeTranslateString( const char *reference );
-void        UI_StartSkirmish( void );
-void        UI_SwapShort( void );
-void        UI_SwapLong( void );
-float       UI_SwapFloat( float a1 );
 int         UI_FloorToInt( float f );
 
 //
@@ -474,12 +473,14 @@ void        trap_LAN_GetPing( int n, char *buf, int buflen, int *pingtime );
 void        trap_LAN_GetPingInfo( int n, char *buf, int buflen );
 qboolean    trap_LAN_UpdateDirtyPings( int source );
 int         trap_LAN_GetServerCount( int source );
+qboolean    trap_LAN_WaitServerResponse( int source );
 int         trap_LAN_CompareServers( int source, int sortKey, int sortDir, int s1, int s2 );
 void        trap_LAN_GetServerAddressString( int source, int n, char *buf, int buflen );
 void        trap_LAN_GetServerInfo( int source, int n, char *buf, int buflen );
 int         trap_LAN_AddServer( int source, const char *name, const char *addr );
 void        trap_LAN_RemoveServer( int source, const char *addr );
 int         trap_LAN_GetServerPing( int source, int n );
+int         trap_LAN_GetServerPunkBuster( int source, int n );
 int         trap_LAN_ServerIsDirty( int source, int n );
 int         trap_LAN_ServerStatus( const char *serverAddress, char *serverStatus, int maxLen );
 void        trap_LAN_SaveCachedServers( void );

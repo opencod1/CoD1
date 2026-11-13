@@ -1,4 +1,5 @@
 #include "../server_mp/server.h"
+#include "pb_engine.h"
 
 cvar_t  *showpackets;
 cvar_t  *showdrop;
@@ -619,6 +620,32 @@ void NET_OutOfBandData( netsrc_t sock, netadr_t adr, int len, const void *data )
 	}
 }
 
+/*
+===============
+NET_OutOfBandPbPacket
+
+Sends a PunkBuster packet as an out-of-band datagram
+===============
+*/
+void NET_OutOfBandPbPacket( netsrc_t sock, netadr_t adr, const char *data, int length ) {
+	byte string[MAX_MSGLEN * 2];
+
+	string[0] = 0xFF;
+	string[1] = 0xFF;
+	string[2] = 0xFF;
+	string[3] = 0xFF;
+
+	memcpy( string + 4, data, length );
+
+	NET_SendPacket( sock, length + 4, string, adr );
+
+	if ( sock == NS_SERVER ) {
+		SV_Netchan_AddOOBProfilePacket( length + 4 );
+	} else {
+		CL_Netchan_AddOOBProfilePacket( length + 4 );
+	}
+}
+
 qboolean NET_StringToAdr( const char *s, netadr_t *a ) {
 	char base[MAX_STRING_CHARS];
 	char *port;
@@ -654,4 +681,12 @@ qboolean NET_StringToAdr( const char *s, netadr_t *a ) {
 	}
 
 	return qtrue;
+}
+
+/*
+====================
+Netchan_SwapLong
+====================
+*/
+void Netchan_SwapLong( void ) {
 }

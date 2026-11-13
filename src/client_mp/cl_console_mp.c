@@ -1,6 +1,7 @@
 #include "../qcommon/qcommon.h"
 #include "cl_vm.h"
 #include "cl_local.h"
+#include "../qcommon/pb_engine.h"
 
 /* an empty console cell is a space in color 7 */
 #define CON_TEXTSIZE            65536
@@ -667,7 +668,7 @@ void Con_DrawMessageWindow(
 	savedY = 0;
 
 
-	if ( cl.snap.ps.pm_type != PM_INTERMISSION && ( cls.keyCatchers & ( KEYCATCH_UI | KEYCATCH_CGAME ) ) != 0 )
+	if ( cl.snap.ps.pm_type != 5 && ( cls.keyCatchers & ( KEYCATCH_UI | KEYCATCH_CGAME ) ) != 0 )
 		return;
 
 	switch ( orientation ) {
@@ -1025,6 +1026,22 @@ void CL_ConsolePrint( int channel, const char *txt, int msgtime, int width ) {
 	}
 
 	CL_ConsolePrint_AddLine( (byte *)txt, channel, msgtime, width, defaultColor );
+}
+
+/*
+=================
+PbMsgToScreen
+
+A PunkBuster message: the console of a dedicated server, the game message
+window of a client
+=================
+*/
+void PbMsgToScreen( char *prefix, char *msg ) {
+	if ( com_dedicated && com_dedicated->integer ) {
+		Com_Printf( "%s: %s\n", prefix, msg );
+		return;
+	}
+	CL_ConsolePrint( 1, va( "%s: %s", prefix, msg ), 0, 0 );
 }
 
 /*

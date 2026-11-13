@@ -553,7 +553,7 @@ void CL_KeyMove( void *cmd ) {
 	side += (int)( CL_KeyState( &kb[KB_MOVERIGHT] ) * 127.0f );
 	side += (int)( CL_KeyState( &kb[KB_MOVELEFT] ) * -127.0f );
 
-	if ( cl.snap.ps.pm_type == PM_NOCLIP || cl.snap.ps.pm_type == PM_UFO || cl.snap.ps.pm_type == PM_SPECTATOR ) {
+	if ( cl.snap.ps.pm_type == 2 || cl.snap.ps.pm_type == 3 || cl.snap.ps.pm_type == 4 ) {
 		up = (int)( CL_KeyState( &kb[KB_MOVEUP] ) * 127.0f );
 	}
 	up += (int)( CL_KeyState( &kb[KB_UP] ) * 127.0f );

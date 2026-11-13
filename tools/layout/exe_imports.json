@@ -58,8 +58,12 @@
    "GDI32.dll",
    [
     [
-     "SetPixelFormat",
-     560
+     "SetDeviceGammaRamp",
+     543
+    ],
+    [
+     "ChoosePixelFormat",
+     24
     ],
     [
      "DeleteDC",
@@ -94,30 +98,18 @@
      364
     ],
     [
-     "SetDeviceGammaRamp",
-     543
-    ],
-    [
      "SwapBuffers",
      587
     ],
     [
-     "ChoosePixelFormat",
-     24
+     "SetPixelFormat",
+     560
     ]
    ]
   ],
   [
    "KERNEL32.dll",
    [
-    [
-     "EnumSystemLocalesA",
-     161
-    ],
-    [
-     "GetLocaleInfoA",
-     349
-    ],
     [
      "GetUserDefaultLCID",
      450
@@ -239,20 +231,20 @@
      118
     ],
     [
-     "GetCurrentProcessId",
-     304
+     "LCMapStringW",
+     545
     ],
     [
      "MultiByteToWideChar",
      593
     ],
     [
-     "IsValidLocale",
-     541
+     "GetLocaleInfoW",
+     350
     ],
     [
-     "LCMapStringA",
-     544
+     "GetLocaleInfoA",
+     349
     ],
     [
      "TlsAlloc",
@@ -269,10 +261,6 @@
     [
      "TlsSetValue",
      825
-    ],
-    [
-     "GetCurrentThreadId",
-     306
     ],
     [
      "SetLastError",
@@ -363,12 +351,16 @@
      422
     ],
     [
+     "GetCurrentProcessId",
+     304
+    ],
+    [
      "CloseHandle",
      44
     ],
     [
-     "GetVersionExA",
-     456
+     "SetConsoleCtrlHandler",
+     712
     ],
     [
      "GetTempPathA",
@@ -383,6 +375,18 @@
      592
     ],
     [
+     "EnumSystemLocalesA",
+     161
+    ],
+    [
+     "IsValidLocale",
+     541
+    ],
+    [
+     "SetEnvironmentVariableW",
+     746
+    ],
+    [
      "IsValidCodePage",
      539
     ],
@@ -393,10 +397,6 @@
     [
      "GetOEMCP",
      380
-    ],
-    [
-     "SetEnvironmentVariableW",
-     746
     ],
     [
      "CompareStringA",
@@ -423,20 +423,16 @@
      446
     ],
     [
+     "LCMapStringA",
+     544
+    ],
+    [
      "SetEndOfFile",
      744
     ],
     [
-     "GetLocaleInfoW",
-     350
-    ],
-    [
-     "WideCharToMultiByte",
-     873
-    ],
-    [
-     "SetConsoleCtrlHandler",
-     712
+     "GetVersionExA",
+     456
     ],
     [
      "Module32Next",
@@ -451,16 +447,24 @@
      301
     ],
     [
+     "GetModuleFileNameA",
+     357
+    ],
+    [
      "SetUnhandledExceptionFilter",
      797
     ],
     [
-     "LCMapStringW",
-     545
+     "WideCharToMultiByte",
+     873
     ],
     [
      "IsBadCodePtr",
      526
+    ],
+    [
+     "GetCurrentThreadId",
+     306
     ],
     [
      "GetFileAttributesA",
@@ -573,10 +577,6 @@
     [
      "GetTempFileNameA",
      436
-    ],
-    [
-     "GetModuleFileNameA",
-     357
     ]
    ]
   ],
@@ -593,16 +593,16 @@
    "USER32.dll",
    [
     [
-     "RegisterWindowMessageA",
-     551
+     "MapVirtualKeyA",
+     467
+    ],
+    [
+     "SystemParametersInfoA",
+     665
     ],
     [
      "MoveWindow",
      489
-    ],
-    [
-     "ChangeDisplaySettingsA",
-     32
     ],
     [
      "EnumDisplaySettingsA",
@@ -613,8 +613,44 @@
      599
     ],
     [
-     "MapVirtualKeyA",
-     467
+     "UnregisterHotKey",
+     694
+    ],
+    [
+     "RegisterWindowMessageA",
+     551
+    ],
+    [
+     "EnumThreadWindows",
+     219
+    ],
+    [
+     "ChangeDisplaySettingsA",
+     32
+    ],
+    [
+     "GetDesktopWindow",
+     270
+    ],
+    [
+     "ReleaseDC",
+     554
+    ],
+    [
+     "GetWindowLongA",
+     366
+    ],
+    [
+     "SetWindowLongA",
+     640
+    ],
+    [
+     "GetWindowTextA",
+     375
+    ],
+    [
+     "GetDC",
+     268
     ],
     [
      "CreateWindowExA",
@@ -623,10 +659,6 @@
     [
      "MessageBoxA",
      476
-    ],
-    [
-     "GetDC",
-     268
     ],
     [
      "DestroyWindow",
@@ -757,24 +789,8 @@
      646
     ],
     [
-     "GetDesktopWindow",
-     270
-    ],
-    [
-     "ReleaseDC",
-     554
-    ],
-    [
      "InvalidateRect",
      403
-    ],
-    [
-     "SetWindowLongA",
-     640
-    ],
-    [
-     "GetWindowTextA",
-     375
     ],
     [
      "PostQuitMessage",
@@ -787,18 +803,6 @@
     [
      "RegisterHotKey",
      542
-    ],
-    [
-     "UnregisterHotKey",
-     694
-    ],
-    [
-     "SystemParametersInfoA",
-     665
-    ],
-    [
-     "GetWindowLongA",
-     366
     ]
    ]
   ],
@@ -1707,6 +1711,11 @@
   [
    "name",
    "KERNEL32.dll",
+   "GetCurrentThreadId"
+  ],
+  [
+   "name",
+   "KERNEL32.dll",
    "GetFileAttributesA"
   ],
   [
@@ -1902,17 +1911,52 @@
   [
    "name",
    "USER32.dll",
+   "EnumThreadWindows"
+  ],
+  [
+   "name",
+   "USER32.dll",
+   "ChangeDisplaySettingsA"
+  ],
+  [
+   "name",
+   "USER32.dll",
+   "GetDesktopWindow"
+  ],
+  [
+   "name",
+   "USER32.dll",
+   "ReleaseDC"
+  ],
+  [
+   "name",
+   "USER32.dll",
+   "GetWindowLongA"
+  ],
+  [
+   "name",
+   "USER32.dll",
+   "SetWindowLongA"
+  ],
+  [
+   "name",
+   "USER32.dll",
+   "GetWindowTextA"
+  ],
+  [
+   "name",
+   "USER32.dll",
+   "GetDC"
+  ],
+  [
+   "name",
+   "USER32.dll",
    "CreateWindowExA"
   ],
   [
    "name",
    "USER32.dll",
    "MessageBoxA"
-  ],
-  [
-   "name",
-   "USER32.dll",
-   "GetDC"
   ],
   [
    "name",
@@ -2077,27 +2121,7 @@
   [
    "name",
    "USER32.dll",
-   "GetDesktopWindow"
-  ],
-  [
-   "name",
-   "USER32.dll",
-   "ReleaseDC"
-  ],
-  [
-   "name",
-   "USER32.dll",
    "InvalidateRect"
-  ],
-  [
-   "name",
-   "USER32.dll",
-   "SetWindowLongA"
-  ],
-  [
-   "name",
-   "USER32.dll",
-   "GetWindowTextA"
   ],
   [
    "name",
@@ -2127,11 +2151,6 @@
   [
    "name",
    "USER32.dll",
-   "GetWindowLongA"
-  ],
-  [
-   "name",
-   "USER32.dll",
    "MapVirtualKeyA"
   ],
   [
@@ -2143,6 +2162,11 @@
    "dll",
    "USER32.dll",
    null
+  ],
+  [
+   "name",
+   "GDI32.dll",
+   "SetDeviceGammaRamp"
   ],
   [
    "name",
@@ -2348,11 +2372,6 @@
    "name",
    "KERNEL32.dll",
    "SetLastError"
-  ],
-  [
-   "name",
-   "KERNEL32.dll",
-   "GetCurrentThreadId"
   ],
   [
    "name",
@@ -2627,11 +2646,6 @@
   [
    "name",
    "USER32.dll",
-   "ChangeDisplaySettingsA"
-  ],
-  [
-   "name",
-   "USER32.dll",
    "EnumDisplaySettingsA"
   ],
   [
@@ -2643,11 +2657,6 @@
    "name",
    "GDI32.dll",
    "SwapBuffers"
-  ],
-  [
-   "name",
-   "GDI32.dll",
-   "SetDeviceGammaRamp"
   ],
   [
    "name",
@@ -2672,7 +2681,7 @@
  ],
  "thunk_runs": [
   {
-   "start": "0x526c80",
+   "start": "0x52a2a0",
    "thunks": [
     [
      "WINMM.dll",
@@ -3025,7 +3034,7 @@
    ]
   },
   {
-   "start": "0x526e90",
+   "start": "0x52a4b0",
    "thunks": [
     [
      "mss32.dll",
@@ -3034,7 +3043,7 @@
    ]
   },
   {
-   "start": "0x526eb0",
+   "start": "0x52a4d0",
    "thunks": [
     [
      "mss32.dll",
@@ -3115,6 +3124,10 @@
     [
      "DDRAW.dll",
      "DirectDrawCreateEx"
+    ],
+    [
+     "KERNEL32.dll",
+     "GetCurrentThreadId"
     ],
     [
      "KERNEL32.dll",
@@ -3270,15 +3283,43 @@
     ],
     [
      "USER32.dll",
+     "EnumThreadWindows"
+    ],
+    [
+     "USER32.dll",
+     "ChangeDisplaySettingsA"
+    ],
+    [
+     "USER32.dll",
+     "GetDesktopWindow"
+    ],
+    [
+     "USER32.dll",
+     "ReleaseDC"
+    ],
+    [
+     "USER32.dll",
+     "GetWindowLongA"
+    ],
+    [
+     "USER32.dll",
+     "SetWindowLongA"
+    ],
+    [
+     "USER32.dll",
+     "GetWindowTextA"
+    ],
+    [
+     "USER32.dll",
+     "GetDC"
+    ],
+    [
+     "USER32.dll",
      "CreateWindowExA"
     ],
     [
      "USER32.dll",
      "MessageBoxA"
-    ],
-    [
-     "USER32.dll",
-     "GetDC"
     ],
     [
      "USER32.dll",
@@ -3410,23 +3451,7 @@
     ],
     [
      "USER32.dll",
-     "GetDesktopWindow"
-    ],
-    [
-     "USER32.dll",
-     "ReleaseDC"
-    ],
-    [
-     "USER32.dll",
      "InvalidateRect"
-    ],
-    [
-     "USER32.dll",
-     "SetWindowLongA"
-    ],
-    [
-     "USER32.dll",
-     "GetWindowTextA"
     ],
     [
      "USER32.dll",
@@ -3450,15 +3475,15 @@
     ],
     [
      "USER32.dll",
-     "GetWindowLongA"
-    ],
-    [
-     "USER32.dll",
      "MapVirtualKeyA"
     ],
     [
      "USER32.dll",
      "RegisterWindowMessageA"
+    ],
+    [
+     "GDI32.dll",
+     "SetDeviceGammaRamp"
     ],
     [
      "GDI32.dll",
@@ -3527,7 +3552,7 @@
    ]
   },
   {
-   "start": "0x5344a6",
+   "start": "0x537b26",
    "thunks": [
     [
      "KERNEL32.dll",
@@ -3536,7 +3561,7 @@
    ]
   },
   {
-   "start": "0x538dc0",
+   "start": "0x53c440",
    "thunks": [
     [
      "KERNEL32.dll",
@@ -3625,10 +3650,6 @@
     [
      "KERNEL32.dll",
      "SetLastError"
-    ],
-    [
-     "KERNEL32.dll",
-     "GetCurrentThreadId"
     ],
     [
      "KERNEL32.dll",
@@ -3848,10 +3869,6 @@
     ],
     [
      "USER32.dll",
-     "ChangeDisplaySettingsA"
-    ],
-    [
-     "USER32.dll",
      "EnumDisplaySettingsA"
     ],
     [
@@ -3864,16 +3881,12 @@
     ],
     [
      "GDI32.dll",
-     "SetDeviceGammaRamp"
-    ],
-    [
-     "GDI32.dll",
      "GetDeviceGammaRamp"
     ]
    ]
   },
   {
-   "start": "0x53ab5e",
+   "start": "0x53e1be",
    "thunks": [
     [
      "KERNEL32.dll",
@@ -3894,8 +3907,8 @@
   {
    "after": null,
    "runs": [
-    "0x526c80",
-    "0x526eb0"
+    "0x52a2a0",
+    "0x52a4d0"
    ],
    "thunks": [
     [
@@ -4328,6 +4341,10 @@
     ],
     [
      "KERNEL32.dll",
+     "GetCurrentThreadId"
+    ],
+    [
+     "KERNEL32.dll",
      "GetFileAttributesA"
     ],
     [
@@ -4480,15 +4497,43 @@
     ],
     [
      "USER32.dll",
+     "EnumThreadWindows"
+    ],
+    [
+     "USER32.dll",
+     "ChangeDisplaySettingsA"
+    ],
+    [
+     "USER32.dll",
+     "GetDesktopWindow"
+    ],
+    [
+     "USER32.dll",
+     "ReleaseDC"
+    ],
+    [
+     "USER32.dll",
+     "GetWindowLongA"
+    ],
+    [
+     "USER32.dll",
+     "SetWindowLongA"
+    ],
+    [
+     "USER32.dll",
+     "GetWindowTextA"
+    ],
+    [
+     "USER32.dll",
+     "GetDC"
+    ],
+    [
+     "USER32.dll",
      "CreateWindowExA"
     ],
     [
      "USER32.dll",
      "MessageBoxA"
-    ],
-    [
-     "USER32.dll",
-     "GetDC"
     ],
     [
      "USER32.dll",
@@ -4620,23 +4665,7 @@
     ],
     [
      "USER32.dll",
-     "GetDesktopWindow"
-    ],
-    [
-     "USER32.dll",
-     "ReleaseDC"
-    ],
-    [
-     "USER32.dll",
      "InvalidateRect"
-    ],
-    [
-     "USER32.dll",
-     "SetWindowLongA"
-    ],
-    [
-     "USER32.dll",
-     "GetWindowTextA"
     ],
     [
      "USER32.dll",
@@ -4660,15 +4689,15 @@
     ],
     [
      "USER32.dll",
-     "GetWindowLongA"
-    ],
-    [
-     "USER32.dll",
      "MapVirtualKeyA"
     ],
     [
      "USER32.dll",
      "RegisterWindowMessageA"
+    ],
+    [
+     "GDI32.dll",
+     "SetDeviceGammaRamp"
     ],
     [
      "GDI32.dll",
@@ -4739,7 +4768,7 @@
   {
    "after": "string.obj",
    "runs": [
-    "0x538dc0"
+    "0x53c440"
    ],
    "thunks": [
     [
@@ -4829,10 +4858,6 @@
     [
      "KERNEL32.dll",
      "SetLastError"
-    ],
-    [
-     "KERNEL32.dll",
-     "GetCurrentThreadId"
     ],
     [
      "KERNEL32.dll",
@@ -5052,10 +5077,6 @@
     ],
     [
      "USER32.dll",
-     "ChangeDisplaySettingsA"
-    ],
-    [
-     "USER32.dll",
      "EnumDisplaySettingsA"
     ],
     [
@@ -5068,10 +5089,6 @@
     ],
     [
      "GDI32.dll",
-     "SetDeviceGammaRamp"
-    ],
-    [
-     "GDI32.dll",
      "GetDeviceGammaRamp"
     ]
    ]
@@ -5079,7 +5096,7 @@
   {
    "after": "w_cmp.obj",
    "runs": [
-    "0x53ab5e"
+    "0x53e1be"
    ],
    "thunks": [
     [
@@ -5119,7 +5136,7 @@
  "library_objects": [
   {
    "source": "mss32_auto.c",
-   "before_run": "0x526eb0"
+   "before_run": "0x52a4d0"
   }
  ]
 }

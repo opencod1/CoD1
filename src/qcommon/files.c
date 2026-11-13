@@ -120,7 +120,7 @@ static char fs_buf[1024];
 #ifdef SINGLEPLAYER
 #define NUM_ID_PAKS     9
 #else
-#define NUM_ID_PAKS     10
+#define NUM_ID_PAKS     16
 #endif
 
 qboolean FS_SV_FileExists( const char *file ) {
@@ -598,13 +598,13 @@ qboolean FS_idPak( const char *pak, const char *base ) {
 	}
 
 	for ( i = 0 ; i < NUM_ID_PAKS ; i++ ) {
-		if ( !FS_FilenameCompare( pak, va( "%s/pak%d", base, i ) ) ) {
+		if ( !FS_FilenameCompare( pak, va( "%s/pak%x", base, i ) ) ) {
 			return qtrue;
 		}
-		if ( !FS_FilenameCompare( pak, va( "%s/mp_pak%d", base, i ) ) ) {
+		if ( !FS_FilenameCompare( pak, va( "%s/mp_pak%x", base, i ) ) ) {
 			return qtrue;
 		}
-		if ( !FS_FilenameCompare( pak, va( "%s/sp_pak%d", base, i ) ) ) {
+		if ( !FS_FilenameCompare( pak, va( "%s/sp_pak%x", base, i ) ) ) {
 			return qtrue;
 		}
 	}
@@ -624,7 +624,7 @@ qboolean FS_idPak( const char *pak, const char *base ) {
 	Q_strlwr( teststr );
 
 	for ( i = 0 ; i < NUM_ID_PAKS ; i++ ) {
-		if ( strstr( teststr, va( "_pak%d", i ) ) ) {
+		if ( strstr( teststr, va( "_pak%x", i ) ) ) {
 			return qtrue;
 		}
 	}

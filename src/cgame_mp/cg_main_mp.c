@@ -79,6 +79,10 @@ vmCvar_t cg_gun_ofs_u;
 vmCvar_t cg_gun_move_rate;
 vmCvar_t cg_gun_move_minspeed;
 vmCvar_t cg_centertime;
+vmCvar_t cg_bobAmplitudeStanding;
+vmCvar_t cg_bobAmplitudeDucked;
+vmCvar_t cg_bobAmplitudeProne;
+vmCvar_t cg_bobMax;
 vmCvar_t cg_skybox;
 vmCvar_t cg_debugProneCheck;
 vmCvar_t cg_debugProneCheckDepthCheck;
@@ -142,7 +146,6 @@ vmCvar_t bg_viewheight_crouched;
 vmCvar_t bg_viewheight_prone;
 vmCvar_t bg_ladder_yawcap;
 vmCvar_t bg_prone_yawcap;
-vmCvar_t bg_prone_softyawedge;
 vmCvar_t bg_foliagesnd_minspeed;
 vmCvar_t bg_foliagesnd_maxspeed;
 vmCvar_t bg_foliagesnd_slowinterval;
@@ -232,7 +235,7 @@ cvarTable_t cvarTable[] = {
 	{ &cg_hudDamageIconHeight, "cg_hudDamageIconHeight", "64", CVAR_ARCHIVE },
 	{ &cg_hudDamageIconOffset, "cg_hudDamageIconOffset", "32", CVAR_ARCHIVE },
 	{ &cg_hudDamageIconTime, "cg_hudDamageIconTime", "2000", CVAR_ARCHIVE },
-	{ &cg_hudDamageIconInScope, "cg_hudDamageIconInScope", "0", CVAR_ARCHIVE },
+	{ &cg_hudDamageIconInScope, "cg_hudDamageIconInScope", "0", CVAR_ARCHIVE | CVAR_CHEAT },
 	{ &cg_weaponCycleDelay, "cg_weaponCycleDelay", "0", CVAR_ARCHIVE },
 	{ &cg_weaponSelect, "cg_weaponSelect", "0", CVAR_ROM },
 	{ &cg_crosshairAlpha, "cg_crosshairAlpha", "1.0", CVAR_ARCHIVE },
@@ -318,7 +321,6 @@ cvarTable_t cvarTable[] = {
 	{ &bg_viewheight_prone, "bg_viewheight_prone", "11", CVAR_CHEAT | CVAR_WOLFINFO },
 	{ &bg_ladder_yawcap, "bg_ladder_yawcap", "100", CVAR_CHEAT | CVAR_WOLFINFO },
 	{ &bg_prone_yawcap, "bg_prone_yawcap", "85", CVAR_CHEAT | CVAR_WOLFINFO },
-	{ &bg_prone_softyawedge, "bg_prone_softyawedge", "1", CVAR_CHEAT | CVAR_WOLFINFO },
 	{ &bg_foliagesnd_minspeed, "bg_foliagesnd_minspeed", "40", CVAR_CHEAT | CVAR_WOLFINFO },
 	{ &bg_foliagesnd_maxspeed, "bg_foliagesnd_maxspeed", "180", CVAR_CHEAT | CVAR_WOLFINFO },
 	{ &bg_foliagesnd_slowinterval, "bg_foliagesnd_slowinterval", "1500", CVAR_CHEAT | CVAR_WOLFINFO },
@@ -328,6 +330,10 @@ cvarTable_t cvarTable[] = {
 	{ &bg_fallDamageMaxHeight, "bg_fallDamageMaxHeight", "480", CVAR_SYSTEMINFO | CVAR_CHEAT },
 	{ &bg_debugWeaponAnim, "bg_debugWeaponAnim", "0", CVAR_CHEAT },
 	{ &bg_debugWeaponState, "bg_debugWeaponState", "0", CVAR_CHEAT },
+	{ &cg_bobAmplitudeStanding, "cg_bobAmplitudeStanding", "0.007", CVAR_CHEAT | CVAR_WOLFINFO },
+	{ &cg_bobAmplitudeDucked, "cg_bobAmplitudeDucked", "0.0075", CVAR_CHEAT | CVAR_WOLFINFO },
+	{ &cg_bobAmplitudeProne, "cg_bobAmplitudeProne", "0.03", CVAR_CHEAT | CVAR_WOLFINFO },
+	{ &cg_bobMax, "cg_bobMax", "8", CVAR_CHEAT | CVAR_WOLFINFO },
 	{ &cg_shock_screenBlendTime, "cg_shock_screenBlendTime", "0.4", CVAR_CHEAT },
 	{ &cg_shock_screenBlendFadeTime, "cg_shock_screenBlendFadeTime", "1", CVAR_CHEAT },
 	{ &cg_shock_viewKickPeriod, "cg_shock_viewKickPeriod", ".75", CVAR_CHEAT },
@@ -356,7 +362,7 @@ cvarTable_t cvarTable[] = {
 	{ &cg_shock_mouse_sensitivityscale, "cg_shock_mouse_sensitivityscale", "0.5", CVAR_CHEAT },
 	{ &cg_shock_mouse_fadeTime, "cg_shock_mouse_fadeTime", "2", CVAR_CHEAT },
 	{ &cg_debuganim, "cg_debuganim", "0", CVAR_CHEAT },
-	{ &bg_swingSpeed, "bg_swingSpeed", "0.05", CVAR_CHEAT },
+	{ &bg_swingSpeed, "bg_swingSpeed", "0.2", CVAR_CHEAT },
 	{ &cg_blood, "cg_blood", "1", CVAR_ARCHIVE },
 	{ &cl_serverloadmap, "cl_serverloadmap", "", CVAR_ROM },
 	{ &cl_serverloadgametype, "cl_serverloadgametype", "", CVAR_ROM },

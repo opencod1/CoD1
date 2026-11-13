@@ -7,6 +7,10 @@
 #include "g_public.h"
 #include "bg_public.h"
 
+// random number from 0 to 1
+#undef random
+#define random()    ( ( (float)rand() ) * ( 1.0f / 32768.0f ) )
+
 // G_InitGame prints this plus the compile date
 #define GAMEVERSION             "Call of Duty"
 #define FRAMETIME               100     // msec

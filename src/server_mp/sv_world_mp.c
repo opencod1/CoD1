@@ -6,8 +6,6 @@
 
 #define MAX_TOTAL_ENT_LEAFS         128
 
-#define GAME_DOBJ_CALC_POSE         15
-
 #define SVF_USE_CLIP_BOUNDS         0x00000002
 #define SVF_USE_MODEL_BOUNDS        0x00000004
 #define SVF_DOBJ_BOUNDS_MASK        ( SVF_USE_CLIP_BOUNDS | SVF_USE_MODEL_BOUNDS )
@@ -75,7 +73,6 @@ void SV_LinkEntity( sharedEntity_t *gent ) {
 	int packed;
 	float *angles;
 
-	i = num = 0;
 	svEnt = SV_SvEntityForGentity( gent );
 
 	if ( gent->r.bmodel ) {

@@ -73,6 +73,14 @@ static int ClampPositiveInt( int x ) {
 #else
 int IsPowerOfTwo( int x );
 int ClampPositiveInt( int x );
+
+/*
+====================
+R_SwapImageShort
+====================
+*/
+void R_SwapImageShort( void ) {
+}
 #endif
 
 int R_PicmipForImageFlags( int flags ) {

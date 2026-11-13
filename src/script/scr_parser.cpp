@@ -533,8 +533,10 @@ void RuntimeError( const char *dialogMessage, const char *codePos, int offset,
 				   const char *message ) {
 #ifdef SINGLEPLAYER
 	int             i;
-
+#else
+	bool            abortOnError;
 #endif
+
 	if ( !scr_developer && !g_terminal_error ) {
 		return;
 	}
@@ -551,9 +553,10 @@ void RuntimeError( const char *dialogMessage, const char *codePos, int offset,
 	}
 	Com_Printf( "************************************\n" );
 #else
-	RuntimeErrorInternal( scr_abort_on_error ? PRINT_MSG_DEFAULT : PRINT_MSG_LOGFILE_ONLY,
+	abortOnError = scr_abort_on_error || g_terminal_error;
+	RuntimeErrorInternal( abortOnError ? PRINT_MSG_DEFAULT : PRINT_MSG_LOGFILE_ONLY,
 						  codePos, offset, message, dialogMessage );
-	if ( !scr_abort_on_error ) {
+	if ( !abortOnError ) {
 		return;
 	}
 #endif

@@ -5,6 +5,7 @@
 #include "../qcommon/qcommon.h"
 #include "../qcommon/win_vars.h"
 #ifndef SINGLEPLAYER
+#include "../qcommon/pb_engine.h"
 #include "../universal/files_local.h"
 #endif
 
@@ -476,6 +477,7 @@ void Sys_BeginProfiling() {
 	;
 }
 
+
 /* Shows the error in the console, and quits when the console is closed. */
 void Sys_Error( const char *error, ... ) {
 	va_list argptr;
@@ -486,11 +488,17 @@ void Sys_Error( const char *error, ... ) {
 	vsprintf( text, error, argptr );
 	va_end( argptr );
 
+#ifndef SINGLEPLAYER
+	Sys_ErrorCleanup();
+	Sys_RestoreDesktop();
+#endif
 	Conbuf_AppendText( text );
 	Conbuf_AppendText( "\n" );
 	Sys_SetErrorText( text );
 	Sys_ShowConsole( 1, 1 );
+#ifdef SINGLEPLAYER
 	Sys_ErrorCleanup();
+#endif
 
 	while ( 1 ) {
 		if ( !GetMessageA( &msg, NULL, 0, 0 ) ) {
@@ -1154,20 +1162,39 @@ int WINAPI WinMain( HINSTANCE hInstance, HINSTANCE hPrevInstance,
 		Sys_ShowConsole( 0, 0 );
 	}
 
+#ifndef SINGLEPLAYER
+	// PunkBuster
+	if ( !com_dedicated || !com_dedicated->integer ) {
+		PbClientInitialize( hInstance );
+	}
+	PbServerInitialize();
+#endif
 	SetFocus( g_wv.hWnd );
 
-	while ( 1 ) {
 #ifdef SINGLEPLAYER
-		if ( g_wv.isMinimized )
-#else
-		if ( g_wv.isMinimized || ( com_dedicated && com_dedicated->integer ) )
-#endif
-		{
+	while ( 1 ) {
+		if ( g_wv.isMinimized ) {
 			Sleep( 5 );
 		}
 		IN_Frame();
 		Com_Frame();
 	}
+#else
+	while ( 1 )
+	while ( 1 ) {
+		if ( g_wv.isMinimized || ( com_dedicated && com_dedicated->integer ) ) {
+			Sleep( 5 );
+		}
+		IN_Frame();
+		Com_Frame();
+
+		// PunkBuster
+		if ( !com_dedicated || !com_dedicated->integer ) {
+			PbClientProcessEvents();
+		}
+		PbServerProcessEvents();
+	}
+#endif
 
 	return 0;
 }

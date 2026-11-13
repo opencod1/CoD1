@@ -14,6 +14,7 @@ byte            DirToByte( const vec3_t dir );
 void            gunrandom( float *right, float *up );
 
 extern vmCvar_t g_debugBullets;
+extern vmCvar_t cg_bobMax;
 
 /*
 ======================
@@ -367,9 +368,9 @@ void CalcMuzzlePoint( gentity_t *ent, vec3_t muzzlePoint ) {
 	} else {
 		speed = VectorLength2D( ent->client->ps.velocity );
 	}
-	bob = BG_GetVerticalBobFactor( &ent->client->ps, bobCycle, speed, 8.0f );
+	bob = BG_GetVerticalBobFactor( &ent->client->ps, bobCycle, speed, cg_bobMax.value );
 	muzzlePoint[2] += bob;
-	bob = BG_GetHorizontalBobFactor( &ent->client->ps, bobCycle, speed, 8.0f );
+	bob = BG_GetHorizontalBobFactor( &ent->client->ps, bobCycle, speed, cg_bobMax.value );
 	AngleVectors( ent->client->ps.viewangles, NULL, right, NULL );
 	VectorMA( muzzlePoint, bob, right, muzzlePoint );
 

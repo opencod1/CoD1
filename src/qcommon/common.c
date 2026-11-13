@@ -16,6 +16,7 @@
 #else
 #include "../client_mp/cl_refapi.h"
 #include "../ui_mp/ui_public.h"
+#include "pb_engine.h"
 #endif
 
 /* the weapon info, and the module that owns it */
@@ -131,6 +132,10 @@ void Com_EndRedirect( void ) {
 }
 
 void Com_PrintMessage( int channel, const char *msg ) {
+#ifndef SINGLEPLAYER
+	PbCaptureConsoleOutput( (char *)msg, MAXPRINTMSG );
+
+#endif
 	if ( rd_buffer ) {
 		if ( channel != 4 ) {
 			if ( ( strlen( msg ) + strlen( rd_buffer ) ) > ( rd_buffersize - 1 ) ) {
@@ -1130,7 +1135,7 @@ void Com_Init( char *commandLine ) {
 #ifdef SINGLEPLAYER
 	Com_Printf( "%s %s build %s %s\n", "COD", "1.3", "win-x86", "Mar  2 2004" );
 #else
-	Com_Printf( "%s %s build %s %s\n", "COD MP", "1.3", "win-x86", "Mar  1 2004" );
+	Com_Printf( "%s %s build %s %s\n", "COD MP", "1.4", "win-x86", "Apr 13 2004" );
 #endif
 
 	if ( setjmp( abortframe ) ) {
@@ -1253,11 +1258,13 @@ void Com_Init( char *commandLine ) {
 
 #ifdef SINGLEPLAYER
 	s = va( "%s %s build %s %s", "COD", "1.3", getBuildNumber(), "win-x86" );
-#else
-	s = va( "%s %s build %s %s", "COD MP", "1.3", getBuildNumber(), "win-x86" );
-#endif
 	com_version = Cvar_Get( "version", s, CVAR_ROM );
 	com_shortversion = Cvar_Get( "shortversion", "1.3", CVAR_ROM | CVAR_SERVERINFO );
+#else
+	s = va( "%s %s build %s %s", "COD MP", "1.4", getBuildNumber(), "win-x86" );
+	com_version = Cvar_Get( "version", s, CVAR_ROM );
+	com_shortversion = Cvar_Get( "shortversion", "1.4", CVAR_ROM | CVAR_SERVERINFO );
+#endif
 
 	Sys_Init();
 

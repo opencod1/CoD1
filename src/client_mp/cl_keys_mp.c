@@ -2,6 +2,7 @@
 #include "cl_vm.h"
 #include "keys.h"
 #include "cl_local.h"
+#include "../qcommon/pb_engine.h"
 #include "../universal/com_sndalias.h"
 int chat_playerNum;
 
@@ -452,6 +453,23 @@ static void ConcatRemaining( const char *src, const char *start ) {
 void CompleteCommand( void ) {
 	field_t	temp;
 	char	*cmd;
+	char	pbcmd[268];
+
+	// PunkBuster completes its own commands
+	cmd = g_consoleField.buffer + ( g_consoleField.buffer[0] == '/' || g_consoleField.buffer[0] == '\\' );
+	if ( !_strnicmp( cmd, "pb_", 3 ) ) {
+		strncpy( pbcmd, cmd, 255 );
+		pbcmd[255] = 0;
+		if ( !_strnicmp( pbcmd, "pb_sv_", 6 ) ) {
+			PbServerCompleteCommand( pbcmd, 255 );
+		} else {
+			PbClientCompleteCommand( pbcmd, 255 );
+		}
+		Com_sprintf( g_consoleField.buffer, 256, "\\%s", pbcmd );
+		g_consoleField.cursor = strlen( g_consoleField.buffer );
+		Field_AdjustScroll( &g_consoleField );
+		return;
+	}
 
 	Cmd_TokenizeString( g_consoleField.buffer );
 
@@ -637,6 +655,15 @@ qboolean Key_IsDown( int keynum ) {
 		return qfalse;
 	}
 	return keys[keynum].down;
+}
+
+/*
+===================
+PbMaxKeys
+===================
+*/
+int PbMaxKeys( void ) {
+	return MAX_KEYS;
 }
 
 int Key_GetKey( const char *binding ) {
@@ -891,12 +918,27 @@ void CL_KeyEvent( int key, int down, unsigned time ) {
 	}
 
 	if ( down ) {
-		/* auto-repeats are swallowed unless a text field (console or chat) is up,
-		 * and the toggle/escape keys never repeat */
-		if ( keys[key].repeats > 1
-		     && ( !( cls.keyCatchers & ( KEYCATCH_CONSOLE | KEYCATCH_MESSAGE ) )
-		          || key == '`' || key == '~' || key == K_ESCAPE ) ) {
-			return;
+		/* auto-repeats only reach a menu, which takes repeated arrow and page
+		 * keys, or a text field (console or chat), where the toggle/escape
+		 * keys never repeat */
+		if ( keys[key].repeats > 1 ) {
+			if ( !( cls.keyCatchers & ( KEYCATCH_CONSOLE | KEYCATCH_MESSAGE ) ) ) {
+				if ( !( cls.keyCatchers & KEYCATCH_UI ) ) {
+					return;
+				}
+				switch ( key ) {
+				case K_UPARROW:
+				case K_DOWNARROW:
+				case K_PGDN:
+				case K_PGUP:
+					break;
+				default:
+					return;
+				}
+			}
+			if ( key == '`' || key == '~' || key == K_ESCAPE ) {
+				return;
+			}
 		}
 
 		if ( cl_waitForFire && cl_waitForFire->integer ) {

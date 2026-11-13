@@ -27,7 +27,6 @@ float VectorNormalize2( const vec3_t v, vec3_t out );
 float VectorNormalize2D( vec3_t v );
 float vectoyaw( const vec3_t vec );
 void vectoangles( const vec3_t value1, vec3_t angles );
-float AngleNormalize360( float angle );
 float AngleNormalize180( float angle );
 float AngleNormalize360Accurate( float angle );
 float AngleNormalize180Accurate( float angle );
@@ -55,7 +54,6 @@ void BG_AnimUpdatePlayerStateConditions( pmove_t *pmove );
 extern vmCvar_t bg_viewheight_standing;
 extern vmCvar_t bg_ladder_yawcap;
 extern vmCvar_t bg_prone_yawcap;
-extern vmCvar_t bg_prone_softyawedge;
 extern vmCvar_t bg_foliagesnd_minspeed;
 extern vmCvar_t bg_foliagesnd_maxspeed;
 extern vmCvar_t bg_foliagesnd_slowinterval;
@@ -1888,16 +1886,18 @@ static void PM_CheckDuck( void ) {
 		}
 
 		if ( pm->cmd.wbuttons & WBUTTON_PRONE ) {
+			// can only go prone on the ground
 			if ( ( pm->ps->pm_flags & PMF_PRONE )
-				 || BG_CheckProne( pm->ps->clientNum, pm->ps->origin, pm->maxs[0], 30.0f,
-								   pm->ps->viewangles[YAW],
-								   &pm->ps->fTorsoHeight, &pm->ps->fTorsoPitch,
-								   &pm->ps->fWaistPitch, qfalse,
-								   pm->ps->groundEntityNum != ENTITYNUM_NONE, NULL,
-								   pm->trace3, pm->trace2, qfalse ) ) {
+				 || ( pm->ps->groundEntityNum != ENTITYNUM_NONE
+					  && BG_CheckProne( pm->ps->clientNum, pm->ps->origin, pm->maxs[0], 30.0f,
+										pm->ps->viewangles[YAW],
+										&pm->ps->fTorsoHeight, &pm->ps->fTorsoPitch,
+										&pm->ps->fWaistPitch, qfalse,
+										pm->ps->groundEntityNum != ENTITYNUM_NONE, NULL,
+										pm->trace3, pm->trace2, qfalse, 60.0f ) ) ) {
 				pm->ps->pm_flags |= PMF_PRONE;
 				pm->ps->pm_flags &= ~PMF_DUCKED;
-			} else {
+			} else if ( pm->ps->groundEntityNum != ENTITYNUM_NONE ) {
 				pm->ps->pm_flags |= PMF_PRONE_BLOCKED;
 				if ( !( pm->cmd.wbuttons & WBUTTON_NOSTANCEEVENT ) ) {
 					if ( pm->ps->pm_flags & PMF_DUCKED ) {
@@ -1967,7 +1967,7 @@ static void PM_CheckDuck( void ) {
 					BG_CheckProne( pm->ps->clientNum, pm->ps->origin, pm->maxs[0], 30.0f,
 								   pm->ps->viewangles[YAW], NULL, NULL, NULL, qfalse,
 								   pm->ps->groundEntityNum != ENTITYNUM_NONE, NULL,
-								   pm->trace3, pm->trace2, qfalse );
+								   pm->trace3, pm->trace2, qfalse, 60.0f );
 				}
 				if ( pm->ps->viewHeightTarget != pm->ps->proneViewHeight ) {
 					pm->ps->viewHeightTarget = pm->ps->proneViewHeight;
@@ -2195,9 +2195,12 @@ static void PM_Footsteps( void ) {
 	effectiveStance = PM_GetEffectiveStance( pm->ps );
 
 	if ( pm->ps->groundEntityNum == ENTITYNUM_NONE && pm->ps->pm_type != PM_NORMAL_LINKED ) {
-		if ( ( pm->ps->pm_flags & PMF_LADDER )
-			 && pm->cmd.serverTime - pm->ps->jumpTime >= pm_ladderJumpTime ) {
-			// airborne on a ladder: the bob cycle follows the climb speed
+		if ( pm->ps->pm_flags & PMF_LADDER ) {
+			if ( pm->cmd.serverTime - pm->ps->jumpTime < pm_ladderJumpTime ) {
+				return;
+			}
+
+			// on a ladder: the bob cycle follows the climb speed
 			speed = pm_ladderScale * 1.5f * 127.0f;
 			climbSpeed = pm->ps->velocity[2];
 			if ( ( pm->ps->pm_flags & PMF_WALKING ) || pm->ps->leanf != 0 ) {
@@ -2207,16 +2210,20 @@ static void PM_Footsteps( void ) {
 			}
 
 			if ( climbSpeed >= 0 ) {
-				BG_AnimScriptAnimation( pm->ps, AISTATE_COMBAT, ANIM_MT_CLIMBUP, qtrue );
+				anim = BG_AnimScriptAnimation( pm->ps, AISTATE_COMBAT, ANIM_MT_CLIMBUP, qtrue );
 			} else {
-				BG_AnimScriptAnimation( pm->ps, AISTATE_COMBAT, ANIM_MT_CLIMBDOWN, qtrue );
+				anim = BG_AnimScriptAnimation( pm->ps, AISTATE_COMBAT, ANIM_MT_CLIMBDOWN, qtrue );
 			}
 
 			old = pm->ps->bobCycle;
 			pm->ps->bobCycle = (int)( pml.msec * bobmove + old ) & 255;
 			PM_FootstepEvent( old, pm->ps->bobCycle, qtrue );
 		}
-		return;
+
+		// in the air, only a stance change still needs its animation
+		if ( effectiveStance == ( pm->ps->pm_flags & ( PMF_PRONE | PMF_DUCKED ) ) ) {
+			return;
+		}
 	}
 
 	// leaning moves at walking speed
@@ -2240,8 +2247,8 @@ static void PM_Footsteps( void ) {
 
 	// the bob rate goes by how much of the speed the command asks for
 	// we actually got
+	rate = pm->ps->speed;
 	if ( pm->cmd.forwardmove ) {
-		rate = pm->ps->speed;
 		if ( pm->cmd.rightmove ) {
 			rate = rate * ( 1.0f + ( ( pm->ps->strafeSpeedScale - 1.0f ) * 0.75f + 1.0f ) ) * 0.5f;
 			if ( pm->cmd.forwardmove < 0 ) {
@@ -2251,16 +2258,12 @@ static void PM_Footsteps( void ) {
 			rate = rate * pm->ps->backSpeedScale;
 		}
 		BG_UpdateConditionValue( pm->ps->clientNum, ANIM_COND_STRAFING, STRAFING_NOT, qtrue );
-	} else {
-		rate = pm->ps->speed;
-		if ( pm->cmd.rightmove ) {
-			if ( pm->cmd.rightmove > 0 ) {
-				rate *= ( ( pm->ps->strafeSpeedScale - 1.0f ) * 0.75f + 1.0f );
-				BG_UpdateConditionValue( pm->ps->clientNum, ANIM_COND_STRAFING, STRAFING_RIGHT, qtrue );
-			} else {
-				rate *= ( ( pm->ps->strafeSpeedScale - 1.0f ) * 0.75f + 1.0f );
-				BG_UpdateConditionValue( pm->ps->clientNum, ANIM_COND_STRAFING, STRAFING_LEFT, qtrue );
-			}
+	} else if ( pm->cmd.rightmove ) {
+		rate *= ( ( pm->ps->strafeSpeedScale - 1.0f ) * 0.75f + 1.0f );
+		if ( pm->cmd.rightmove > 0 ) {
+			BG_UpdateConditionValue( pm->ps->clientNum, ANIM_COND_STRAFING, STRAFING_RIGHT, qtrue );
+		} else {
+			BG_UpdateConditionValue( pm->ps->clientNum, ANIM_COND_STRAFING, STRAFING_LEFT, qtrue );
 		}
 	}
 
@@ -2540,7 +2543,7 @@ void PM_UpdateLean( playerState_t *ps, const usercmd_t *cmd,
 
 	ps->leanf = leanFrac;
 
-	if ( ps->leanf != 0 && ps->pm_type != PM_NORMAL_LINKED ) {
+	if ( ps->leanf != 0 ) {
 		// trace out to the fully leaned position and give back however much
 		// clearance there was
 		leaning = PM_FloatSign( ps->leanf );
@@ -2566,6 +2569,39 @@ void PM_UpdateLean( playerState_t *ps, const usercmd_t *cmd,
 
 /*
 ================
+BG_CheckProneTurned
+
+Can a prone body turn to newProneYaw?  The further the body is turned from
+the view, the more it is bent at the waist: test the legs along a yaw part
+way between, with the feet pulled in.
+================
+*/
+qboolean BG_CheckProneTurned( playerState_t *ps, float newProneYaw,
+							  void ( *trace )( trace_t *results, const vec3_t start, const vec3_t mins,
+											   const vec3_t maxs, const vec3_t end, int passEntityNum,
+											   int contentMask ) ) {
+	float delta;
+	float absDelta;
+	float fraction;
+	float bodyFraction;
+	float testYaw;
+	float proneFeetDist;
+
+	delta = AngleDelta( newProneYaw, ps->viewangles[YAW] );
+	absDelta = fabs( delta );
+	fraction = absDelta / 240.0f;
+	bodyFraction = 1.0f - fraction;
+	testYaw = AngleNormalize360Accurate( newProneYaw - bodyFraction * delta );
+	proneFeetDist = bodyFraction * 60.0f + fraction * 45.0f;
+
+	return BG_CheckProne( ps->clientNum, ps->origin, ps->maxs[0], 30.0f, testYaw,
+						  &ps->fTorsoHeight, &ps->fTorsoPitch, &ps->fWaistPitch, qtrue,
+						  ps->groundEntityNum != ENTITYNUM_NONE, NULL, trace, NULL, qfalse,
+						  proneFeetDist );
+}
+
+/*
+================
 PM_UpdateViewAngles
 
 This can be used as another entry point when only the viewangles are being
@@ -2578,11 +2614,18 @@ void PM_UpdateViewAngles( playerState_t *ps, const usercmd_t *cmd,
 										   int contentMask ) ) {
 	short temp;
 	int i;
+	float oldViewYaw;
+	float newViewYaw;
 	float ladderYaw;
 	float diff;
-	float newDirection;
+	float delta;
+	float oldDelta;
+	float newDelta;
+	float newProneYaw;
 	float step;
-	float limit;
+	qboolean proneBlocked;
+	qboolean retry;
+	qboolean valid;
 
 	if ( ps->pm_type == PM_INTERMISSION ) {
 		return;     // no view changes at all
@@ -2596,9 +2639,10 @@ void PM_UpdateViewAngles( playerState_t *ps, const usercmd_t *cmd,
 		return;
 	}
 
+	oldViewYaw = ps->viewangles[YAW];
+
 	// circularly clamp the angles with deltas
-	i = 0;
-	do {
+	for ( i = 0; i < 3; i++ ) {
 		temp = (short)( cmd->angles[i] + ps->delta_angles[i] );
 		if ( i == PITCH ) {
 			// don't let the player look up or down more than 90 degrees
@@ -2611,8 +2655,9 @@ void PM_UpdateViewAngles( playerState_t *ps, const usercmd_t *cmd,
 			}
 		}
 		ps->viewangles[i] = SHORT2ANGLE( temp );
-		i++;
-	} while ( i < 3 );
+	}
+
+	newViewYaw = ps->viewangles[YAW];
 
 	// on a ladder the view is capped around the ladder's facing
 	if ( ( ps->pm_flags & PMF_LADDER ) && ps->groundEntityNum == ENTITYNUM_NONE ) {
@@ -2627,9 +2672,9 @@ void PM_UpdateViewAngles( playerState_t *ps, const usercmd_t *cmd,
 				}
 				ps->delta_angles[YAW] += ANGLE2SHORT( diff );
 				if ( diff > 0 ) {
-					ps->viewangles[YAW] = AngleNormalize360( ladderYaw - bg_ladder_yawcap.integer );
+					ps->viewangles[YAW] = AngleNormalize360Accurate( ladderYaw - bg_ladder_yawcap.integer );
 				} else {
-					ps->viewangles[YAW] = AngleNormalize360( bg_ladder_yawcap.integer + ladderYaw );
+					ps->viewangles[YAW] = AngleNormalize360Accurate( bg_ladder_yawcap.integer + ladderYaw );
 				}
 			}
 		}
@@ -2665,52 +2710,120 @@ void PM_UpdateViewAngles( playerState_t *ps, const usercmd_t *cmd,
 						colorWhite, 1, 1 );
 		}
 
-		diff = AngleDelta( ps->proneDirection, ps->viewangles[YAW] );
-		diff = AngleNormalize180( diff );
+		proneBlocked = qfalse;
+		delta = AngleDelta( ps->proneDirection, ps->viewangles[YAW] );
 
-		if ( ( bg_prone_softyawedge.integer
-			   && ( diff > bg_prone_yawcap.integer - 5
-					|| diff < 5 - bg_prone_yawcap.integer ) )
-			 || ( ( cmd->forwardmove || cmd->rightmove ) && diff != 0 ) ) {
+		if ( delta > bg_prone_yawcap.integer - 5 || delta < 5 - bg_prone_yawcap.integer
+			 || ( ( cmd->forwardmove || cmd->rightmove ) && delta != 0 ) ) {
 			// turn the body toward the view if there is room for it
 			step = pml.frametime * 55.0f;
-			if ( fabs( diff ) < step ) {
-				newDirection = ps->viewangles[YAW];
-			} else if ( diff > 0 ) {
-				newDirection = ps->proneDirection - step;
+			if ( fabs( delta ) < step ) {
+				newProneYaw = ps->viewangles[YAW];
+			} else if ( delta > 0 ) {
+				newProneYaw = ps->proneDirection - step;
 			} else {
-				newDirection = step + ps->proneDirection;
+				newProneYaw = step + ps->proneDirection;
 			}
 
-			if ( BG_CheckProne( ps->clientNum, ps->origin, ps->maxs[0], 30.0f, newDirection,
-								&ps->fTorsoHeight, &ps->fTorsoPitch, &ps->fWaistPitch,
-								qtrue, ps->groundEntityNum != ENTITYNUM_NONE, NULL,
-								trace, NULL, qfalse ) ) {
-				ps->proneDirection = newDirection;
-			} else {
-				limit = bg_prone_yawcap.integer + 0.1f;
-				if ( diff > limit || -limit > diff ) {
-					ps->pm_flags |= PMF_PRONE_BLOCKED;
+			// back off a degree at a time until the body fits
+			retry = qtrue;
+			for ( ;; ) {
+				if ( BG_CheckProneTurned( ps, newProneYaw, trace ) ) {
+					if ( BG_CheckProne( ps->clientNum, ps->origin, ps->maxs[0], 30.0f, ps->viewangles[YAW],
+										NULL, NULL, NULL, qtrue, ps->groundEntityNum != ENTITYNUM_NONE, NULL,
+										trace, NULL, qfalse, 45.0f )
+						 && BG_CheckProne( ps->clientNum, ps->origin, ps->maxs[0], 30.0f, newProneYaw,
+										   NULL, NULL, NULL, qtrue, ps->groundEntityNum != ENTITYNUM_NONE, NULL,
+										   trace, NULL, qfalse, 45.0f ) ) {
+						ps->proneDirection = newProneYaw;
+					} else {
+						proneBlocked = qtrue;
+					}
+					break;
+				}
+				if ( !retry ) {
+					break;
+				}
+				delta = AngleDelta( ps->proneDirection, newProneYaw );
+				retry = fabs( delta ) > 1.0;
+				if ( retry ) {
+					if ( delta > 0 ) {
+						delta = 1.0f;
+					} else {
+						delta = -1.0f;
+					}
+				} else {
+					proneBlocked = qtrue;
+				}
+				newProneYaw = AngleNormalize360Accurate( newProneYaw + delta );
+			}
+		}
+
+		// the body could not follow: turn the view back toward the body
+		// until the two agree
+		delta = AngleDelta( ps->proneDirection, ps->viewangles[YAW] );
+		if ( delta != 0 ) {
+			newProneYaw = ps->proneDirection;
+			retry = qtrue;
+			for ( ;; ) {
+				valid = BG_CheckProne( ps->clientNum, ps->origin, ps->maxs[0], 30.0f, newProneYaw,
+									   NULL, NULL, NULL, qtrue, ps->groundEntityNum != ENTITYNUM_NONE,
+									   NULL, trace, NULL, qfalse, 45.0f );
+				if ( valid && BG_CheckProneTurned( ps, newProneYaw, trace ) ) {
+					ps->proneDirection = newProneYaw;
+					break;
+				}
+				if ( !retry ) {
+					break;
+				}
+				retry = fabs( delta ) > 1.0;
+				if ( retry ) {
+					if ( delta > 0 ) {
+						delta = 1.0f;
+					} else {
+						delta = -1.0f;
+					}
+				}
+				proneBlocked = qtrue;
+				ps->delta_angles[YAW] += ANGLE2SHORT( delta );
+				ps->viewangles[YAW] = AngleNormalize360Accurate( delta + ps->viewangles[YAW] );
+				delta = AngleDelta( ps->proneDirection, ps->viewangles[YAW] );
+				if ( !valid ) {
+					newProneYaw = AngleNormalize360Accurate( delta + newProneYaw );
 				}
 			}
 		}
 
-		if ( diff > bg_prone_yawcap.integer || diff < -bg_prone_yawcap.integer ) {
-			if ( diff > bg_prone_yawcap.integer ) {
-				diff -= bg_prone_yawcap.integer;
+		if ( delta > bg_prone_yawcap.integer || delta < -bg_prone_yawcap.integer ) {
+			if ( delta > bg_prone_yawcap.integer ) {
+				delta -= bg_prone_yawcap.integer;
 			} else {
-				diff += bg_prone_yawcap.integer;
+				delta += bg_prone_yawcap.integer;
 			}
-			ps->delta_angles[YAW] += ANGLE2SHORT( diff );
-			if ( diff > 0 ) {
-				ps->viewangles[YAW] = SHORT2ANGLE( ANGLE2SHORT( ps->proneDirection - bg_prone_yawcap.integer ) );
+			ps->delta_angles[YAW] += ANGLE2SHORT( delta );
+			if ( delta > 0 ) {
+				ps->viewangles[YAW] = AngleNormalize360Accurate( ps->proneDirection - bg_prone_yawcap.integer );
 			} else {
-				ps->viewangles[YAW] = SHORT2ANGLE( ANGLE2SHORT( bg_prone_yawcap.integer + ps->proneDirection ) );
+				ps->viewangles[YAW] = AngleNormalize360Accurate( bg_prone_yawcap.integer + ps->proneDirection );
+			}
+		}
+
+		if ( proneBlocked ) {
+			ps->pm_flags |= PMF_PRONE_BLOCKED;
+
+			// keep a slow turn going in the direction the player is turning
+			oldDelta = AngleDelta( oldViewYaw, ps->viewangles[YAW] );
+			if ( fabs( oldDelta ) <= 1.0 ) {
+				newDelta = AngleDelta( newViewYaw, ps->viewangles[YAW] );
+				if ( newDelta * oldDelta > 0 ) {
+					oldDelta *= 0.98f;
+					ps->viewangles[YAW] = AngleNormalize360Accurate( oldDelta + ps->viewangles[YAW] );
+					ps->delta_angles[YAW] += ANGLE2SHORT( oldDelta );
+				}
 			}
 		}
 
 		diff = AngleDelta( ps->proneTorsoPitch, ps->viewangles[PITCH] );
-		diff = AngleNormalize180( diff );
 		if ( diff > 45.0f || diff < -45.0f ) {
 			if ( diff > 45.0f ) {
 				diff -= 45.0f;
@@ -2719,9 +2832,9 @@ void PM_UpdateViewAngles( playerState_t *ps, const usercmd_t *cmd,
 			}
 			ps->delta_angles[PITCH] += ANGLE2SHORT( diff );
 			if ( diff > 0 ) {
-				ps->viewangles[PITCH] = AngleNormalize180( ps->proneTorsoPitch - 45.0f );
+				ps->viewangles[PITCH] = AngleNormalize180Accurate( ps->proneTorsoPitch - 45.0f );
 			} else {
-				ps->viewangles[PITCH] = AngleNormalize180( ps->proneTorsoPitch + 45.0f );
+				ps->viewangles[PITCH] = AngleNormalize180Accurate( ps->proneTorsoPitch + 45.0f );
 			}
 		}
 	}
@@ -2754,7 +2867,7 @@ static void PM_UpdatePronePitch( void ) {
 							 &pm->ps->fTorsoHeight, &pm->ps->fTorsoPitch,
 							 &pm->ps->fWaistPitch, qtrue, qfalse,
 							 pml.groundPlane ? pml.groundTrace.normal : NULL,
-							 pm->trace3, pm->trace2, qfalse ) ) {
+							 pm->trace3, pm->trace2, qfalse, 60.0f ) ) {
 			PM_AddEvent( EV_STANCE_FORCE_CROUCH );
 			pm->ps->pm_flags |= PMF_PRONE_BLOCKED;
 		}
@@ -2776,7 +2889,7 @@ static void PM_UpdatePronePitch( void ) {
 		} else {
 			pm->ps->proneDirectionPitch += diff;
 		}
-		pm->ps->proneDirectionPitch = AngleNormalize180( pm->ps->proneDirectionPitch );
+		pm->ps->proneDirectionPitch = AngleNormalize180Accurate( pm->ps->proneDirectionPitch );
 	}
 
 	if ( pml.groundPlane ) {
@@ -2793,7 +2906,7 @@ static void PM_UpdatePronePitch( void ) {
 		} else {
 			pm->ps->proneTorsoPitch += diff;
 		}
-		pm->ps->proneTorsoPitch = AngleNormalize180( pm->ps->proneTorsoPitch );
+		pm->ps->proneTorsoPitch = AngleNormalize180Accurate( pm->ps->proneTorsoPitch );
 	}
 }
 

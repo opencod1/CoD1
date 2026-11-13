@@ -1,5 +1,6 @@
 #include "server.h"
 #include "../script/scr_local.h"
+#include "../qcommon/pb_engine.h"
 
 #include <string.h>
 #include <stdlib.h>
@@ -328,6 +329,7 @@ void SV_AuthorizeIpPacket( netadr_t from ) {
 	svs.challenges[i].pingTime = svs.time;
 	s = Cmd_Argv( 2 );
 	r = Cmd_Argv( 3 );
+	Q_strncpyz( svs.challenges[i].clientPBguid, Cmd_Argv( 5 ), 32 );
 
 	if ( !Q_stricmp( s, "demo" ) ) {
 		if ( Cvar_VariableValue( "fs_restrict" ) ) {
@@ -442,6 +444,8 @@ void SV_DirectConnect( netadr_t from ) {
 	client_t emptyClient;
 	const char  *denied;
 	const char  *password;
+	int clientPb;
+	char        *clientGuid;
 
 	Com_DPrintf( "SVC_DirectConnect ()\n" );
 
@@ -450,7 +454,7 @@ void SV_DirectConnect( netadr_t from ) {
 	protocol = atoi( Info_ValueForKey( userinfo, "protocol" ) );
 	if ( protocol != PROTOCOL_VERSION ) {
 		NET_OutOfBandPrint( NS_SERVER, from,
-							"error\nEXE_SERVER_IS_DIFFERENT_VER\x15%s\n", "1.3" );
+							"error\nEXE_SERVER_IS_DIFFERENT_VER\x15%s\n", "1.4" );
 		Com_DPrintf( "    rejected connect from protocol version %i (should be %i)\n",
 					 protocol, PROTOCOL_VERSION );
 		return;
@@ -513,6 +517,18 @@ void SV_DirectConnect( netadr_t from ) {
 				return;
 			}
 		}
+	}
+
+	// PunkBuster may refuse the client
+	clientPb = atoi( Info_ValueForKey( userinfo, "cl_punkbuster" ) );
+	clientGuid = Info_ValueForKey( userinfo, "cl_guid" );
+	denied = PbAuthClient( NET_IsLocalAddress( from ) ? "localhost" : NET_AdrToString( from ),
+						   clientPb, clientGuid );
+	if ( denied ) {
+		if ( !_strnicmp( denied, "error\n", 6 ) ) {
+			NET_OutOfBandPrint( NS_SERVER, from, denied );
+		}
+		return;
 	}
 
 	memset( &emptyClient, 0, sizeof( emptyClient ) );
@@ -620,14 +636,16 @@ void SV_FreeClientScriptPers( void ) {
 void SV_DropClient( client_t *drop, const char *reason ) {
 	int i;
 	challenge_t *challenge;
+	char name[MAX_NAME_LENGTH];
 
 	if ( drop->state == CS_ZOMBIE ) {
 		return;
 	}
 
 	drop->dropReason = NULL;
+	strcpy( name, drop->name );
 	SV_FreeClient( drop );
-	Com_DPrintf( "Going to CS_ZOMBIE for %s\n", drop->name );
+	Com_DPrintf( "Going to CS_ZOMBIE for %s\n", name );
 
 	drop->state = CS_ZOMBIE;
 
@@ -643,12 +661,17 @@ void SV_DropClient( client_t *drop, const char *reason ) {
 
 	if ( Q_stricmp( reason, "EXE_DISCONNECTED" ) ) {
 		SV_SendServerCommand( NULL, 0, "e \"\x15%s^7 \x14%s\"",
-							  drop->name, reason );
+							  name, reason );
 	}
 
-	Com_Printf( "%i:%s %s\n", (int)( drop - svs.clients ), drop->name, reason );
+	Com_Printf( "%i:%s %s\n", (int)( drop - svs.clients ), name, reason );
 
-	SV_SendServerCommand( drop, 1, va( "w \"%s\"", reason ) );
+	// a reason that is not a localized string is shown after the player's name
+	if ( !SEH_StringEd_GetString( reason ) ) {
+		SV_SendServerCommand( drop, 1, va( "w \"%s^7 %s\"", name, reason ) );
+	} else {
+		SV_SendServerCommand( drop, 1, va( "w \"%s\"", reason ) );
+	}
 
 	for ( i = 0 ; i < sv_maxclients->integer ; i++ ) {
 		if ( svs.clients[i].state >= CS_CONNECTED ) {
@@ -664,6 +687,17 @@ void SV_DelayDropClient( client_t *cl, const char *reason ) {
 	if ( cl->state != CS_ZOMBIE && !cl->dropReason ) {
 		cl->dropReason = reason;
 	}
+}
+
+/*
+==================
+PB_DropClient
+
+PunkBuster kicks a client
+==================
+*/
+void PB_DropClient( int clientIndex, char *reason ) {
+	SV_DropClient( svs.clients + clientIndex, reason );
 }
 
 void SV_SendClientGameState( client_t *client ) {
@@ -1275,7 +1309,7 @@ void SV_UserMove( qboolean delta, client_t *cl, msg_t *msg ) {
 	for ( i = 0 ; i < cmdCount ; i++ ) {
 		cmd = &cmds[i];
 		MSG_ReadDeltaUsercmdKey( msg, key, oldcmd, cmd );
-		if ( !VM_Call( vm, 16, cmd->weapon ) ) {
+		if ( !VM_Call( vm, GAME_IS_VALID_WEAPON, cmd->weapon ) ) {
 			cmd->weapon = (byte)ps->weapon;
 		}
 		oldcmd = cmd;
@@ -1328,7 +1362,7 @@ int SV_AddTestClient( void ) {
 	}
 
 	sprintf( userinfo,
-			 "connect \"\\cg_predictItems\\1\\cl_anonymous\\0\\handicap\\100"
+			 "connect \"\\cl_guid\\unknown\\cg_predictItems\\1\\cl_punkbuster\\0\\cl_anonymous\\0\\handicap\\100"
 			 "\\color\\4\\head\\default\\model\\multi\\snaps\\20\\rate\\5000"
 			 "\\name\\bot%d\\protocol\\%d\"",
 			 sv_testClientCounter, PROTOCOL_VERSION );

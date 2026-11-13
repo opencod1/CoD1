@@ -638,11 +638,9 @@ int LittleLong( int l );
 float LittleFloat( float l );
 #else
 // nothing to swap on x86
-short ShortNoSwap( short l );
-int LongNoSwap( int l );
 float FloatNoSwap( float f );
-#define LittleShort( l )    ShortNoSwap( l )
-#define LittleLong( l )     LongNoSwap( l )
+#define LittleShort( l )    ( l )
+#define LittleLong( l )     ( l )
 #define LittleFloat( l )    FloatNoSwap( l )
 #endif
 
@@ -1174,6 +1172,7 @@ void Sys_UnloadDll( void *dllHandle );
 unsigned Sys_LoadingKeepAlive( void );
 void Sys_UnableToLoadDLLError( void );
 void Sys_ErrorCleanup( void );
+void Sys_RestoreDesktop( void );
 
 /* win_net.c */
 qboolean Sys_StringToAdr( const char *s, netadr_t *a );

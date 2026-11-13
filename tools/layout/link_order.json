@@ -1,5 +1,6 @@
 {
  "game_mp": [
+  "win_desktop.obj",
   "bg_animation.obj",
   "bg_misc.obj",
   "bg_misc_items.obj",
@@ -34,6 +35,7 @@
   "g_scr_import_mp.obj"
  ],
  "cgame_mp": [
+  "win_desktop.obj",
   "bg_animation.obj",
   "bg_misc.obj",
   "bg_misc_items.obj",
@@ -71,6 +73,7 @@
   "ui_shared_mp.obj"
  ],
  "ui_mp": [
+  "win_desktop.obj",
   "com_math.obj",
   "q_parse.obj",
   "q_shared.obj",

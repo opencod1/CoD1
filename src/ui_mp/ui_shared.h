@@ -508,9 +508,18 @@ void        Item_Image_Paint( itemDef_t *item );
 void        Item_ListBox_Paint( itemDef_t *item );
 void        Item_OwnerDraw_Paint( itemDef_t *item );
 void        adjustfrom640( float *x, float *y, float *w, float *h );
+listBoxDef_t *Item_GetListBoxDef( itemDef_t *item );
+qboolean    Item_IsEditFieldDef( itemDef_t *item );
+editFieldDef_t *Item_GetEditFieldDef( itemDef_t *item );
+multiDef_t  *Item_GetMultiDef( itemDef_t *item );
+modelDef_t  *Item_GetModelDef( itemDef_t *item );
+int         Item_ListBox_MaxScroll( itemDef_t *item );
 int         Item_ListBox_OverLB( itemDef_t *item, float x, float y );
 void        Item_ListBox_MouseEnter( itemDef_t *item, float x, float y );
 qboolean    Item_ListBox_HandleKey( itemDef_t *item, int key, qboolean down, qboolean force );
+#ifndef CGAMEDLL
+void        UI_OverrideCursorPos( itemDef_t *item );
+#endif
 qboolean    Item_YesNo_HandleKey( itemDef_t *item, int key );
 int         Item_Multi_CountSettings( itemDef_t *item );
 int         Item_Multi_FindCvarByValue( itemDef_t *item );

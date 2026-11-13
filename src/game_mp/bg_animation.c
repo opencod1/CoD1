@@ -2556,7 +2556,7 @@ void BG_Player_DoControllers( BG_DOBJ_PARM, const entityState_t *es, int *partBi
 
 	BG_Player_DoControllersInternal( BG_DOBJ, es, partBits, ci, &control );
 
-	maxAngleChange = bg.frametime * 0.18f;
+	maxAngleChange = bg.frametime * 0.36f;
 	for ( i = 0; i < 6; i++ ) {
 		BG_LerpAngles( control.angles[i], maxAngleChange, ci->control.angles[i] );
 		BG_DObjSetControlTagAngles( BG_DOBJ, partBits, controller_names[i], ci->control.angles[i] );

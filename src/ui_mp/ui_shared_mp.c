@@ -262,7 +262,7 @@ void PC_SourceError( int handle, char *format, ... ) {
 	line = 0;
 	trap_PC_SourceFileAndLine( handle, filename, &line );
 
-	Com_Error( ERR_DROP, "Menu load error: %s, line %d: %s\n", filename, line, string );
+	Com_Printf( "^1Menu load error: %s, line %d: %s\n", filename, line, string );
 }
 
 /*
@@ -1617,12 +1617,51 @@ qboolean Item_SetFocus( itemDef_t *item, float x, float y ) {
 	return qtrue;
 }
 
+listBoxDef_t *Item_GetListBoxDef( itemDef_t *item ) {
+	if ( item->dataType == ITEM_TYPE_LISTBOX ) {
+		return (listBoxDef_t *)item->typeData;
+	}
+	Com_Printf( "^1Menu Error: Expecting type: ITEM_TYPE_LISTBOX\n" );
+	return NULL;
+}
 
-static int Item_ListBox_MaxScroll( itemDef_t *item ) {
-	listBoxDef_t *listPtr = (listBoxDef_t *)item->typeData;
+qboolean Item_IsEditFieldDef( itemDef_t *item ) {
+	return item->dataType == ITEM_TYPE_EDITFIELD || item->dataType == ITEM_TYPE_NUMERICFIELD || item->dataType == ITEM_TYPE_UPREDITFIELD
+		   || item->dataType == ITEM_TYPE_YESNO || item->dataType == ITEM_TYPE_BIND || item->dataType == ITEM_TYPE_SLIDER || item->dataType == ITEM_TYPE_TEXT;
+}
+
+editFieldDef_t *Item_GetEditFieldDef( itemDef_t *item ) {
+	if ( Item_IsEditFieldDef( item ) ) {
+		return (editFieldDef_t *)item->typeData;
+	}
+	Com_Printf( "^1Menu Error: Expecting type: ITEM_TYPE_EDITFIELD, ITEM_TYPE_NUMERICFIELD, ITEM_TYPE_UPREDITFIELD, ITEM_TYPE_YESNO, ITEM_TYPE_BIND, ITEM_TYPE_SLIDER, or ITEM_TYPE_TEXT\n" );
+	return NULL;
+}
+
+multiDef_t *Item_GetMultiDef( itemDef_t *item ) {
+	if ( item->dataType == ITEM_TYPE_MULTI ) {
+		return (multiDef_t *)item->typeData;
+	}
+	Com_Printf( "^1Menu Error: Expecting type: ITEM_TYPE_MULTI\n" );
+	return NULL;
+}
+
+modelDef_t *Item_GetModelDef( itemDef_t *item ) {
+	if ( item->dataType == ITEM_TYPE_MODEL || item->dataType == ITEM_TYPE_MENUMODEL ) {
+		return (modelDef_t *)item->typeData;
+	}
+	Com_Printf( "^1Menu Error: Expecting type: ITEM_TYPE_MODEL, or ITEM_TYPE_MENUMODEL\n" );
+	return NULL;
+}
+
+int Item_ListBox_MaxScroll( itemDef_t *item ) {
+	listBoxDef_t *listPtr = Item_GetListBoxDef( item );
 	int count = DC->feederCount( item->special );
 	int max;
 
+	if ( !listPtr ) {
+		return 0;
+	}
 	if ( item->window.flags & WINDOW_HORIZONTAL ) {
 		max = count - (int)( item->window.rect.w / listPtr->elementWidth ) + 1;
 	} else {
@@ -1637,8 +1676,11 @@ static int Item_ListBox_MaxScroll( itemDef_t *item ) {
 static int Item_ListBox_ThumbPosition( itemDef_t *item ) {
 	int max;
 	float pos;
-	listBoxDef_t *listPtr = (listBoxDef_t *)item->typeData;
+	listBoxDef_t *listPtr = Item_GetListBoxDef( item );
 
+	if ( !listPtr ) {
+		return 0;
+	}
 	max = Item_ListBox_MaxScroll( item );
 	if ( item->window.flags & WINDOW_HORIZONTAL ) {
 		if ( max > 0 ) {
@@ -1685,16 +1727,16 @@ static int Item_ListBox_ThumbDrawPosition( itemDef_t *item ) {
 
 static float Item_Slider_ThumbPosition( itemDef_t *item ) {
 	float value, range, x;
-	editFieldDef_t *editDef = item->typeData;
+	editFieldDef_t *editDef = Item_GetEditFieldDef( item );
+
+	if ( !editDef ) {
+		return 0;
+	}
 
 	if ( item->text ) {
 		x = item->textRect.x + item->textRect.w + 8;
 	} else {
 		x = item->window.rect.x;
-	}
-
-	if ( editDef == NULL && item->cvar ) {
-		return x;
 	}
 
 	value = DC->getCVarValue( item->cvar );
@@ -1730,12 +1772,14 @@ static int Item_Slider_OverSlider( itemDef_t *item, float x, float y ) {
 
 int Item_ListBox_OverLB( itemDef_t *item, float x, float y ) {
 	rectDef_t r;
+	listBoxDef_t *listPtr;
 	float thumbstart;
-#ifdef CGAMEDLL
-	rectDef_t *rect = &item->window.rect;
-#endif
 
 	DC->feederCount( item->special );
+	listPtr = Item_GetListBoxDef( item );
+	if ( !listPtr ) {
+		return 0;
+	}
 
 	if ( item->window.flags & WINDOW_HORIZONTAL ) {
 		// check if on left arrow
@@ -1746,11 +1790,7 @@ int Item_ListBox_OverLB( itemDef_t *item, float x, float y ) {
 			return WINDOW_LB_LEFTARROW;
 		}
 		// check if on right arrow
-#ifdef CGAMEDLL
-		r.x = rect->x + rect->w - SCROLLBAR_SIZE;
-#else
 		r.x = item->window.rect.x + item->window.rect.w - SCROLLBAR_SIZE;
-#endif
 		if ( Rect_ContainsPoint( &r, x, y ) ) {
 			return WINDOW_LB_RIGHTARROW;
 		}
@@ -1802,7 +1842,11 @@ int Item_ListBox_OverLB( itemDef_t *item, float x, float y ) {
 
 void Item_ListBox_MouseEnter( itemDef_t *item, float x, float y ) {
 	rectDef_t r;
-	listBoxDef_t *listPtr = (listBoxDef_t *)item->typeData;
+	listBoxDef_t *listPtr = Item_GetListBoxDef( item );
+
+	if ( !listPtr ) {
+		return;
+	}
 
 	item->window.flags &= ~( WINDOW_LB_LEFTARROW | WINDOW_LB_RIGHTARROW | WINDOW_LB_THUMB | WINDOW_LB_PGUP | WINDOW_LB_PGDN );
 	item->window.flags |= Item_ListBox_OverLB( item, x, y );
@@ -1922,11 +1966,18 @@ qboolean Item_OwnerDraw_HandleKey( itemDef_t *item, int key ) {
 }
 
 qboolean Item_ListBox_HandleKey( itemDef_t *item, int key, qboolean down, qboolean force ) {
-	listBoxDef_t *listPtr = (listBoxDef_t *)item->typeData;
+	listBoxDef_t *listPtr = Item_GetListBoxDef( item );
 	int count = DC->feederCount( item->special );
 	int max, viewmax;
 
+	if ( !listPtr ) {
+		return qfalse;
+	}
+
 	if ( force || ( Rect_ContainsPoint( &item->window.rect, DC->cursorx, DC->cursory ) && item->window.flags & WINDOW_HASFOCUS ) ) {
+#ifndef CGAMEDLL
+		UI_OverrideCursorPos( item );
+#endif
 		max = Item_ListBox_MaxScroll( item );
 		if ( item->window.flags & WINDOW_HORIZONTAL ) {
 			viewmax = ( item->window.rect.w / listPtr->elementWidth );
@@ -2152,7 +2203,7 @@ qboolean Item_YesNo_HandleKey( itemDef_t *item, int key ) {
 }
 
 int Item_Multi_CountSettings( itemDef_t *item ) {
-	multiDef_t *multiPtr = (multiDef_t *)item->typeData;
+	multiDef_t *multiPtr = Item_GetMultiDef( item );
 	if ( multiPtr == NULL ) {
 		return 0;
 	}
@@ -2163,7 +2214,7 @@ int Item_Multi_FindCvarByValue( itemDef_t *item ) {
 	char buff[1024];
 	float value = 0;
 	int i;
-	multiDef_t *multiPtr = (multiDef_t *)item->typeData;
+	multiDef_t *multiPtr = Item_GetMultiDef( item );
 	if ( multiPtr ) {
 		if ( multiPtr->strDef ) {
 			DC->getCVarString( item->cvar, buff, sizeof( buff ) );
@@ -2189,7 +2240,7 @@ const char *Item_Multi_Setting( itemDef_t *item ) {
 	char buff[1024];
 	float value = 0;
 	int i;
-	multiDef_t *multiPtr = (multiDef_t *)item->typeData;
+	multiDef_t *multiPtr = Item_GetMultiDef( item );
 	if ( multiPtr ) {
 		if ( multiPtr->strDef ) {
 			DC->getCVarString( item->cvar, buff, sizeof( buff ) );
@@ -2212,7 +2263,7 @@ const char *Item_Multi_Setting( itemDef_t *item ) {
 }
 
 qboolean Item_Multi_HandleKey( itemDef_t *item, int key ) {
-	multiDef_t *multiPtr = (multiDef_t *)item->typeData;
+	multiDef_t *multiPtr = Item_GetMultiDef( item );
 	if ( multiPtr ) {
 		if ( Rect_ContainsPoint( &item->window.rect, DC->cursorx, DC->cursory ) && item->window.flags & WINDOW_HASFOCUS && item->cvar ) {
 			if ( key == K_MOUSE1 || key == K_ENTER || key == K_MOUSE2 || key == K_MOUSE3 ) {
@@ -2250,9 +2301,9 @@ qboolean Item_TextField_HandleKey( itemDef_t *item, int key ) {
 	char buff[1024];
 	int len;
 	itemDef_t *newItem = NULL;
-	editFieldDef_t *editPtr = (editFieldDef_t *)item->typeData;
+	editFieldDef_t *editPtr = Item_GetEditFieldDef( item );
 
-	if ( item->cvar ) {
+	if ( editPtr && item->cvar ) {
 		memset( buff, 0, sizeof( buff ) );
 		DC->getCVarString( item->cvar, buff, sizeof( buff ) );
 		len = strlen( buff );
@@ -2432,7 +2483,10 @@ static void Scroll_ListBox_ThumbFunc( void *p ) {
 	rectDef_t r;
 	int pos, max;
 
-	listBoxDef_t *listPtr = (listBoxDef_t *)si->item->typeData;
+	listBoxDef_t *listPtr = Item_GetListBoxDef( si->item );
+	if ( !listPtr ) {
+		return;
+	}
 	if ( si->item->window.flags & WINDOW_HORIZONTAL ) {
 		if ( DC->cursorx == si->xStart ) {
 			return;
@@ -2488,7 +2542,11 @@ static void Scroll_Slider_ThumbFunc( void *p ) {
 	float x, value, cursorx;
 	float xmax;
 	scrollInfo_t *si = (scrollInfo_t *)p;
-	editFieldDef_t *editDef = si->item->typeData;
+	editFieldDef_t *editDef = Item_GetEditFieldDef( si->item );
+
+	if ( !editDef ) {
+		return;
+	}
 
 	if ( si->item->text ) {
 		x = si->item->textRect.x + si->item->textRect.w + 8;
@@ -2567,18 +2625,20 @@ void Item_StopCapture( itemDef_t *item ) {
 qboolean Item_Slider_HandleKey( itemDef_t *item, int key, qboolean down ) {
 	float x;
 	float value;
+	float cursorx;
 
 	if ( item->window.flags & WINDOW_HASFOCUS && item->cvar && Rect_ContainsPoint( &item->window.rect, DC->cursorx, DC->cursory ) ) {
 		if ( key == K_MOUSE1 || key == K_ENTER || key == K_MOUSE2 || key == K_MOUSE3 ) {
-			editFieldDef_t *editDef = item->typeData;
+			editFieldDef_t *editDef = Item_GetEditFieldDef( item );
 			if ( editDef ) {
 				if ( item->text ) {
 					x = item->textRect.x + item->textRect.w + 8;
 				} else {
 					x = item->window.rect.x;
 				}
-				if ( Rect_ContainsPoint( &item->window.rect, DC->cursorx, DC->cursory ) ) {
-					value = (float)( DC->cursorx ) - x;
+				cursorx = DC->cursorx;
+				if ( Rect_ContainsPoint( &item->window.rect, cursorx, DC->cursory ) ) {
+					value = cursorx - x;
 					value *= ( 1.0f / SLIDER_WIDTH );
 					value *= ( editDef->maxVal - editDef->minVal );
 					value += editDef->minVal;
@@ -2948,7 +3008,7 @@ void Menu_HandleKey( menuDef_t *menu, int key, qboolean down ) {
 				}
 			} else if ( item->type == ITEM_TYPE_EDITFIELD || item->type == ITEM_TYPE_NUMERICFIELD || item->type == ITEM_TYPE_UPREDITFIELD ) {
 				if ( Rect_ContainsPoint( &item->window.rect, DC->cursorx, DC->cursory ) ) {
-					editFieldDef_t *editPtr = (editFieldDef_t *)item->typeData;
+					editFieldDef_t *editPtr = Item_GetEditFieldDef( item );
 					if ( editPtr ) {
 						editPtr->paintOffset = 0;
 					}
@@ -3237,7 +3297,11 @@ void Item_TextField_Paint( itemDef_t *item ) {
 	vec4_t newColor, lowLight;
 	int offset;
 	menuDef_t *parent;
-	editFieldDef_t *editPtr = (editFieldDef_t *)item->typeData;
+	editFieldDef_t *editPtr = Item_GetEditFieldDef( item );
+
+	if ( !editPtr ) {
+		return;
+	}
 
 	Item_Text_Paint( item );
 
@@ -3646,7 +3710,7 @@ void Item_Bind_Paint( itemDef_t *item ) {
 	float value;
 	int maxChars = 0;
 	menuDef_t *parent = item->parent;
-	editFieldDef_t *editPtr = (editFieldDef_t *)item->typeData;
+	editFieldDef_t *editPtr = Item_GetEditFieldDef( item );
 
 	if ( editPtr ) {
 		maxChars = editPtr->maxPaintChars;
@@ -3779,7 +3843,7 @@ void Item_Model_Paint( itemDef_t *item ) {
 	refEntity_t ent;
 	vec3_t mins, maxs, origin;
 	vec3_t angles;
-	modelDef_t *modelPtr = (modelDef_t *)item->typeData;
+	modelDef_t *modelPtr = Item_GetModelDef( item );
 	int backLerpWhole;
 
 	if ( modelPtr == NULL ) {
@@ -3898,7 +3962,11 @@ void Item_ListBox_Paint( itemDef_t *item ) {
 	int count, i;
 	qhandle_t image;
 	qhandle_t optionalImage;
-	listBoxDef_t *listPtr = (listBoxDef_t *)item->typeData;
+	listBoxDef_t *listPtr = Item_GetListBoxDef( item );
+
+	if ( !listPtr ) {
+		return;
+	}
 
 	// the listbox is horizontal or vertical and has a fixed size scroll bar going either direction
 	// elements are enumerated from the DC and either text or image handles are acquired from the DC as well
@@ -3957,6 +4025,9 @@ void Item_ListBox_Paint( itemDef_t *item ) {
 			//
 		}
 	} else {
+#ifndef CGAMEDLL
+		UI_OverrideCursorPos( item );
+#endif
 		// draw scrollbar to right side of the window
 		x = item->window.rect.x + item->window.rect.w - SCROLLBAR_SIZE - 1;
 		y = item->window.rect.y + 1;
@@ -4362,7 +4433,10 @@ void Menu_SetFeederSelection( menuDef_t *menu, int feeder, int index, const char
 		for ( i = 0; i < menu->itemCount; i++ ) {
 			if ( menu->items[i]->special == feeder ) {
 				if ( index == 0 ) {
-					listBoxDef_t *listPtr = (listBoxDef_t *)menu->items[i]->typeData;
+					listBoxDef_t *listPtr = Item_GetListBoxDef( menu->items[i] );
+					if ( !listPtr ) {
+						continue;
+					}
 					listPtr->cursorPos = 0;
 					listPtr->startPos = 0;
 				}
@@ -4523,7 +4597,7 @@ Item_ValidateTypeData
 void Item_ValidateTypeData( itemDef_t *item, int handle ) {
 	if ( item->typeData ) {
 		if ( item->dataType != item->type ) {
-			PC_SourceError( handle, "Attempting to change type from %d to %d\n", item->dataType, item->type );
+			PC_SourceError( handle, "Attempting to change type from %d to %d.\nMove the type definition higher up in the itemDef.\n", item->dataType, item->type );
 		}
 		return;
 	}
@@ -4537,8 +4611,9 @@ void Item_ValidateTypeData( itemDef_t *item, int handle ) {
 		item->typeData = UI_Alloc( sizeof( editFieldDef_t ) );
 		memset( item->typeData, 0, sizeof( editFieldDef_t ) );
 		if ( item->type == ITEM_TYPE_EDITFIELD || item->type == ITEM_TYPE_NUMERICFIELD || item->type == ITEM_TYPE_UPREDITFIELD ) {
-			if ( !( (editFieldDef_t *) item->typeData )->maxPaintChars ) {
-				( (editFieldDef_t *) item->typeData )->maxPaintChars = MAX_EDITFIELD;
+			editFieldDef_t *editPtr = Item_GetEditFieldDef( item );
+			if ( !editPtr->maxPaintChars ) {
+				editPtr->maxPaintChars = MAX_EDITFIELD;
 			}
 		}
 	} else if ( item->type == ITEM_TYPE_MULTI ) {
@@ -4650,9 +4725,7 @@ qboolean ItemParse_group( itemDef_t *item, int handle ) {
 // asset_model <string>
 qboolean ItemParse_asset_model( itemDef_t *item, int handle ) {
 	const char *temp;
-	modelDef_t *modelPtr;
 	Item_ValidateTypeData( item, handle );
-	modelPtr = (modelDef_t *)item->typeData;
 	if ( !PC_String_Parse( handle, &temp ) ) {
 		return qfalse;
 	}
@@ -4676,7 +4749,10 @@ qboolean ItemParse_asset_shader( itemDef_t *item, int handle ) {
 qboolean ItemParse_model_origin( itemDef_t *item, int handle ) {
 	modelDef_t *modelPtr;
 	Item_ValidateTypeData( item, handle );
-	modelPtr = (modelDef_t *)item->typeData;
+	modelPtr = Item_GetModelDef( item );
+	if ( !modelPtr ) {
+		return qfalse;
+	}
 
 	if ( PC_Float_Parse( handle, &modelPtr->origin[0] ) ) {
 		if ( PC_Float_Parse( handle, &modelPtr->origin[1] ) ) {
@@ -4692,7 +4768,10 @@ qboolean ItemParse_model_origin( itemDef_t *item, int handle ) {
 qboolean ItemParse_model_fovx( itemDef_t *item, int handle ) {
 	modelDef_t *modelPtr;
 	Item_ValidateTypeData( item, handle );
-	modelPtr = (modelDef_t *)item->typeData;
+	modelPtr = Item_GetModelDef( item );
+	if ( !modelPtr ) {
+		return qfalse;
+	}
 
 	if ( !PC_Float_Parse( handle, &modelPtr->fov_x ) ) {
 		return qfalse;
@@ -4704,7 +4783,10 @@ qboolean ItemParse_model_fovx( itemDef_t *item, int handle ) {
 qboolean ItemParse_model_fovy( itemDef_t *item, int handle ) {
 	modelDef_t *modelPtr;
 	Item_ValidateTypeData( item, handle );
-	modelPtr = (modelDef_t *)item->typeData;
+	modelPtr = Item_GetModelDef( item );
+	if ( !modelPtr ) {
+		return qfalse;
+	}
 
 	if ( !PC_Float_Parse( handle, &modelPtr->fov_y ) ) {
 		return qfalse;
@@ -4716,7 +4798,10 @@ qboolean ItemParse_model_fovy( itemDef_t *item, int handle ) {
 qboolean ItemParse_model_rotation( itemDef_t *item, int handle ) {
 	modelDef_t *modelPtr;
 	Item_ValidateTypeData( item, handle );
-	modelPtr = (modelDef_t *)item->typeData;
+	modelPtr = Item_GetModelDef( item );
+	if ( !modelPtr ) {
+		return qfalse;
+	}
 
 	if ( !PC_Int_Parse( handle, &modelPtr->rotationSpeed ) ) {
 		return qfalse;
@@ -4728,7 +4813,10 @@ qboolean ItemParse_model_rotation( itemDef_t *item, int handle ) {
 qboolean ItemParse_model_angle( itemDef_t *item, int handle ) {
 	modelDef_t *modelPtr;
 	Item_ValidateTypeData( item, handle );
-	modelPtr = (modelDef_t *)item->typeData;
+	modelPtr = Item_GetModelDef( item );
+	if ( !modelPtr ) {
+		return qfalse;
+	}
 
 	if ( !PC_Int_Parse( handle, &modelPtr->angle ) ) {
 		return qfalse;
@@ -4740,7 +4828,10 @@ qboolean ItemParse_model_angle( itemDef_t *item, int handle ) {
 qboolean ItemParse_model_animplay( itemDef_t *item, int handle ) {
 	modelDef_t *modelPtr;
 	Item_ValidateTypeData( item, handle );
-	modelPtr = (modelDef_t *)item->typeData;
+	modelPtr = Item_GetModelDef( item );
+	if ( !modelPtr ) {
+		return qfalse;
+	}
 
 	modelPtr->animated = 1;
 
@@ -4809,8 +4900,11 @@ qboolean ItemParse_decoration( itemDef_t *item, int handle ) {
 qboolean ItemParse_notselectable( itemDef_t *item, int handle ) {
 	listBoxDef_t *listPtr;
 	Item_ValidateTypeData( item, handle );
-	listPtr = (listBoxDef_t *)item->typeData;
-	if ( item->type == ITEM_TYPE_LISTBOX && listPtr ) {
+	listPtr = Item_GetListBoxDef( item );
+	if ( !listPtr ) {
+		return qfalse;
+	}
+	if ( item->type == ITEM_TYPE_LISTBOX ) {
 		listPtr->notselectable = qtrue;
 	}
 	return qtrue;
@@ -4849,7 +4943,10 @@ qboolean ItemParse_elementwidth( itemDef_t *item, int handle ) {
 	listBoxDef_t *listPtr;
 
 	Item_ValidateTypeData( item, handle );
-	listPtr = (listBoxDef_t *)item->typeData;
+	listPtr = Item_GetListBoxDef( item );
+	if ( !listPtr ) {
+		return qfalse;
+	}
 	if ( !PC_Float_Parse( handle, &listPtr->elementWidth ) ) {
 		return qfalse;
 	}
@@ -4862,7 +4959,10 @@ qboolean ItemParse_elementheight( itemDef_t *item, int handle ) {
 	listBoxDef_t *listPtr;
 
 	Item_ValidateTypeData( item, handle );
-	listPtr = (listBoxDef_t *)item->typeData;
+	listPtr = Item_GetListBoxDef( item );
+	if ( !listPtr ) {
+		return qfalse;
+	}
 	if ( !PC_Float_Parse( handle, &listPtr->elementHeight ) ) {
 		return qfalse;
 	}
@@ -4886,7 +4986,10 @@ qboolean ItemParse_elementtype( itemDef_t *item, int handle ) {
 	if ( !item->typeData ) {
 		return qfalse;
 	}
-	listPtr = (listBoxDef_t *)item->typeData;
+	listPtr = Item_GetListBoxDef( item );
+	if ( !listPtr ) {
+		return qfalse;
+	}
 	if ( !PC_Int_Parse( handle, &listPtr->elementStyle ) ) {
 		return qfalse;
 	}
@@ -4899,7 +5002,10 @@ qboolean ItemParse_columns( itemDef_t *item, int handle ) {
 	listBoxDef_t *listPtr;
 
 	Item_ValidateTypeData( item, handle );
-	listPtr = (listBoxDef_t *)item->typeData;
+	if ( !item->typeData ) {
+		return qfalse;
+	}
+	listPtr = Item_GetListBoxDef( item );
 	if ( !listPtr ) {
 		return qfalse;
 	}
@@ -5082,7 +5188,10 @@ qboolean ItemParse_doubleClick( itemDef_t *item, int handle ) {
 		return qfalse;
 	}
 
-	listPtr = (listBoxDef_t *)item->typeData;
+	listPtr = Item_GetListBoxDef( item );
+	if ( !listPtr ) {
+		return qfalse;
+	}
 
 	if ( !PC_Script_Parse( handle, &listPtr->doubleClick ) ) {
 		return qfalse;
@@ -5169,8 +5278,8 @@ qboolean ItemParse_cvar( itemDef_t *item, int handle ) {
 	if ( !PC_String_Parse( handle, &item->cvar ) ) {
 		return qfalse;
 	}
-	if ( item->typeData ) {
-		editPtr = (editFieldDef_t *)item->typeData;
+	if ( item->typeData && Item_IsEditFieldDef( item ) ) {
+		editPtr = Item_GetEditFieldDef( item );
 		editPtr->minVal = -1;
 		editPtr->maxVal = -1;
 		editPtr->defVal = -1;
@@ -5190,7 +5299,10 @@ qboolean ItemParse_maxChars( itemDef_t *item, int handle ) {
 	if ( !PC_Int_Parse( handle, &maxChars ) ) {
 		return qfalse;
 	}
-	editPtr = (editFieldDef_t *)item->typeData;
+	editPtr = Item_GetEditFieldDef( item );
+	if ( !editPtr ) {
+		return qfalse;
+	}
 	editPtr->maxChars = maxChars;
 	return qtrue;
 }
@@ -5204,7 +5316,10 @@ qboolean Item_Parse_maxCharsGotoNext( itemDef_t *item, int handle ) {
 		return qfalse;
 	}
 
-	editPtr = (editFieldDef_t *)item->typeData;
+	editPtr = Item_GetEditFieldDef( item );
+	if ( !editPtr ) {
+		return qfalse;
+	}
 	editPtr->maxCharsGotoNext = qtrue;
 	return qtrue;
 }
@@ -5221,7 +5336,10 @@ qboolean ItemParse_maxPaintChars( itemDef_t *item, int handle ) {
 	if ( !PC_Int_Parse( handle, &maxChars ) ) {
 		return qfalse;
 	}
-	editPtr = (editFieldDef_t *)item->typeData;
+	editPtr = Item_GetEditFieldDef( item );
+	if ( !editPtr ) {
+		return qfalse;
+	}
 	editPtr->maxPaintChars = maxChars;
 	return qtrue;
 }
@@ -5233,7 +5351,10 @@ qboolean ItemParse_cvarFloat( itemDef_t *item, int handle ) {
 	if ( !item->typeData ) {
 		return qfalse;
 	}
-	editPtr = (editFieldDef_t *)item->typeData;
+	editPtr = Item_GetEditFieldDef( item );
+	if ( !editPtr ) {
+		return qfalse;
+	}
 	if ( PC_String_Parse( handle, &item->cvar ) &&
 		 PC_Float_Parse( handle, &editPtr->defVal ) &&
 		 PC_Float_Parse( handle, &editPtr->minVal ) &&
@@ -5252,7 +5373,10 @@ qboolean ItemParse_cvarStrList( itemDef_t *item, int handle ) {
 	if ( !item->typeData ) {
 		return qfalse;
 	}
-	multiPtr = (multiDef_t *)item->typeData;
+	multiPtr = Item_GetMultiDef( item );
+	if ( !multiPtr ) {
+		return qfalse;
+	}
 	multiPtr->count = 0;
 	multiPtr->strDef = qtrue;
 
@@ -5300,7 +5424,10 @@ qboolean ItemParse_cvarFloatList( itemDef_t *item, int handle ) {
 	if ( !item->typeData ) {
 		return qfalse;
 	}
-	multiPtr = (multiDef_t *)item->typeData;
+	multiPtr = Item_GetMultiDef( item );
+	if ( !multiPtr ) {
+		return qfalse;
+	}
 	multiPtr->count = 0;
 	multiPtr->strDef = qfalse;
 
@@ -5335,6 +5462,7 @@ qboolean ItemParse_cvarFloatList( itemDef_t *item, int handle ) {
 			return qfalse;
 		}
 	}
+	return qfalse;
 }
 
 qboolean ParseColorRange( itemDef_t *item, int handle, int type ) {
@@ -5530,7 +5658,7 @@ void Item_InitControls( itemDef_t *item ) {
 		return;
 	}
 	if ( item->type == ITEM_TYPE_LISTBOX ) {
-		listBoxDef_t *listPtr = (listBoxDef_t *)item->typeData;
+		listBoxDef_t *listPtr = Item_GetListBoxDef( item );
 		item->cursorPos = 0;
 		if ( listPtr ) {
 			listPtr->startPos = 0;

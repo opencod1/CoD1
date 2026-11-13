@@ -11,6 +11,9 @@ int s_zoneTotal;
 hunkUsed_t hunk_high;
 hunkUsed_t hunk_low;
 void *s_hunkData;
+#ifndef SINGLEPLAYER
+static void *s_origHunkData;    /* the unaligned block s_hunkData lies in */
+#endif
 
 /* the debug list of hunk blocks (a hunkblock_t *) and the memory log file */
 int hunkblocks;
@@ -398,6 +401,9 @@ void Com_InitHunkMemory( void ) {
 	if ( !s_hunkData ) {
 		Sys_OutOfMemError();
 	}
+#ifndef SINGLEPLAYER
+	s_origHunkData = s_hunkData;
+#endif
 	s_hunkData = (void *) ( ( (unsigned int) s_hunkData + 31 ) & 0xFFFFFFE0 );
 
 	Hunk_Clear();
@@ -486,6 +492,14 @@ void Hunk_Clear( void ) {
 	Hunk_ClearToStart();
 	VM_Clear();
 }
+
+#ifndef SINGLEPLAYER
+void Com_ShutdownHunkMemory( void ) {
+	free( s_origHunkData );
+	s_hunkData = NULL;
+	s_origHunkData = NULL;
+}
+#endif
 
 void *Hunk_AllocInternal( int size ) {
 	return Hunk_AllocAlignInternal( size, 32 );

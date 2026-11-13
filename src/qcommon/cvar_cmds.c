@@ -1,4 +1,7 @@
 #include "qcommon.h"
+#ifndef SINGLEPLAYER
+#include "pb_engine.h"
+#endif
 
 #include <string.h>
 
@@ -355,6 +358,79 @@ void Com_CvarDump( int channel ) {
 					  "=============================== END CVAR DUMP =====================================\n" );
 }
 
+#ifndef SINGLEPLAYER
+/*
+============
+PBcvar_set
+
+PunkBuster sets a cvar; a latched one waits for the latch like a console set
+============
+*/
+void PBcvar_set( char *var_name, char *value ) {
+	cvar_t  *var;
+
+	var = Cvar_FindVar( var_name );
+	if ( !var ) {
+		return;
+	}
+	if ( var->flags & CVAR_LATCH ) {
+		Cvar_Set2( var_name, value, qfalse );
+	} else {
+		Cvar_Set2( var_name, value, qtrue );
+	}
+}
+
+/*
+============
+PbCvarWalk
+
+The next cvar of the list, from the first again once it ran out
+============
+*/
+int PbCvarWalk( char **name, char **string, int *flags, char **resetString ) {
+	static cvar_t   *var = NULL;
+
+	if ( !var ) {
+		var = cvar_vars;
+	} else {
+		var = var->next;
+	}
+	if ( !var ) {
+		return 0;
+	}
+	*name = var->name;
+	*string = var->string;
+	*flags = var->flags;
+	*resetString = var->resetString;
+	return 1;
+}
+
+/*
+============
+PbCvarValidate
+
+The name of the first cvar whose value and integer do not match its string,
+or an empty string
+============
+*/
+char *PbCvarValidate( char *buf ) {
+	cvar_t  *var;
+	float value;
+	int integer;
+
+	var = cvar_vars;
+	*buf = 0;
+	for ( ; var ; var = var->next ) {
+		value = atof( var->string );
+		integer = atoi( var->string );
+		if ( value != var->value || integer != var->integer ) {
+			strcpy( buf, var->name );
+			return buf;
+		}
+	}
+	return buf;
+}
+#endif
 void Cvar_Restart_f( void ) {
 	cvar_t  *var;
 	cvar_t  **prev;

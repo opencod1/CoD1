@@ -304,6 +304,18 @@ void Sys_SendPacket( int length, const void *data, netadr_t to ) {
 	}
 }
 
+/* PunkBuster sends its own packets to an address string */
+void Sys_PBSendUdpPacket( char *addr, unsigned short port, int msgSize, char *msg ) {
+	netadr_t to;
+
+	to.type = NA_IP;
+	if ( !Sys_StringToAdr( addr, &to ) ) {
+		return;
+	}
+	to.port = htons( port );
+	Sys_SendPacket( msgSize, msg, to );
+}
+
 qboolean Sys_IsLANAddress( netadr_t adr ) {
 	int i;
 

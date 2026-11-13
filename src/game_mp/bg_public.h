@@ -1336,14 +1336,14 @@ int         BG_CheckProneValid( int clientNum, const vec3_t origin, float radius
                                 const vec3_t groundNormal,
                                 void ( *traceFunc )( trace_t *, const vec3_t, const vec3_t, const vec3_t, const vec3_t, int, int ),
                                 void ( *traceDownFunc )( trace_t *, const vec3_t, const vec3_t, const vec3_t, const vec3_t, int, int ),
-                                qboolean useAltContentMask );
+                                qboolean useAltContentMask, float proneFeetDist );
 int         BG_CheckProne( int clientNum, const vec3_t origin, float radius, float height,
                            float yaw, float *groundOffset, float *pitchDown, float *pitchUp,
                            qboolean skipInitialTrace, qboolean allowFallback,
                            const vec3_t groundNormal,
                            void ( *traceFunc )( trace_t *, const vec3_t, const vec3_t, const vec3_t, const vec3_t, int, int ),
                            void ( *traceDownFunc )( trace_t *, const vec3_t, const vec3_t, const vec3_t, const vec3_t, int, int ),
-                           qboolean useAltContentMask );
+                           qboolean useAltContentMask, float proneFeetDist );
 
 //
 // bg_weapon.c
